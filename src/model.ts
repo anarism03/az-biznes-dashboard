@@ -1,0 +1,107 @@
+import world from "./data/world.json";
+import { annualOfficialMacro as local } from "./data/local";
+export type Metric = {
+  code: string;
+  name: string;
+  group: string;
+  unit: string;
+  values: Record<number, number>;
+  updated: string;
+};
+const fields = {
+  gdp: "ÜDM (manat)",
+  oilGasGdp: "Neft-qaz ÜDM-i",
+  nonOilGdp: "Qeyri-neft ÜDM-i",
+  industry: "Sənaye məhsulu",
+  nonOilIndustry: "Qeyri-neft sənayesi",
+  investment: "Əsas kapitala investisiya",
+  agriculture: "Kənd təsərrüfatı məhsulu",
+  cargo: "Yük daşınması",
+  nonOilGrowth: "Qeyri-neft ÜDM artımı",
+  growth: "ÜDM artımı (DSK)",
+};
+export const metrics: Metric[] = [
+  ...(world as Metric[]),
+  ...Object.entries(fields).map(([code, name]) => ({
+    code,
+    name,
+    group: "Milli hesablar",
+    updated: "DSK",
+    unit:
+      code === "cargo"
+        ? "mln ton"
+        : code.toLowerCase().endsWith("growth")
+          ? "%"
+          : "mln ₼",
+    values: Object.fromEntries(
+      local
+        .slice(0, -1)
+        .map((row) => [row.year, row[code as keyof typeof fields] as number]),
+    ),
+  })),
+];
+export const groups = Array.from(new Set(metrics.map((x) => x.group)));
+export function points(m: Metric, end: number) {
+  return Object.entries(m.values)
+    .filter(([y]) => +y <= end)
+    .map(([year, value]) => ({ year, value }));
+}
+export function fmt(n: number, d = 2) {
+  return n
+    .toLocaleString("de-DE", { maximumFractionDigits: d })
+    .replace(/\.(?=\d{3}(?:\D|$))/g, " ");
+}
+export function amount(n: number, u: string) {
+  const scale = Math.abs(n) >= 1e9 ? 1e9 : Math.abs(n) >= 1e6 ? 1e6 : 1;
+  return (
+    fmt(n / scale) +
+    (scale === 1e9 ? " mlrd" : scale === 1e6 ? " mln" : "") +
+    (u === "%" ? "%" : u === "nəfər" ? "" : " " + u)
+  );
+}
+export function diff(m: Metric, y: number, base: number) {
+  const a = m.values[y],
+    b = m.values[base],
+    pct = m.unit.startsWith("%");
+  if (
+    !Number.isFinite(a) ||
+    !Number.isFinite(b) ||
+    (!pct && b <= 0) ||
+    y <= base
+  )
+    return "—";
+  const d = pct ? a - b : ((a - b) * 100) / b;
+  return (d > 0 ? "+" : "") + fmt(d) + (pct ? " bənd" : "%");
+}
+export function download(rows: (string | number)[][], json = false) {
+  const data = json
+    ? JSON.stringify(
+        rows
+          .slice(1)
+          .map((r) => Object.fromEntries(r.map((v, i) => [rows[0][i], v]))),
+        null,
+        2,
+      )
+    : "\ufeff" +
+      rows
+        .map((row) =>
+          row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(";"),
+        )
+        .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([data], {
+      type: json ? "application/json" : "text/csv;charset=utf-8",
+    }),
+  );
+  a.download = "Azerdash." + (json ? "json" : "csv");
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+export const source = (m: Metric, y: number) =>
+  m.updated === "DSK"
+    ? y >= 2024
+      ? "https://www.stat.gov.az/news/index.php?id=" +
+        (y === 2024 ? 6156 : 6590)
+      : "https://www.stat.gov.az/"
+    : "https://data.worldbank.org/indicator/" + m.code + "?locations=AZ";

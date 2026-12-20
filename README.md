@@ -1,39 +1,18 @@
-# AzərDash — qərar üçün vizual analitika
+# AzərDash
 
-“Biznesdə qərarverməni optimallaşdırmaq üçün qabaqcıl data vizuallaşdırma və interaktiv dashboard analizi” mövzusunda
-magistr dissertasiyasının (UNEC, 2026) praktiki prototipi.
-
-Panel üç məlumat mənbəyini bir interfeysdə birləşdirir:
-
-- **Dövlət Statistika Komitəsi** — 2021–2025 tam illik və 2026 yanvar–aprel makro göstəriciləri, ÜDM-in sektor strukturu;
-- **Dünya Bankı Open Data API** — ÜDM (USD), real artım, inflyasiya, işsizlik, ixrac və idxal; API cavab verməyəndə
-  `src/data/worldBankSnapshot.ts` ehtiyat nüsxəsi işə düşür və bu interfeysdə açıq göstərilir;
-- **26.10.2026 sorğusu** — 29 uyğun cavab: istifadə tezliyi × qərar hazırlığı çarpaz bölgüsü, fayda ifadələri,
-  hesabat vaxtı, maneələr, təlim ehtiyacı (`src/data/survey.ts`).
-
-## İmkanlar
-
-- İl zolağı, qrafikə klik və sektor seçimi bütün paneli birlikdə yeniləyir; vəziyyət URL-də saxlanılır
-  (`?il=2024&sektor=Sənaye`) və linklə paylaşılır
-- Hər kartda məlumatın aid olduğu il; qismən il (2026) tam illik trendə qoşulmur və ayrıca işarələnir
-- Sektor üzrə detal paneli və filtr kimi tətbiq
-- Komanda paleti (Ctrl/⌘ + K), klaviatura qısayolları (← → il, T tema, F təqdimat, P çap, ? kömək)
-- Təqdimat rejimi (tam ekran), çap / PDF üçün ayrıca üslub
-- Excel, CSV, JSON ixracı, qısa xülasəni və linki kopyalama
-- Liquid glass interfeys, View Transitions ilə səhifə keçidi və klik nöqtəsindən açılan tema dəyişməsi
-- Açıq və tünd tema, mobil uyğunluq, `prefers-reduced-motion` və `prefers-reduced-transparency` dəstəyi
-
-## Texnologiyalar
-
-React 18 · TypeScript · Vite · Recharts · Motion · Ant Design · Tailwind CSS · Onest şrifti
+Azərbaycan haqqında müstəqil açıq statistika paneli. Dövlət qurumunu təmsil etmir. Əvvəlki UNEC magistr prototipinin müəllifi İsmayılzadə Anar Nizami oğludur.
 
 ## İşə salmaq
 
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run typecheck
-npm run build
-```
+Node.js 22 və ya daha yeni versiyada `npm ci`, sonra `npm run dev` istifadə edin. `npm run build` TypeScript yoxlaması aparır və Vercel üçün dist qovluğunu hazırlayır. Məzənnələr üçün Vite dev server və Vercel eyni xarici XML ünvanına sorğu ötürür. Statik preview ehtiyat XML ilə işləyir.
 
-Müəllif: İsmayılzadə Anar Nizami oğlu · Elmi rəhbər: t.ü.f.d., dos. Sərdarova İcabikə Ziya qızı
+Brauzer testi üçün dev server işləyərkən `npx playwright install chromium` və `node scripts/smoke.mjs` əmrlərini icra edin. Lokal Chromium yolu CHROME, test saytı URL dəyişəni ilə seçilir.
+
+## Əhatə və yenilənmə
+
+- [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 101 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları yoxlanılır. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
+- [DSK](https://www.stat.gov.az/) üzrə əvvəlki paneldən 10 tam illik sıra, sahə payları və ayrıca yanvar–aprel 2026 xülasəsi src/data/local.ts faylındadır. Dəyərlər əl ilə yenilənir.
+- [AMB](https://www.cbar.az/) üzrə tarix seçimi və saatlıq sorğu. src/data/rates.xml ehtiyat bülletenidir. [Open-Meteo](https://open-meteo.com/) hava modeli 15 dəqiqəlik sorğu ilə göstərilir.
+- [© OpenStreetMap iştirakçıları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Geofabrik](https://download.geofabrik.de/asia/azerbaijan.html) çıxarışından törəmə baza src/data/map.json və saytda /map.json ünvanında eyni lisenziya ilə verilir. Python mühitində osmium və shapely qurub `python scripts/map.py azerbaijan-latest.osm.pbf` işlədin. Sərhədlər sadələşdirilir. Yeniləmə zamanı rayon siyahısını yoxlayın. Obyektlər node və qapalı way üzrə sayılır, ilk koordinatla rayona aid edilir. Təkrarlar və əskiklər mümkündür. Canlı mövcudluq məlumatı yoxdur.
+
+Mövcud son il sıra üzrə dəyişir. Konkret il seçiləndə olmayan rəqəm tire ilə göstərilir. Müqayisələr faiz göstəricilərində bəndlə, qalanlarında müsbət baza olduqda nisbi faizlə hesablanır. Seçilmişlər və tema brauzerdə saxlanılır. Məkan yalnız məsafənin lokal hesablanması üçün istifadə olunur.
