@@ -1,0 +1,116 @@
+Əhali
+SP.POP.TOTL|Əhali sayı|nəfər
+SP.POP.GROW|Əhali artımı|%
+SP.URB.TOTL.IN.ZS|Şəhər əhalisi|%
+SP.RUR.TOTL|Kənd əhalisi|nəfər
+SP.POP.0014.TO.ZS|0–14 yaşlılar|%
+SP.POP.65UP.TO.ZS|65 yaş və yuxarı|%
+SP.POP.TOTL.FE.ZS|Qadınların payı|%
+EN.POP.DNST|Əhali sıxlığı|nəfər/km²
+SM.POP.NETM|Xalis miqrasiya|nəfər
+İqtisadiyyat
+NY.GDP.MKTP.CD|Ümumi daxili məhsul|$
+NY.GDP.MKTP.KD.ZG|Real ÜDM artımı|%
+NY.GDP.PCAP.CD|Adambaşına ÜDM|$
+FP.CPI.TOTL.ZG|İnflyasiya|%
+NE.EXP.GNFS.CD|Mal və xidmət ixracı|$
+NE.IMP.GNFS.CD|Mal və xidmət idxalı|$
+BX.KLT.DINV.CD.WD|Birbaşa xarici investisiya, xalis daxilolma|$
+FI.RES.TOTL.CD|Ümumi ehtiyatlar|$
+PA.NUS.FCRF|Orta rəsmi məzənnə|₼/$
+Əmək bazarı
+SL.UEM.TOTL.ZS|İşsizlik|%
+SL.UEM.1524.ZS|Gənclər arasında işsizlik|%
+SL.UEM.TOTL.FE.ZS|Qadınlar arasında işsizlik|%
+SL.UEM.TOTL.MA.ZS|Kişilər arasında işsizlik|%
+SL.TLF.TOTL.IN|İşçi qüvvəsi|nəfər
+SL.TLF.CACT.ZS|İşçi qüvvəsində iştirak|%
+SL.AGR.EMPL.ZS|Aqrar məşğulluq|%
+SL.IND.EMPL.ZS|Sənayedə məşğulluq|%
+SL.SRV.EMPL.ZS|Xidmətlərdə məşğulluq|%
+Səhiyyə
+SP.DYN.LE00.IN|Gözlənilən ömür|il
+SP.DYN.TFRT.IN|Doğum əmsalı|uşaq/qadın
+SP.DYN.IMRT.IN|Körpə ölümü|‰
+SH.MED.PHYS.ZS|Həkim sayı|1000 nəfərə
+SH.XPD.CHEX.GD.ZS|Səhiyyə xərcləri|% ÜDM
+SH.IMM.MEAS|Qızılca peyvəndi, 12–23 ay|%
+Təhsil
+SE.XPD.TOTL.GD.ZS|Dövlətin təhsil xərcləri|% ÜDM
+SE.TER.ENRR|Ali təhsillə ümumi əhatə|%
+SE.SEC.ENRR|Orta təhsillə ümumi əhatə|%
+SE.PRM.ENRL|İbtidai sinif şagirdləri|nəfər
+SE.PRM.ENRL.TC.ZS|İbtidai sinifdə müəllimə düşən şagird|nəfər
+Enerji
+EG.ELC.ACCS.ZS|Elektrikə çıxış|%
+EG.ELC.RNEW.ZS|Elektrik istehsalında bərpaolunan enerji|%
+EG.USE.ELEC.KH.PC|Adambaşına elektrik sərfi|kVt·s
+EG.FEC.RNEW.ZS|Son istehlakda bərpaolunan enerji|%
+EG.IMP.CONS.ZS|Xalis enerji idxalı|% istehlak
+Ekologiya
+AG.LND.FRST.ZS|Meşə sahəsinin payı|%
+ER.H2O.INTR.PC|Adambaşına daxili şirin su ehtiyatı|m³
+EN.ATM.PM25.MC.M3|PM2.5 konsentrasiyası|µg/m³
+SH.H2O.BASW.ZS|Baza içməli su xidmətinə çıxış|%
+Kənd təsərrüfatı
+AG.LND.AGRI.ZS|Kənd təsərrüfatı torpaqları|%
+AG.PRD.CREL.MT|Taxıl istehsalı|ton
+AG.YLD.CREL.KG|Taxıl məhsuldarlığı|kq/ha
+AG.LND.ARBL.HA|Əkin sahəsi|ha
+Rəqəmsallaşma
+IT.NET.USER.ZS|İnternet istifadəçiləri|%
+IT.CEL.SETS.P2|Mobil abunələr|100 nəfərə
+IT.NET.BBND.P2|Sabit genişzolaqlı abunələr|100 nəfərə
+IT.NET.SECR.P6|Təhlükəsiz internet serverləri|mln nəfərə
+Nəqliyyat
+IS.AIR.PSGR|Hava sərnişinləri|nəfər
+IS.AIR.GOOD.MT.K1|Hava yük dövriyyəsi|mln ton-km
+IS.RRS.TOTL.KM|Dəmir yolu şəbəkəsi|km
+IS.RRS.GOOD.MT.K6|Dəmir yolu yük dövriyyəsi|mln ton-km
+ST.INT.ARVL|Beynəlxalq turist gəlişləri|səfər
+Maliyyə
+FS.AST.PRVT.GD.ZS|Özəl sektora daxili kredit|% ÜDM
+FR.INR.LEND|Kredit faiz dərəcəsi|%
+FR.INR.DPST|Depozit faiz dərəcəsi|%
+FR.INR.RINR|Real faiz dərəcəsi|%
+FM.LBL.BMNY.GD.ZS|Geniş pul kütləsi|% ÜDM
+FB.CBK.BRCH.P5|Bank filialları|100 min yetkinə
+FB.ATM.TOTL.P5|Bankomatlar|100 min yetkinə
+BX.TRF.PWKR.CD.DT|Daxil olan şəxsi köçürmələr|$
+BN.CAB.XOKA.GD.ZS|Cari əməliyyatlar balansı|% ÜDM
+GC.TAX.TOTL.GD.ZS|Vergi gəlirləri|% ÜDM
+Sosial rifah
+SI.POV.GINI|Cini indeksi|bal
+SI.POV.NAHC|Milli hədd üzrə yoxsulluq|%
+SI.DST.10TH.10|Ən yüksək gəlirli 10%-in payı|%
+SI.DST.FRST.10|Ən aşağı gəlirli 10%-in payı|%
+NY.GNP.PCAP.CD|Adambaşına ümumi milli gəlir (Atlas)|$
+SG.GEN.PARL.ZS|Parlamentdə qadınların payı|%
+Elm və innovasiya
+GB.XPD.RSDV.GD.ZS|Tədqiqat və inkişaf xərcləri|% ÜDM
+SP.POP.SCIE.RD.P6|Tədqiqatçılar|mln nəfərə
+IP.PAT.RESD|Yerli patent müraciətləri|müraciət
+IP.PAT.NRES|Xarici patent müraciətləri|müraciət
+IP.JRN.ARTC.SC|Elmi və texniki məqalələr|məqalə
+TX.VAL.TECH.MF.ZS|Emal sənayesi ixracında yüksək texnologiyalar|%
+Sənaye və ticarət
+NV.IND.TOTL.ZS|Sənaye və tikintinin payı|% ÜDM
+NV.IND.MANF.ZS|Emal sənayesinin payı|% ÜDM
+NV.AGR.TOTL.ZS|Aqrar, meşə və balıqçılıq sahələrinin payı|% ÜDM
+NV.SRV.TOTL.ZS|Xidmətlərin payı|% ÜDM
+NY.GDP.PETR.RT.ZS|Neft rentası|% ÜDM
+NY.GDP.NGAS.RT.ZS|Təbii qaz rentası|% ÜDM
+NE.TRD.GNFS.ZS|Xarici ticarət dövriyyəsi|% ÜDM
+TX.VAL.FUEL.ZS.UN|Mal ixracında yanacaq|%
+TM.VAL.FOOD.ZS.UN|Mal idxalında ərzaq|%
+TX.VAL.MRCH.CD.WT|Mal ixracı|$
+TM.VAL.MRCH.CD.WT|Mal idxalı|$
+Ailə və sağlamlıq
+SP.DYN.CBRT.IN|Doğum səviyyəsi|‰
+SP.DYN.CDRT.IN|Ölüm səviyyəsi|‰
+SP.DYN.LE00.FE.IN|Qadınların gözlənilən ömrü|il
+SP.DYN.LE00.MA.IN|Kişilərin gözlənilən ömrü|il
+SH.DYN.MORT|5 yaşadək uşaq ölümü|‰
+SH.TBS.INCD|Vərəmə yoluxma|100 min nəfərə
+SH.STA.DIAB.ZS|Diabet, 20–79 yaş|%
+SH.MED.BEDS.ZS|Xəstəxana çarpayıları|1000 nəfərə
