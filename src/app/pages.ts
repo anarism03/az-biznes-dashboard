@@ -39,21 +39,24 @@ import {
   Pickaxe,
   UtensilsCrossed,
   Cog,
+  Shirt,
+  FlaskRound,
 } from "lucide-react";
 import { groups } from "../model";
 import { slugify } from "../shared/search";
+import { langPrefix, t, td, tk } from "../i18n";
 
 /** Fixed pages. Labels are shown in the UI; slugs are the stable public URLs. */
 export const PAGES = {
-  home: { label: "Ümumi baxış", slug: "", icon: LayoutDashboard },
-  live: { label: "Canlı məlumat", slug: "canli", icon: Radio },
-  lab: { label: "Təhlil", slug: "tehlil", icon: ChartScatter },
-  catalog: { label: "Göstəricilər", slug: "gostericiler", icon: Layers },
-  map: { label: "Xəritə", slug: "xerite", icon: Map },
-  saved: { label: "Seçilmişlər", slug: "secilmisler", icon: Bookmark },
-  rates: { label: "Məzənnələr", slug: "mezenneler", icon: Coins },
-  tools: { label: "Kalkulyatorlar", slug: "kalkulyatorlar", icon: Calculator },
-  sources: { label: "Mənbələr", slug: "menbeler", icon: Database },
+  home: { label: tk("Ümumi baxış"), slug: "", icon: LayoutDashboard },
+  live: { label: tk("Canlı məlumat"), slug: "canli", icon: Radio },
+  lab: { label: tk("Təhlil"), slug: "tehlil", icon: ChartScatter },
+  catalog: { label: tk("Göstəricilər"), slug: "gostericiler", icon: Layers },
+  map: { label: tk("Xəritə"), slug: "xerite", icon: Map },
+  saved: { label: tk("Seçilmişlər"), slug: "secilmisler", icon: Bookmark },
+  rates: { label: tk("Məzənnələr"), slug: "mezenneler", icon: Coins },
+  tools: { label: tk("Kalkulyatorlar"), slug: "kalkulyatorlar", icon: Calculator },
+  sources: { label: tk("Mənbələr"), slug: "menbeler", icon: Database },
 } as const satisfies Record<
   string,
   { label: string; slug: string; icon: LucideIcon }
@@ -95,13 +98,15 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   "Sənaye məhsulu": Pickaxe,
   "Xammal və enerji": Zap,
   "Qida və içki istehsalı": UtensilsCrossed,
+  "Yüngül sənaye məhsulları": Shirt,
+  "Neft-kimya məhsulları": FlaskRound,
   "Avadanlıq və məhsullar": Cog,
   "Milli hesablar": Landmark,
 };
 export const groupIcon = (group: string): LucideIcon =>
   GROUP_ICONS[group] ?? Database;
 
-/** Vehicle statistics live under "Avtomobillər"; it is listed with the fixed pages. */
+/** Vehicle statistics live under "Avtomobillər". */
 export const CARS = "Avtomobillər";
 
 export const groupSlug = (group: string) => slugify(group);
@@ -110,14 +115,17 @@ const bySlug = new globalThis.Map(groups.map((g) => [groupSlug(g), g]));
 /** A route is either a fixed page or a statistics group ("sahə"). */
 export type Route = { page: PageId } | { page: "group"; group: string };
 
+/** Public URL of a route in the current language (/en/… and /ru/… carry a prefix). */
 export function pathFor(route: Route) {
-  if (route.page === "group") return "/sahe/" + groupSlug(route.group);
+  const prefix = langPrefix();
+  if (route.page === "group") return prefix + "/sahe/" + groupSlug(route.group);
   const slug = PAGES[route.page].slug;
-  return slug ? "/" + slug : "/";
+  return slug ? prefix + "/" + slug : prefix || "/";
 }
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === "en" || parts[0] === "ru") parts.shift();
   if (parts[0] === "sahe" && parts[1] && bySlug.has(parts[1]))
     return { page: "group", group: bySlug.get(parts[1])! };
   const hit = (Object.keys(PAGES) as PageId[]).find(
@@ -137,6 +145,9 @@ export function legacyRoute(label: string | null): Route | null {
   return null;
 }
 
-/** The title shown in the page header and the value used across the UI. */
+/** Canonical (Azerbaijani) title: the key used by data filters and the live loader. */
 export const titleOf = (route: Route) =>
   route.page === "group" ? route.group : PAGES[route.page].label;
+/** Title in the interface language. */
+export const labelOf = (route: Route) =>
+  route.page === "group" ? td(route.group) : t(PAGES[route.page].label);

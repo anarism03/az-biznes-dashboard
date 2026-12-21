@@ -46,12 +46,12 @@ try {
   await click('[aria-label="Cədvəl"]');
   await page.locator(".plot td").first().waitFor();
   await page.selectOption('[aria-label="İl"]', "2023");
-  await click('[aria-label="Seçilmiş"]');
+  await click('[aria-label="Seçilmişlərə əlavə et"]');
   await click("summary");
   const event = page.waitForEvent("download");
   await click(".popup button");
   assert.equal((await event).suggestedFilename(), "Azerdash.csv");
-  for (const nav of await page.locator("nav a").all()) {
+  for (const nav of await page.locator("aside nav a").all()) {
     await nav.click();
     const section = await page.locator("h1").textContent();
     console.log(section);
@@ -118,7 +118,7 @@ try {
   await click("dialog>button");
   assert.match(await page.locator(".trend h2").textContent(), /Gənclər/);
   await page.setViewportSize({ width: 375, height: 820 });
-  for (const nav of await page.locator("nav a").all()) {
+  for (const nav of await page.locator("aside nav a").all()) {
     await click(".mobile");
     await nav.click();
     assert.ok(
@@ -137,13 +137,42 @@ try {
     });
   });
   await click(".mobile");
-  await page.locator("nav a").filter({ hasText: "Məzənnələr" }).click();
+  await page.locator("aside nav a").filter({ hasText: "Məzənnələr" }).click();
   await page.fill('[aria-label="Tarix"]', "2024-01-02");
   await page.fill('[aria-label="Müqayisə tarixi"]', "2024-01-01");
   await page.selectOption('[aria-label="İlkin valyuta"]', "EUR");
   await page.locator(".fx p b").filter({ hasText: "Fərq +20 AZN" }).waitFor();
   await page.selectOption('[aria-label="Hədəf valyuta"]', "JPY");
   assert.match(await page.locator(".fxResult").innerText(), /20 000 ¥/);
+  // English and Russian: same routes behind a prefix, translated interface and data names.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const base = process.env.URL || "http://localhost:5173";
+  for (const [lang, title, name] of [
+    ["en", "Indicators", /Youth unemployment/],
+    ["ru", "Показатели", /Безработица среди молодёжи/],
+  ]) {
+    await page.goto(base + "/" + lang + "/gostericiler");
+    await page.locator("h1").filter({ hasText: title }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
+    assert.match(await page.locator(".records").innerText(), name);
+    assert.equal(
+      await page.locator('.langs a[aria-current]').textContent(),
+      lang.toUpperCase(),
+    );
+    assert.match(
+      await page.locator('aside nav a').nth(4).getAttribute("href"),
+      new RegExp("^/" + lang + "/xerite$"),
+    );
+    assert.doesNotMatch(
+      await page.locator("article").innerText(),
+      /NaN|undefined|Infinity/,
+    );
+  }
+  await page.goto(base + "/en/sahe/ehali");
+  assert.match(await page.locator(".kpi").first().innerText(), /\d,\d{3}/);
+  await page.locator('.langs a', { hasText: "AZ" }).click();
+  await page.locator("h1").filter({ hasText: "Əhali" }).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/sahe/ehali");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

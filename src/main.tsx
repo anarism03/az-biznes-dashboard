@@ -3,6 +3,8 @@ import { StrictMode, useState } from "react";
 import { Reload } from "./feeds";
 import { App } from "./app/App";
 import { upgradeLegacyUrl } from "./app/navigation";
+import { applyDocumentLanguage, loadLanguage } from "./i18n";
+import { localizeMetrics } from "./model";
 import "@fontsource-variable/onest";
 import "./index.css";
 import "./current.css";
@@ -18,8 +20,15 @@ function Root() {
 }
 
 upgradeLegacyUrl();
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Root />
-  </StrictMode>,
-);
+applyDocumentLanguage();
+// Azerbaijani renders at once; English and Russian wait for their dictionary chunk.
+loadLanguage()
+  .catch(() => {}) // without a dictionary the interface falls back to Azerbaijani
+  .then(() => {
+    localizeMetrics();
+    createRoot(document.getElementById("root")!).render(
+      <StrictMode>
+        <Root />
+      </StrictMode>,
+    );
+  });

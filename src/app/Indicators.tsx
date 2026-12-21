@@ -18,16 +18,20 @@ import { Explore, Salary } from "../Explore";
 import { clock } from "../feeds";
 import { fmt, amount, diff, points, source, groups, type Metric } from "../model";
 import { annualOfficialMacro } from "../data/local";
-import { CURRENT_YEAR, yearWithSuffix } from "../shared/time";
+import { periodLabel } from "../shared/time";
 import { focusTrend } from "../shared/dom";
 import { CARS, PAGES, groupIcon, type PageId } from "./pages";
 import type { Navigate } from "./navigation";
+import { t, td } from "../i18n";
 
 const Atlas = lazy(() => import("../Atlas").then((m) => ({ default: m.Atlas })));
 const CATALOG = PAGES.catalog.label;
 
 export type IndicatorView = {
+  /** Canonical (Azerbaijani) page title, used as a key. */
   page: string;
+  /** Page title in the interface language. */
+  label: string;
   isHome: boolean;
   data: Metric[];
   year: number | undefined;
@@ -70,23 +74,22 @@ export function Indicators(props: IndicatorView) {
                 <div className="quick">
                   <button onClick={() => toPage("lab")}>
                     <ChartScatter />
-                    Təhlil
+                    {t("Təhlil")}
                   </button>
                   <button onClick={() => toGroup(CARS)}>
                     <CarFront />
-                    Avtomobillər
+                    {td("Avtomobillər")}
                   </button>
                   <button onClick={() => open("population")}>
                     <Map />
-                    Xəritə
+                    {t("Xəritə")}
                   </button>
                 </div>
               )}
               <div className="asof">
                 {year
-                  ? year + " · yalnız həmin ilin göstəriciləri"
-                  : yearWithSuffix(CURRENT_YEAR) +
-                    " il üzrə baxış · hər göstəricinin son mövcud ili qeyd olunub."}
+                  ? t("{year} il · yalnız həmin il üçün məlumatı olan göstəricilər", { year })
+                  : t("Hər göstəricinin ən son mövcud ilinin məlumatı göstərilir")}
               </div>
               <div className="cards">
                 {cards.map((m, i) => {
@@ -123,14 +126,14 @@ export function Indicators(props: IndicatorView) {
                           <Icon />
                         </span>
                         {m.code === "NY.GDP.MKTP.CD"
-                          ? "ÜDM"
+                          ? t("ÜDM")
                           : m.code === "pop2"
-                            ? "Əhali · DSK"
+                            ? t("Əhali · DSK")
                             : m.name}
                       </div>
                       <strong>
                         {m.code === "pop2"
-                          ? fmt(v, 1) + " min nəfər"
+                          ? fmt(v, 1) + " " + td("min nəfər")
                           : amount(v, m.unit)}
                       </strong>
                       <div className="bottom">
@@ -168,7 +171,7 @@ export function Indicators(props: IndicatorView) {
                   }
                 />
                 {isHome || page === CARS || page === "Əhali" ? (
-                  <Suspense fallback={<section className="panel">Xəritə yüklənir…</section>}>
+                  <Suspense fallback={<section className="panel">{t("Xəritə yüklənir…")}</section>}>
                   <Atlas
                     key={page}
                     end={end}
@@ -182,7 +185,7 @@ export function Indicators(props: IndicatorView) {
                   <section className="panel detail">
                     <h2>{current.name}</h2>
                     <p>
-                      {current.group} · {current.unit}
+                      {td(current.group)} · {td(current.unit)}
                     </p>
                     {points(current, end)
                       .slice(-6)
@@ -191,7 +194,7 @@ export function Indicators(props: IndicatorView) {
                         <div className="entry" key={p.year}>
                           {p.year}
                           <b>
-                            {fmt(p.value)} {current.unit}
+                            {fmt(p.value)} {td(current.unit)}
                           </b>
                         </div>
                       ))}
@@ -201,7 +204,7 @@ export function Indicators(props: IndicatorView) {
                       href={source(current, end)}
                       rel="noopener noreferrer"
                     >
-                      Mənbəyə bax ↗
+                      {t("Mənbəyə bax")} ↗
                     </a>
                   </section>
                 )}
@@ -251,28 +254,28 @@ export function Indicators(props: IndicatorView) {
                   <div className="row">
                     <h2>
                       {isHome
-                        ? "Əsas göstəricilər"
-                        : "Göstəricilər · " + rows.length}
+                        ? t("Əsas göstəricilər")
+                        : t("Göstəricilər") + " · " + rows.length}
                     </h2>
                     {isHome ? (
                       <button
                         className="link"
                         onClick={() => toPage("catalog")}
                       >
-                        Hamısı <ArrowRight />
+                        {t("Hamısı")} <ArrowRight />
                       </button>
                     ) : (
                       <select
-                        aria-label="Baza ili"
+                        aria-label={t("Müqayisə ili")}
                         value={base}
                         onChange={(e) => go({ base: e.target.value })}
                       >
-                        <option value={0}>Ötən illə müqayisə</option>
+                        <option value={0}>{t("Əvvəlki illə müqayisə")}</option>
                         {years
                           .filter((y) => y < end)
                           .map((y) => (
                             <option value={y} key={y}>
-                              {y} ilə müqayisə
+                              {t("{year} ili ilə müqayisə", { year: y })}
                             </option>
                           ))}
                       </select>
@@ -282,22 +285,22 @@ export function Indicators(props: IndicatorView) {
                     <div className="tools filters">
                       <input
                         type="search"
-                        placeholder="Ad, peşə və ya kod"
+                        placeholder={t("Ad, sahə və ya kod")}
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                       />
                       <select
-                        aria-label="Mövzu"
+                        aria-label={t("Sahə")}
                         value={scope}
                         onChange={(e) => setScope(e.target.value)}
                       >
-                        <option value="">Bütün sahələr</option>
+                        <option value="">{t("Bütün sahələr")}</option>
                         {groups.map((g) => (
-                          <option key={g}>{g}</option>
+                          <option key={g} value={g}>{td(g)}</option>
                         ))}
                       </select>
                       <small>
-                        {matched.length} nəticə · ixrac seçimə uyğundur
+                        {t("{n} nəticə · yükləmə yalnız bu siyahını əhatə edir", { n: matched.length })}
                       </small>
                     </div>
                   )}
@@ -305,10 +308,10 @@ export function Indicators(props: IndicatorView) {
                     <table>
                       <thead>
                         <tr>
-                          <th>Göstərici</th>
-                          <th>İl</th>
-                          <th>Dəyər</th>
-                          <th>Fərq</th>
+                          <th>{t("Göstərici")}</th>
+                          <th>{t("İl")}</th>
+                          <th>{t("Dəyər")}</th>
+                          <th>{t("Fərq")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -317,7 +320,7 @@ export function Indicators(props: IndicatorView) {
                             <td>
                               <div className="name">
                                 <button
-                                  aria-label="Seçilmiş"
+                                  aria-label={t("Seçilmişlərə əlavə et")}
                                   aria-pressed={stars.includes(m.code)}
                                   onClick={() => {
                                     const next = stars.includes(m.code)
@@ -344,10 +347,10 @@ export function Indicators(props: IndicatorView) {
                                     {m.name}
                                     {page === CATALOG && (
                                       <small style={{ display: "block" }}>
-                                        {m.group} ·{" "}
+                                        {td(m.group)} ·{" "}
                                         {m.checked
                                           ? clock(m.checked)
-                                          : "Yerli nüsxə"}
+                                          : t("Yerli nüsxə")}
                                       </small>
                                     )}
                                   </span>
@@ -355,11 +358,11 @@ export function Indicators(props: IndicatorView) {
                               </div>
                             </td>
                             <td>{y}</td>
-                            <td>{fmt(v) + " " + m.unit}</td>
+                            <td>{fmt(v) + " " + td(m.unit)}</td>
                             <td>
                               {diff(m, y, b) === "—" ? (
                                 <a href={source(m, y)} target="_blank" rel="noopener noreferrer">
-                                  Mənbə ↗
+                                  {t("Mənbə")} ↗
                                 </a>
                               ) : (
                                 diff(m, y, b)
@@ -371,8 +374,7 @@ export function Indicators(props: IndicatorView) {
                     </table>
                   </div>
                   <p>
-                    Faiz göstəricilərində fərq faiz bəndi ilə verilir. Müqayisə
-                    mümkün olmayanda mənbəyə keçid verilir.
+                    {t("Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə verilir. Müqayisə mümkün olmayanda mənbəyə keçid göstərilir.")}
                   </p>
                 </section>
                 {isHome && <Sectors key={end} end={end} />}
@@ -380,24 +382,23 @@ export function Indicators(props: IndicatorView) {
               {(isHome || page === "Milli hesablar") && (
                 <section className="panel">
                   <div className="row">
-                    <h2>Arxiv · {archive.period.replace("-", "–").toLocaleLowerCase("az")}</h2>
+                    <h2>{t("Arxiv")} · {periodLabel(archive.period)}</h2>
                     <a href="https://www.stat.gov.az/news/index.php?id=6703" target="_blank" rel="noopener noreferrer">
                       DSK ↗
                     </a>
                   </div>
                   <p>
-                    Natamam dövr illik müqayisələrə daxil edilmir. Məbləğlər
-                    milyon manatladır.
+                    {t("Natamam dövr illik müqayisələrə daxil edilmir. Məbləğlər milyon manatla verilir.")}
                   </p>
                   <div className="partial">
                     {Object.entries({
-                      gdp: "ÜDM",
-                      industry: "Sənaye",
-                      investment: "İnvestisiya",
-                      agriculture: "Aqrar sahə",
-                      transportStorage: "Nəqliyyat",
-                      ictServices: "Rabitə",
-                      retailTrade: "Pərakəndə ticarət",
+                      gdp: t("ÜDM"),
+                      industry: t("Sənaye"),
+                      investment: t("İnvestisiya"),
+                      agriculture: t("Kənd təsərrüfatı"),
+                      transportStorage: t("Nəqliyyat"),
+                      ictServices: t("İnformasiya və rabitə"),
+                      retailTrade: t("Pərakəndə ticarət"),
                     }).map(([k, l]) => (
                       <div key={k}>
                         {l}

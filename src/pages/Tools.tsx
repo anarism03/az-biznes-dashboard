@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState } from "react";
 import { fmt, source, type Metric } from "../model";
 import { usePersistedState } from "../shared/storage";
@@ -52,21 +53,20 @@ function Inflation({ cpi }: { cpi?: Metric }) {
   if (!cpi || !years.length)
     return (
       <section className="panel">
-        <h2>İnflyasiya kalkulyatoru</h2>
-        <p>İstehlak qiymətləri sırası hazırda əlçatan deyil.</p>
+        <h2>{t("İnflyasiya kalkulyatoru")}</h2>
+        <p>{t("İstehlak qiymətləri indeksi hazırda əlçatan deyil.")}</p>
       </section>
     );
   const result = inflate(cpi.values, number(amount), +from, +to);
   return (
     <section className="panel calc">
-      <h2>Pulun dəyəri illər üzrə</h2>
+      <h2>{t("Pulun dəyəri illər üzrə")}</h2>
       <p>
-        Bir ildəki məbləğin başqa ildə eyni alıcılıq qabiliyyətinə nə qədər
-        bərabər olduğunu illik istehlak inflyasiyası ilə hesablayır.
+        {t("Bir ildəki məbləğin başqa ildə eyni alıcılıq qabiliyyətinə malik məbləğini illik istehlak inflyasiyası əsasında hesablayır.")}
       </p>
       <div className="fields">
         <label>
-          Məbləğ, ₼
+          {t("Məbləğ, ₼")}
           <input
             id="infl-amount"
             inputMode="decimal"
@@ -75,7 +75,7 @@ function Inflation({ cpi }: { cpi?: Metric }) {
           />
         </label>
         <label>
-          İl
+          {t("Başlanğıc il")}
           <select id="infl-from" value={from} onChange={(e) => setFrom(e.target.value)}>
             {options.map((y) => (
               <option key={y}>{y}</option>
@@ -83,7 +83,7 @@ function Inflation({ cpi }: { cpi?: Metric }) {
           </select>
         </label>
         <label>
-          Hədəf il
+          {t("Hədəf il")}
           <select id="infl-to" value={to} onChange={(e) => setTo(e.target.value)}>
             {options.map((y) => (
               <option key={y}>{y}</option>
@@ -93,20 +93,31 @@ function Inflation({ cpi }: { cpi?: Metric }) {
       </div>
       <output className="answer" htmlFor="infl-amount infl-from infl-to">
         {result == null ? (
-          "Seçilmiş dövrdə inflyasiya məlumatında boşluq var."
+          t("Seçilmiş dövr üçün inflyasiya məlumatı tam deyil.")
         ) : (
           <>
-            {yearWithSuffix(+from)} ilin {fmt(number(amount))} ₼ məbləği {to} ilində təxminən{" "}
-            <strong>{fmt(result, 0)} ₼</strong> edir.
+            {(() => {
+              const [before, after] = t(
+                "{year} ilin {amount} ₼ məbləği {to} ilində təxminən {result} edir.",
+                { year: yearWithSuffix(+from), amount: fmt(number(amount)), to },
+              ).split("{result}");
+              return (
+                <>
+                  {before}
+                  <strong>{fmt(result, 0)} ₼</strong>
+                  {after}
+                </>
+              );
+            })()}
           </>
         )}
       </output>
       <small>
-        Mənbə:{" "}
+        {t("Mənbə")}:{" "}
         <a href={source(cpi, +to)} target="_blank" rel="noopener noreferrer">
-          Dünya Bankı · {cpi.name}
+          {t("Dünya Bankı")} · {cpi.name}
         </a>
-        . İllik orta inflyasiyaya əsaslanır, ay üzrə dəqiqlik vermir.
+        . {t("İllik orta inflyasiyaya əsaslanır, aylıq dəqiqlik vermir.")}
       </small>
     </section>
   );
@@ -120,48 +131,47 @@ function Loan() {
   const share = r ? (100 * number(principal)) / r.total : 0;
   return (
     <section className="panel calc">
-      <h2>Kredit kalkulyatoru</h2>
-      <p>Bərabər aylıq ödənişli (annuitet) kredit üçün təxmini hesab.</p>
+      <h2>{t("Kredit kalkulyatoru")}</h2>
+      <p>{t("Bərabər aylıq ödənişli (annuitet) kredit üçün təxmini hesablama.")}</p>
       <div className="fields">
         <label>
-          Məbləğ, ₼
+          {t("Məbləğ, ₼")}
           <input id="loan-sum" inputMode="decimal" value={principal} onChange={(e) => setPrincipal(e.target.value)} />
         </label>
         <label>
-          İllik faiz, %
+          {t("İllik faiz, %")}
           <input id="loan-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
         </label>
         <label>
-          Müddət, ay
+          {t("Müddət, ay")}
           <input id="loan-months" inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} />
         </label>
       </div>
       {r ? (
         <>
           <output className="answer" htmlFor="loan-sum loan-rate loan-months">
-            Aylıq ödəniş <strong>{fmt(r.payment)} ₼</strong>
+            {t("Aylıq ödəniş")} <strong>{fmt(r.payment)} ₼</strong>
           </output>
           <div className="split" aria-hidden>
             <i style={{ width: share + "%" }} />
           </div>
           <div className="facts">
             <span>
-              Əsas borc <b>{fmt(number(principal))} ₼</b>
+              {t("Əsas borc")} <b>{fmt(number(principal))} ₼</b>
             </span>
             <span>
-              Faiz <b>{fmt(r.interest)} ₼</b>
+              {t("Faiz")} <b>{fmt(r.interest)} ₼</b>
             </span>
             <span>
-              Cəmi ödəniş <b>{fmt(r.total)} ₼</b>
+              {t("Cəmi ödəniş")} <b>{fmt(r.total)} ₼</b>
             </span>
           </div>
         </>
       ) : (
-        <output className="answer">Məbləğ, faiz və müddəti müsbət ədəd kimi daxil edin.</output>
+        <output className="answer">{t("Məbləğ, faiz və müddəti müsbət ədəd kimi daxil edin.")}</output>
       )}
       <small>
-        Bankın komissiyaları, sığorta və real faiz dərəcəsi (RFD) nəzərə alınmır.
-        Müqavilədəki cədvəl əsas götürülür.
+        {t("Bank komissiyaları və sığorta nəzərə alınmır. Dəqiq məbləğ üçün müqavilədəki ödəniş cədvəlinə baxın.")}
       </small>
     </section>
   );

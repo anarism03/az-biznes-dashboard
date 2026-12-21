@@ -1,3 +1,5 @@
+import { getLang, t, tk } from "../i18n";
+
 /** Calendar year in Baku. Pages show data "up to the current year" and must not freeze on a hardcoded year. */
 export function bakuYear(at = new Date()) {
   return Number(
@@ -14,6 +16,7 @@ export const CURRENT_YEAR = bakuYear();
  * Vowel harmony follows the last spoken number word.
  */
 export function yearWithSuffix(year: number) {
+  if (getLang() !== "az") return String(year);
   const words: [number, string][] = [
     [1000, "ci"], [100, "cü"], [90, "cı"], [80, "ci"], [70, "ci"], [60, "cı"],
     [50, "ci"], [40, "cı"], [30, "cu"], [20, "ci"], [10, "cu"], [9, "cu"],
@@ -27,4 +30,18 @@ export function yearWithSuffix(year: number) {
   const last = units || tens || (hundreds ? 100 : 1000);
   const suffix = words.find(([k]) => k === last)?.[1] ?? "ci";
   return year + "-" + suffix;
+}
+
+const MONTHS: string[] = [
+  tk("yanvar"), tk("fevral"), tk("mart"), tk("aprel"), tk("may"), tk("iyun"),
+  tk("iyul"), tk("avqust"), tk("sentyabr"), tk("oktyabr"), tk("noyabr"), tk("dekabr"),
+];
+/** "Yanvar-aprel 2026" (DSK period) → "2026 · yanvar–aprel" in the interface language. */
+export function periodLabel(period: string) {
+  const [months, year] = period.split(" ");
+  const names = months
+    .toLocaleLowerCase("az")
+    .split("-")
+    .map((m) => (MONTHS.includes(m) ? t(m) : m));
+  return year + " · " + names.join("–");
 }

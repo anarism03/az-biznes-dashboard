@@ -8,6 +8,20 @@ const modelYears = Object.values(models as Record<string, Record<string, number>
   .flatMap((v) => Object.keys(v).map(Number));
 const MODEL_YEARS = Math.min(...modelYears) + "–" + Math.max(...modelYears);
 import { colors } from "./Charts";
+import { t, td, tk } from "./i18n";
+
+/** Short labels for the fleet breakdown bars. */
+const SLICE: Record<string, string> = {
+  petrol: tk("Benzin"),
+  diesel: tk("Dizel"),
+  gas: tk("Qaz"),
+  hybrid: tk("Hibrid"),
+  ev: tk("Elektrik"),
+  new: tk("5 yaşadək"),
+  recent: tk("5–10 yaş"),
+  old10: tk("10–20 yaş"),
+  old20: tk("20 yaşdan çox"),
+};
 
 export function Mobility({
   data,
@@ -56,19 +70,19 @@ export function Mobility({
       <section className="panel">
         <div className="row">
           <h2>
-            <CarFront /> Avtomobil nəqliyyatı
+            <CarFront /> {t("Avtomobil nəqliyyatı")}
           </h2>
           <button className="link" onClick={() => jump(type)}>
-            {full ? "Təhlil" : "Ətraflı"}
+            {full ? t("Qrafikdə bax") : t("Ətraflı")}
             <ArrowUpRight />
           </button>
         </div>
         <div className="tools switches">
           {[
-            ["cars", "Avtomobil"],
-            ["firstcar", "İlkin qeydiyyat"],
-            ["trips", "Sərnişin"],
-            ["ev", "Elektrik"],
+            ["cars", t("Avtomobil parkı")],
+            ["firstcar", t("İlkin qeydiyyat")],
+            ["trips", t("Sərnişin daşınması")],
+            ["ev", t("Elektromobillər")],
           ]
             .filter(([id]) => get(id).values[year] != null)
             .map(([id, name]) => (
@@ -84,7 +98,7 @@ export function Mobility({
         <div className="snapshot">
           <b>{fmt(v)}</b>
           <small>
-            {m.unit} · {year}
+            {td(m.unit)} · {year}
           </small>
           {diff(m, year, year - 1) !== "—" && (
             <em
@@ -97,8 +111,8 @@ export function Mobility({
         <small>
           {m.name} ·{" "}
           {type === "firstcar" || type === "trips"
-            ? "il ərzində"
-            : "ilin sonuna"}
+            ? t("il ərzində")
+            : t("ilin sonuna")}
         </small>
         <div className="history">
           {years.map((y) => (
@@ -116,29 +130,31 @@ export function Mobility({
         <p>
           {years.length > 1 && diff(m, years.at(-1)!, years[0]) !== "—" && (
             <>
-              {years[0]}–{years.at(-1)} · {diff(m, years.at(-1)!, years[0])}{" "}
-              dəyişmə.{" "}
+              {t("{from}–{to} illərində dəyişmə: {change}.", {
+                from: years[0],
+                to: years.at(-1)!,
+                change: diff(m, years.at(-1)!, years[0]),
+              })}{" "}
             </>
           )}
-          Parkın sayı istifadə tezliyini ölçmür. Sərnişin daşınmasında eyni şəxs
-          bir neçə dəfə sayıla bilər.
+          {t("Avtomobillərin sayı onlardan nə qədər istifadə olunduğunu göstərmir. Sərnişin daşınmasında eyni şəxs bir neçə dəfə sayıla bilər.")}
         </p>
       </section>
       {cars > 0 && parts.some(Number.isFinite) && (
         <section className="panel">
           <div className="row">
-            <h2>Minik avtomobilləri</h2>
+            <h2>{td("Minik avtomobilləri")}</h2>
             <select
-              aria-label="Parkın bölgüsü"
+              aria-label={t("Bölgü")}
               value={section}
               onChange={(e) => set(e.target.value)}
             >
-              <option value="fuel">Enerji növü</option>
-              <option value="age">Yaş qrupu</option>
+              <option value="fuel">{t("Yanacaq növü")}</option>
+              <option value="age">{t("Yaş qrupu")}</option>
             </select>
           </div>
           <p>
-            {year} · {cars ? fmt(cars) + " avtomobil" : "Məlumat yoxdur"}
+            {year} · {cars ? t("{n} avtomobil", { n: fmt(cars) }) : t("Məlumat yoxdur")}
           </p>
           {available && (
             <div className="strip">
@@ -158,9 +174,7 @@ export function Mobility({
               parts[i] != null && (
                 <button key={c} className="part" onClick={() => jump(c)}>
                   <i style={{ background: colors[i] }} />
-                  {get(c)
-                    .name.replace(" minik avtomobilləri", "")
-                    .replace("Minik · ", "")}
+                  {t(SLICE[c])}
                   <b>{fmt(parts[i])}</b>
                   <small>{fmt((parts[i] * 100) / cars, 1) + "%"}</small>
                 </button>
@@ -168,9 +182,9 @@ export function Mobility({
           )}
           <p>
             {!available
-              ? "Bölgü tam deyil. "
+              ? t("Bölgü tam deyil.") + " "
               : section === "fuel"
-                ? "Plaq-in modellər hibridlərin tərkibindədir. "
+                ? t("Plaq-in hibridlər “Hibrid” qrupuna daxildir.") + " "
                 : ""}
             <a
               href={
@@ -187,13 +201,13 @@ export function Mobility({
       {full && brands.length > 0 && (
         <section className="panel brandStats">
           <div className="row">
-            <h2>Marka və model qrupları · {year}</h2>
+            <h2>{t("Markalar və model qrupları")} · {year}</h2>
             <button
               className="link"
               disabled={!brands.length}
               onClick={() =>
                 download([
-                  ["DSK 28.1", "İl", "Ədəd"],
+                  [t("DSK 28.1"), t("İl"), t("Say")],
                   ...brands.map((b) => [b.name, year, b.value]),
                 ])
               }
@@ -209,22 +223,22 @@ export function Mobility({
             {live
               ? label(sheet, sheet.value?.checked)
               : sheet.busy
-                ? "Yoxlanılır…"
-                : "Yerli nüsxə"}
+                ? t("Yoxlanılır…")
+                : t("Yerli nüsxə")}
           </p>
           <input
             value={term}
             onChange={(e) => search(e.target.value)}
-            placeholder="Marka və ya model"
+            placeholder={t("Marka və ya model")}
           />
-          {!brands.length && <p>Bu il üçün bölgü yoxdur.</p>}
+          {!brands.length && <p>{t("Bu il üçün bölgü yoxdur.")}</p>}
           <div className="models">
             {brands
               .filter((b) => b.name.toLowerCase().includes(term.toLowerCase()))
               .slice(0, more ? brands.length : 10)
               .map((b) => (
                 <div key={b.name} className="ranking">
-                  <span>{b.name}</span>
+                  <span>{td(b.name)}</span>
                   <b>{fmt(b.value)}</b>
                   <i
                     style={{ width: (b.value * 100) / brands[0].value + "%" }}
@@ -234,7 +248,7 @@ export function Mobility({
           </div>
           {brands.length > 10 && (
             <button className="link" onClick={() => show(!more)}>
-              {more ? "Yığ" : "Hamısını göstər"}
+              {more ? t("Yığ") : t("Hamısını göstər")}
             </button>
           )}
         </section>

@@ -2,6 +2,8 @@ import national from "./data/national.json";
 import transport from "./data/transport.json";
 import world from "./data/world.json";
 import { annualOfficialMacro as local } from "./data/local";
+import { curate } from "./data/curation";
+import { getLang, td } from "./i18n";
 export type Metric = {
   file?: string;
   checked?: number;
@@ -49,14 +51,24 @@ export const metrics: Metric[] = [
         .map((row) => [row.year, row[code as keyof typeof fields] as number]),
     ),
   })),
-];
+].map(curate);
+/**
+ * Names are shown, searched and exported in the interface language. Called once after the
+ * dictionaries load. Group and unit stay canonical because code compares them; translate those
+ * with td() where they are shown.
+ */
+export function localizeMetrics() {
+  for (const m of metrics) m.name = td(m.name);
+}
 export const groups = Array.from(new Set(metrics.map((x) => x.group)));
 export function points(m: Metric, end: number) {
   return Object.entries(m.values)
     .filter(([y]) => +y <= end)
     .map(([year, value]) => ({ year, value }));
 }
+/** Azerbaijani and Russian group thousands with a space and use a decimal comma; English uses 1,234.5. */
 export function fmt(n: number, d = 2) {
+  if (getLang() === "en") return n.toLocaleString("en-GB", { maximumFractionDigits: d });
   return n
     .toLocaleString("de-DE", { maximumFractionDigits: d })
     .replace(/\.(?=\d{3}(?:\D|$))/g, " ");
@@ -69,8 +81,8 @@ export function amount(n: number, u: string) {
   const scale = scaleFor(n, u);
   return (
     fmt(n / scale) +
-    (scale === 1e9 ? " mlrd" : scale === 1e6 ? " mln" : "") +
-    (u === "%" ? "%" : u === "nəfər" ? "" : " " + u)
+    (scale === 1e9 ? " " + td("mlrd") : scale === 1e6 ? " " + td("mln") : "") +
+    (u === "%" ? "%" : u === "nəfər" ? "" : " " + td(u))
   );
 }
 export function diff(m: Metric, y: number, base: number) {
@@ -85,7 +97,7 @@ export function diff(m: Metric, y: number, base: number) {
   )
     return "—";
   const d = pct ? a - b : ((a - b) * 100) / b;
-  return (d > 0 ? "+" : "") + fmt(d) + (pct ? " bənd" : "%");
+  return (d > 0 ? "+" : "") + fmt(d) + (pct ? " " + td("bənd") : "%");
 }
 export function download(rows: (string | number)[][], json = false) {
   const data = json

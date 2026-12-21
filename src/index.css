@@ -245,6 +245,38 @@ kbd {
 .mobile {
   display: none;
 }
+/* Language switcher: AZ · EN · RU */
+.langs {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.langs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 34px;
+  margin: 0;
+  border-radius: 0;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  line-height: 1;
+}
+.langs a + a {
+  border-left: 1px solid var(--line);
+}
+.langs a[aria-current] {
+  background: var(--blue);
+  color: white;
+}
 article {
   width: 94%;
   margin: auto;

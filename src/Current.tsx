@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import {
   CloudSun,
@@ -86,7 +87,7 @@ async function meteo(url: string, fields: string[], signal: AbortSignal) {
 const coords = ([lat, lon]: number[]) =>
   "latitude=" + lat + "&longitude=" + lon;
 const val = (n: number | undefined, unit: string) =>
-  n != null && Number.isFinite(n) ? fmt(n, 2) + unit : "əlçatan deyil";
+  n != null && Number.isFinite(n) ? fmt(n, 2) + unit : t("məlumat yoxdur");
 export function useConditions() {
   const [city, choose] = useState(() =>
     Object.hasOwn(cities, localStorage.city || "") ? localStorage.city : "Bakı",
@@ -139,7 +140,7 @@ export type Conditions = ReturnType<typeof useConditions>;
 function cityPicker(c: Conditions) {
   return (
     <select
-      aria-label="Şəhər"
+      aria-label={t("Şəhər")}
       value={c.city}
       onChange={(e) => c.choose(e.target.value)}
     >
@@ -156,7 +157,7 @@ export function Weather({ c, open }: { c: Conditions; open: () => void }) {
       {cityPicker(c)}
       <button onClick={open}>
         {!c.weather.value
-          ? "Hava"
+          ? t("Hava")
           : val(c.weather.value?.values.temperature_2m, "°C")}
       </button>
     </div>
@@ -178,32 +179,32 @@ export function Current({
     d = weather.value?.daily;
   const tiles = [
     {
-      title: "Hava · " + c.city,
+      title: t("Hava") + " · " + c.city,
       Icon: CloudSun,
       n: val(w?.temperature_2m, " °C"),
       text:
-        "Külək " +
-        val(w?.wind_speed_10m, " km/saat") +
-        " · Rütubət " +
+        t("Külək") + " " +
+        val(w?.wind_speed_10m, " " + t("km/saat")) +
+        " · " + t("Rütubət") + " " +
         val(w?.relative_humidity_2m, "%"),
       feed: weather,
     },
     {
-      title: "Hava keyfiyyəti · " + c.city,
+      title: t("Hava keyfiyyəti") + " · " + c.city,
       Icon: Wind,
       n: val(a?.european_aqi, " EAQI"),
       text: "PM2.5 " + val(a?.pm2_5, "") + " · PM10 " + val(a?.pm10, " µg/m³"),
       feed: air,
     },
     {
-      title: "Dalğa · " + c.bay,
+      title: t("Dalğa") + " · " + c.bay,
       Icon: Waves,
       n: val(m?.wave_height, " m"),
-      text: "Dalğa periodu " + val(m?.wave_period, " san"),
+      text: t("Dalğa periodu") + " " + val(m?.wave_period, " " + t("san")),
       feed: sea,
     },
     {
-      title: "AMB · 🇺🇸 1 USD",
+      title: t("AMB") + " · 🇺🇸 1 USD",
       Icon: Landmark,
       n: val(rates.value?.rates.USD, " ₼"),
       text: "🇪🇺 1 EUR · " + val(rates.value?.rates.EUR, " ₼"),
@@ -214,11 +215,11 @@ export function Current({
     <div className="current">
       <div className="row">
         <h2>
-          <Activity /> {compact ? "Cari məlumatlar" : "Hava və Xəzər"}
+          <Activity /> {compact ? t("Hazırda") : t("Hava və Xəzər dənizi")}
         </h2>
         {compact ? (
           <button className="link" onClick={() => open("Canlı məlumat")}>
-            7 günlük proqnoz ↗
+            {t("7 günlük proqnoz")} ↗
           </button>
         ) : (
           cityPicker(c)
@@ -226,9 +227,9 @@ export function Current({
       </div>
       {!compact && (
         <div className="tools coast">
-          Xəzər üzrə nöqtə
+          {t("Xəzərdə nöqtə")}
           <select
-            aria-label="Sahil"
+            aria-label={t("Sahil nöqtəsi")}
             value={c.bay}
             onChange={(e) => c.coast(e.target.value)}
           >
@@ -272,28 +273,28 @@ export function Current({
             ) : (
               <strong>
                 {feed.busy
-                  ? "Yüklənir…"
+                  ? t("Yüklənir…")
                   : i === 3
-                    ? "Bülletenə bax"
-                    : "Mənbəyə bax"}
+                    ? t("Bülletenə bax")
+                    : t("Mənbəyə bax")}
               </strong>
             )}
             <small className={feed.failed ? "failed" : "stamp"}>
               {feed.failed
                 ? feed.value
-                  ? "Son uğurlu nüsxə"
-                  : "Mənbə əlçatan deyil"
+                  ? t("Son uğurlu nüsxə")
+                  : t("Mənbə əlçatan deyil")
                 : feed.busy
-                  ? "Yoxlanılır…"
+                  ? t("Yoxlanılır…")
                   : feed.value &&
                     ("time" in feed.value
                       ? clock(feed.value.time)
-                      : "Bülleten · " + feed.value.date)}
+                      : t("Bülleten") + " · " + feed.value.date)}
             </small>
             {!compact && (
               <small>
-                {feed.checked && "Son sorğu · " + clock(feed.checked) + " · "}
-                Yoxlama intervalı {[15, 60, 30, 60][i]} dəq.
+                {feed.checked && t("Son sorğu") + " · " + clock(feed.checked) + " · "}
+                {t("Hər {n} dəqiqədən bir yoxlanılır", { n: [15, 60, 30, 60][i] })}
               </small>
             )}
           </button>
@@ -302,19 +303,16 @@ export function Current({
       {!compact && (
         <>
           <p>
-            Vaxt Bakı saatı ilədir. Open-Meteo hava, hava keyfiyyəti və dalğalar
-            üçün model hesablamaları verir. EAQI Avropa hava keyfiyyəti
-            indeksidir. Dəniz məlumatı naviqasiya üçün nəzərdə tutulmayıb. AMB
-            gündəlik rəsmi məzənnələri dərc edir.
+            {t("Vaxt Bakı saatı ilə göstərilir. Open-Meteo hava, hava keyfiyyəti və dalğalar üçün model hesablamaları verir. EAQI Avropa hava keyfiyyəti indeksidir. Dəniz məlumatı naviqasiya üçün nəzərdə tutulmayıb. Mərkəzi Bank (AMB) rəsmi məzənnələri hər iş günü dərc edir.")}
           </p>
           <section className="panel">
             <h2>
-              <CalendarDays /> {c.city} · 7 günlük proqnoz
+              <CalendarDays /> {c.city} · {t("7 günlük proqnoz")}
             </h2>
             {w && (
               <p>
-                Hiss olunan temperatur {val(w?.apparent_temperature, " °C")} ·
-                Küləyin şiddəti {val(w?.wind_gusts_10m, " km/saat")} · Yağıntı{" "}
+                {t("Hiss olunan temperatur")} {val(w?.apparent_temperature, " °C")} ·{" "}
+                {t("Küləyin pik sürəti")} {val(w?.wind_gusts_10m, " " + t("km/saat"))} · {t("Yağıntı")}{" "}
                 {val(w?.precipitation, " mm")} · {label(weather)}
               </p>
             )}
@@ -328,15 +326,15 @@ export function Current({
                       {val(d.temperature_2m_min[i], "°")}
                     </b>
                     <small>
-                      Yağıntı {val(d.precipitation_probability_max[i], "%")}
+                      {t("Yağıntı ehtimalı")} {val(d.precipitation_probability_max[i], "%")}
                     </small>
-                    <small>{val(d.wind_speed_10m_max[i], " km/saat")}</small>
+                    <small>{val(d.wind_speed_10m_max[i], " " + t("km/saat"))}</small>
                   </div>
                 ))}
               </div>
             ) : (
               <small>
-                {weather.busy ? "Proqnoz yüklənir…" : "Proqnoz əlçatan deyil."}
+                {weather.busy ? t("Proqnoz yüklənir…") : t("Proqnoz əlçatan deyil.")}
               </small>
             )}
           </section>
@@ -380,29 +378,30 @@ function Earthquakes() {
   });
   return (
     <section className="panel quakes">
-      <h2>Seysmik aktivlik · son 7 gün</h2>
+      <h2>{t("Zəlzələlər · son 7 gün")}</h2>
       <p>
-        <a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank">
+        <a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener noreferrer">
           USGS ↗
         </a>{" "}
-        · Azərbaycan və ətraf ərazilər (38–42,2° şm., 44,5–52° ş.u.) ·{" "}
-        {label(feed)} · 15 dəq.
+        · {t("Azərbaycan və ətraf ərazilər (38–42,2° şm. e., 44,5–52° ş. u.)")} ·{" "}
+        {label(feed)}
       </p>
       {feed.value && (
         <>
           <small>
-            Bülleten · {clock(feed.value.time)} · {feed.value.items.length}{" "}
-            qeyd. Yerli zəif təkanların hamısı daxil olmaya bilər.
+            {t("Bülleten")} · {clock(feed.value.time)} ·{" "}
+            {t("{n} zəlzələ. Zəif yerli təkanların hamısı siyahıya düşməyə bilər.", { n: feed.value.items.length })}
           </small>
           {feed.value.items.map((q) => (
             <div key={q.id} className="entry">
               <b>M {fmt(q.properties.mag)}</b>
               <span>
                 {clock(q.properties.time)}
-                <small>Dərinlik · {fmt(q.geometry.coordinates[2])} km</small>
+                <small>{t("Dərinlik")} · {fmt(q.geometry.coordinates[2])} km</small>
               </span>
               <a
                 target="_blank"
+                rel="noopener noreferrer"
                 href={
                   "https://www.google.com/maps/search/?api=1&query=" +
                   q.geometry.coordinates[1] +
@@ -410,7 +409,7 @@ function Earthquakes() {
                   q.geometry.coordinates[0]
                 }
               >
-                Xəritə ↗
+                {t("Xəritə")} ↗
               </a>
             </div>
           ))}
@@ -436,12 +435,13 @@ export function Releases() {
   });
   return (
     <section className="panel releases">
-      <h2>DSK · son açıqlamalar</h2>
-      <p>{label(releases, releases.value?.checked)} · Saatda bir yoxlanılır</p>
+      <h2>{t("DSK · son açıqlamalar")}</h2>
+      <p>{label(releases, releases.value?.checked)} · {t("Saatda bir dəfə yoxlanılır")}</p>
       {releases.value?.items.map((item) => (
         <a
           className="entry"
           target="_blank"
+          rel="noopener noreferrer"
           key={item.id}
           href={"https://www.stat.gov.az/news/index.php?lang=az&id=" + item.id}
         >
@@ -449,8 +449,8 @@ export function Releases() {
           <small>{item.date} ↗</small>
         </a>
       ))}
-      <a className="foot" href="https://www.stat.gov.az/" target="_blank">
-        Dövlət Statistika Komitəsi ↗
+      <a className="foot" href="https://www.stat.gov.az/" target="_blank" rel="noopener noreferrer">
+        {t("Dövlət Statistika Komitəsi")} ↗
       </a>
     </section>
   );

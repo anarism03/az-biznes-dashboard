@@ -1,7 +1,8 @@
+import { locale, t } from "./i18n";
 import { createContext, useContext, useEffect, useState } from "react";
 export const Reload = createContext(0);
 export const clock = (t: number) =>
-  new Date(t).toLocaleString("az-AZ", {
+  new Date(t).toLocaleString(locale(), {
     timeZone: "Asia/Baku",
     day: "2-digit",
     month: "2-digit",
@@ -69,12 +70,12 @@ export function useFeed<T>(
 }
 export function label<T>(state: Snapshot<T>, time = state.checked) {
   const status = state.busy
-    ? "Yoxlanılır…"
+    ? t("Yoxlanılır…")
     : state.failed
       ? state.value
-        ? "Son uğurlu nüsxə"
-        : "Bağlantı alınmadı"
-      : "Qoşulub";
+        ? t("Son uğurlu nüsxə")
+        : t("Bağlantı alınmadı")
+      : t("Qoşulub");
   return status + (time ? " · " + clock(time) : "");
 }
 export type Workbook = {

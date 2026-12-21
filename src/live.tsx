@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useRefreshQuota } from "./refresh";
 import { useState, useEffect } from "react";
 import { metrics, Metric } from "./model";
@@ -230,22 +231,22 @@ export function Status({
     ? !feed.failed && !!feed.checked
     : done === total && done > 0;
   const status = !online
-    ? "Şəbəkə yoxdur"
+    ? t("İnternet bağlantısı yoxdur")
     : busy
-      ? "Yoxlanılır…"
+      ? t("Yoxlanılır…")
       : feed
         ? connected
-          ? "Serverə qoşulub"
-          : "Ehtiyat nüsxə"
+          ? t("Serverə qoşulub")
+          : t("Ehtiyat nüsxə")
         : !total
           ? staticCount
-            ? "Yerli nüsxə"
-            : "Mənbə statusu"
+            ? t("Yerli nüsxə")
+            : t("Mənbə statusu")
           : done === total
-            ? "Serverə qoşulub"
+            ? t("Serverə qoşulub")
             : done
-              ? "Qismən yeniləndi"
-              : "Ehtiyat nüsxə";
+              ? t("Qismən yeniləndi")
+              : t("Ehtiyat nüsxə");
   return (
     <div className="syncbar">
       <button
@@ -256,20 +257,20 @@ export function Status({
       >
         {total ? <Radio /> : <Database />}
         {status}
-        {total > 0 && !busy ? " · " + done + "/" + total + " illik sıra" : ""}
+        {total > 0 && !busy ? " · " + t("{done}/{total} göstərici", { done, total }) : ""}
       </button>
       <small className="syncTime" role="status">
         {quota.last && (
-          <span>Əl ilə yeniləmə · {clock(quota.last)} (Bakı)</span>
+          <span>{t("Əl ilə yeniləmə")} · {clock(quota.last)} ({t("Bakı vaxtı")})</span>
         )}
         {updated > 0 ? (
-          <span>Son yeniləmə · {clock(updated)} (Bakı)</span>
+          <span>{t("Son yeniləmə")} · {clock(updated)} ({t("Bakı vaxtı")})</span>
         ) : checked && total ? (
-          <span>Son yoxlama · {clock(checked)} (Bakı)</span>
+          <span>{t("Son yoxlama")} · {clock(checked)} ({t("Bakı vaxtı")})</span>
         ) : (
           !quota.last && (
             <span>
-              {total ? "İllik göstəricilər" : "Mənbə tarixi bölmədə göstərilir"}
+              {total ? t("İllik göstəricilər") : t("Mənbə tarixi bölmənin içində göstərilir")}
             </span>
           )
         )}
@@ -278,17 +279,17 @@ export function Status({
         className="refresh"
         onClick={quota.request}
         disabled={busy || !quota.remaining || !online}
-        title="Bütün bölmələr üzrə 10 dəqiqədə 5 əl ilə yeniləmə"
-        aria-label="Yenilə"
+        title={t("10 dəqiqədə ən çox 5 əl ilə yeniləmə (bütün bölmələr üçün)")}
+        aria-label={t("Yenilə")}
       >
         <RefreshCw />
         {quota.remaining
-          ? "Yenilə · " + quota.remaining + "/5"
-          : "Gözləyin · " + quota.wait}
+          ? t("Yenilə") + " · " + quota.remaining + "/5"
+          : t("Gözləyin") + " · " + quota.wait}
       </button>
       {!quota.remaining && (
         <small>
-          10 dəqiqə ərzində 5 sorğu göndərilib. Avtomatik yoxlamalar davam edir.
+          {t("10 dəqiqə ərzində 5 yeniləmə limiti dolub. Avtomatik yoxlamalar davam edir.")}
         </small>
       )}
     </div>

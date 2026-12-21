@@ -1,3 +1,5 @@
+import { t, td } from "./i18n";
+import { periodLabel } from "./shared/time";
 import { clock } from "./feeds";
 import { useState, useRef } from "react";
 import {
@@ -107,17 +109,17 @@ export function Trend({
     bg.setAttribute("fill", "white");
     root.append(bg, clone);
     const label = (str: string, y: number, size = 12) => {
-      const t = document.createElementNS(ns, "text");
-      t.textContent = str;
-      t.setAttribute("x", "8");
-      t.setAttribute("y", String(y));
-      t.setAttribute("font-size", String(size));
-      t.setAttribute("fill", "#132a4c");
+      const node = document.createElementNS(ns, "text");
+      node.textContent = str;
+      node.setAttribute("x", "8");
+      node.setAttribute("y", String(y));
+      node.setAttribute("font-size", String(size));
+      node.setAttribute("fill", "#132a4c");
       if (str.length * size * 0.6 > w - 12) {
-        t.setAttribute("textLength", String(w - 16));
-        t.setAttribute("lengthAdjust", "spacingAndGlyphs");
+        node.setAttribute("textLength", String(w - 16));
+        node.setAttribute("lengthAdjust", "spacingAndGlyphs");
       }
-      root.append(t);
+      root.append(node);
     };
     label(m.name, 25, 16);
     label(
@@ -125,15 +127,15 @@ export function Trend({
         "–" +
         last.year +
         " · " +
-        (scale === 1e9 ? "mlrd " : scale === 1e6 ? "mln " : "") +
-        m.unit,
+        (scale === 1e9 ? td("mlrd") + " " : scale === 1e6 ? td("mln") + " " : "") +
+        td(m.unit),
       48,
     );
     label(
       "AzərDash · " +
         (m.updated === "DSK"
-          ? "Dövlət Statistika Komitəsi"
-          : "Dünya Bankı · " + m.updated),
+          ? t("Dövlət Statistika Komitəsi")
+          : t("Dünya Bankı") + " · " + m.updated),
       h + 92,
     );
     label(source(m, +last.year), h + 112, 10);
@@ -163,7 +165,7 @@ export function Trend({
         <div className="tabs">
           {mode !== 2 && last && (
             <button
-              aria-label="Qrafiki SVG kimi yüklə"
+              aria-label={t("Qrafiki SVG kimi yüklə")}
               title="SVG"
               onClick={exportPlot}
             >
@@ -172,7 +174,7 @@ export function Trend({
           )}
           {[ChartSpline, ChartColumn, Table2].map((Icon, i) => (
             <button
-              aria-label={["Xətt", "Sütun", "Cədvəl"][i]}
+              aria-label={[t("Xətt"), t("Sütun"), t("Cədvəl")][i]}
               className={mode === i ? "on" : ""}
               onClick={() => chart(i)}
               key={i}
@@ -185,40 +187,40 @@ export function Trend({
       <div className="row sub">
         <span>
           <i />
-          {scale === 1e9 ? "mlrd " : scale === 1e6 ? "mln " : ""}
-          {m.unit} · {data[0]?.year}–{last?.year}
+          {scale === 1e9 ? td("mlrd") + " " : scale === 1e6 ? td("mln") + " " : ""}
+          {td(m.unit)} · {data[0]?.year}–{last?.year}
         </span>
         <select
           value={length}
-          aria-label="Müşahidə sayı"
+          aria-label={t("Dövr")}
           onChange={(e) => span(+e.target.value)}
         >
-          <option value="5">Son 5 qeyd</option>
-          <option value="10">Son 10 qeyd</option>
-          <option value="100">Bütün dövr</option>
+          <option value="5">{t("Son 5 il")}</option>
+          <option value="10">{t("Son 10 il")}</option>
+          <option value="100">{t("Bütün dövr")}</option>
         </select>
       </div>
       {last && (
         <div className="insights">
           <div>
-            <small>Minimum</small>
+            <small>{t("Minimum")}</small>
             <b>{fmt(Math.min(...values) / scale)}</b>
           </div>
           <div>
-            <small>Orta</small>
+            <small>{t("Orta")}</small>
             <b>
               {fmt(values.reduce((s, v) => s + v, 0) / values.length / scale)}
             </b>
           </div>
           <div>
-            <small>Maksimum</small>
+            <small>{t("Maksimum")}</small>
             <b>{fmt(Math.max(...values) / scale)}</b>
           </div>
           <div>
-            <small>Dəyişmə</small>
+            <small>{t("Dövr üzrə dəyişmə")}</small>
             <b>
               {diff(m, +last.year, +first.year) === "—"
-                ? "İlk qeyd"
+                ? t("Müqayisə yoxdur")
                 : diff(m, +last.year, +first.year)}
             </b>
           </div>
@@ -226,14 +228,14 @@ export function Trend({
       )}
       <div className="plot" ref={plot}>
         {!last ? (
-          "Məlumat yoxdur"
+          t("Məlumat yoxdur")
         ) : mode === 2 ? (
           <table>
             <thead>
               <tr>
-                <th>İl</th>
-                <th>{m.unit}</th>
-                <th>İllik fərq</th>
+                <th>{t("İl")}</th>
+                <th>{td(m.unit)}</th>
+                <th>{t("İllik fərq")}</th>
               </tr>
             </thead>
             <tbody>
@@ -246,8 +248,8 @@ export function Trend({
                     <td>{fmt(p.value)}</td>
                     <td>
                       {diff(m, +p.year, +p.year - 1) === "—" ? (
-                        <a href={source(m, +p.year)} target="_blank">
-                          Mənbə ↗
+                        <a href={source(m, +p.year)} target="_blank" rel="noopener noreferrer">
+                          {t("Mənbə")} ↗
                         </a>
                       ) : (
                         diff(m, +p.year, +p.year - 1)
@@ -325,25 +327,26 @@ export function Trend({
       </div>
       <small className="sheetStatus">
         {m.checked
-          ? (m.updated === "DSK" ? "DSK yoxlaması · " : "API cavabı · ") +
+          ? (m.updated === "DSK" ? t("DSK ilə yoxlanılıb") : t("API ilə yoxlanılıb")) +
+            " · " +
             clock(m.checked)
-          : "Yerli nüsxə"}
+          : t("Yerli nüsxə")}
         {m.code === "SP.POP.TOTL"
-          ? " · İlin ortası"
+          ? " · " + t("İlin ortasına")
           : m.code.startsWith("pop")
-            ? " · İlin əvvəli və ya siyahıyaalma tarixi"
+            ? " · " + t("İlin əvvəlinə və ya siyahıyaalma tarixinə")
             : ""}
       </small>
       <div className="row trendActions">
-        <a className="foot" href={source(m, +last?.year!)} target="_blank">
+        <a className="foot" href={source(m, +last?.year!)} target="_blank" rel="noopener noreferrer">
           <Database />
           {m.updated === "DSK"
-            ? "Dövlət Statistika Komitəsi"
-            : "Dünya Bankı · " + m.updated}
+            ? t("Dövlət Statistika Komitəsi")
+            : t("Dünya Bankı") + " · " + m.updated}
           <ExternalLink />
         </a>
         <button className="link" onClick={compare}>
-          Müqayisə et ↗
+          {t("Başqa göstərici ilə müqayisə et")} ↗
         </button>
       </div>
     </section>
@@ -355,15 +358,15 @@ export function Sectors({ end }: { end: number }) {
   return (
     <section className="panel">
       <div className="row">
-        <h2>ÜDM-in strukturu</h2>
+        <h2>{t("ÜDM-in strukturu")}</h2>
         <select
           value={year}
-          aria-label="ÜDM dövrü"
+          aria-label={t("Dövr")}
           onChange={(e) => set(e.target.value)}
         >
           {Object.keys(shares).map((y) => (
             <option value={y} key={y}>
-              {y === partial?.year ? y + " · " + partial.period.replace(/\s*\d{4}$/, "") : y}
+              {y === partial?.year ? periodLabel(partial.period) : y}
             </option>
           ))}
         </select>
@@ -371,7 +374,7 @@ export function Sectors({ end }: { end: number }) {
       <div className="donut">
         <PieChart width={176} height={176}>
           <Pie
-            data={data}
+            data={data.map((x) => ({ ...x, sector: td(x.sector) }))}
             innerRadius={58}
             outerRadius={84}
             dataKey="share"
@@ -387,17 +390,17 @@ export function Sectors({ end }: { end: number }) {
           <Tooltip />
         </PieChart>
         <strong>
-          ÜDM<small>{year}</small>
+          {t("ÜDM")}<small>{year}</small>
         </strong>
       </div>
       {data.map((s, i) => (
         <div className="legend" key={i}>
           <i style={{ background: colors[i] }} />
-          {s.sector}
+          {td(s.sector)}
           <b>{fmt(s.share)}%</b>
         </div>
       ))}
-      <p>DSK · {year === partial?.year ? partial.period.replace(/\s*\d{4}$/, "") : "Tam il"}</p>
+      <p>{t("DSK")} · {year === partial?.year ? periodLabel(partial.period) : t("Tam il")}</p>
     </section>
   );
 }

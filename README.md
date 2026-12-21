@@ -62,3 +62,11 @@ Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki i
 - `src/data/resources.json` açıq mənbələrdən əl ilə tərtib edilmiş kataloqdur. Hər qeyddə mənbəyə keçid var. Bir neçə rayona aid qeyd ölkə cəmində bir dəfə, hər aid olduğu rayon üzrə ayrıca sayılır. Dəniz yataqları ayrıca seçilir. Qeyd sayı rəsmi ümumi ehtiyat və ya hasilat göstəricisi deyil.
 - Əl ilə yeniləmə bütün bölmələr üzrə eyni brauzerdə son 10 dəqiqə ərzində 5 dəfə mümkündür. Tarixçə localStorage-da saxlanır. Avtomatik yoxlamalar bu limitə daxil edilmir. Sorğu və uğurlu cavabın alınması Bakı vaxtı ilə göstərilir. Mənbənin yoxlanma tarixi keşə görə fərqlənə bilər.
 - `node scripts/regions.mjs` ilə rayon cəmlərini, axtarışı, müqayisəni, mobil tərtibatı və yeniləmə limitini yoxlayın. CHROME və URL dəyişənləri brauzer testindəki qaydada seçilir.
+
+## Dillər (az · en · ru)
+
+- Ünvan dili seçir: `/xerite` Azərbaycanca, `/en/xerite` English, `/ru/xerite` Русский.
+- Mətnin özü açardır: interfeys mətni `t("…")`, modul sabitləri `tk("…")`, data lüğəti (göstərici adları, vahidlər, qruplar) `td("…")` ilə keçir. Yer adları Azərbaycanca qalır, yalnız "rayonu" şəkilçisi tərcümə olunur (`place()`).
+- Lüğətlər: `src/i18n/ui.{en,ru}.json` və `src/i18n/data.{en,ru}.json`. Yalnız seçilmiş dilin lüğəti yüklənir.
+- Yeni mətn əlavə edəndə `node scripts/i18n-keys.mjs --missing en` çatışmayan açarları göstərir. `tests/i18n.test.ts` hər açarın en/ru tərcüməsi olmasını yoxlayır.
+- DSK adlarındakı yazı səhvləri, vahidlər və qruplaşma `src/data/curation.ts`-də yükləmə zamanı düzəldilir.

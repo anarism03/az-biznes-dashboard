@@ -2,6 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { CarFront, MapPinned, X } from "lucide-react";
 import type { Metric } from "../model";
 import { match } from "../shared/search";
+import { t, td } from "../i18n";
 
 /** Extra words people type for a topic (job titles, everyday names). */
 const synonyms: Record<string, string> = {
@@ -24,7 +25,7 @@ const tags: Record<string, string> = {
 };
 export const searchable = (m: Metric, term: string) =>
   match(
-    [m.name, m.group, m.code, synonyms[m.group], tags[m.code]].join(" "),
+    [m.name, m.group, td(m.group), m.code, synonyms[m.group], tags[m.code]].join(" "),
     term,
   );
 
@@ -62,33 +63,33 @@ export function SearchDialog({
   }, [open, regional]);
   const q = query;
   return (
-    <dialog ref={dialog} aria-label="Axtarış" onClose={onClose}>
+    <dialog ref={dialog} aria-label={t("Axtarış")} onClose={onClose}>
       <div className="row">
         <input
           autoFocus
-          aria-label="Axtarış sözü"
-          placeholder="Göstərici, rayon və ya yataq axtar"
+          aria-label={t("Axtarış sözü")}
+          placeholder={t("Göstərici, rayon və ya yataq axtarın")}
           value={q}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button aria-label="Bağla" onClick={() => dialog.current?.close()}>
+        <button aria-label={t("Bağla")} onClick={() => dialog.current?.close()}>
           <X />
         </button>
       </div>
       {q &&
-        match("canlı hava külək dalğa seysmik zəlzələ xəzər proqnoz", q) && (
-          <button onClick={onLive}>Canlı məlumat</button>
+        match("canlı hava külək dalğa seysmik zəlzələ xəzər proqnoz " + t("canlı hava külək dalğa zəlzələ"), q) && (
+          <button onClick={onLive}>{t("Canlı məlumat")}</button>
         )}
       {open &&
         q.trim() &&
         regional?.districts
-          .filter((n) => match(n + " əhali rayon", q))
+          .filter((n) => match(n + " əhali rayon " + t("əhali rayon"), q))
           .slice(0, 5)
           .map((n) => (
             <button key={n} onClick={() => onPlace("population", n)}>
               <MapPinned />
               {n}
-              <small>Əhali</small>
+              <small>{td("Əhali")}</small>
             </button>
           ))}
       {open &&
@@ -104,20 +105,20 @@ export function SearchDialog({
               <MapPinned />
               {r.name}
               <small>
-                {r.material} · {r.places.join(", ")}
+                {td(r.material)} · {r.places.join(", ")}
               </small>
             </button>
           ))}
-      {match("Şarj məntəqələri xəritə", q) && (
+      {match("Şarj məntəqələri xəritə elektromobil " + td("Şarj məntəqələri"), q) && (
         <button onClick={() => onPlace("charging_station")}>
           <MapPinned />
-          Şarj məntəqələri
+          {t("Elektromobil şarj məntəqələri")}
         </button>
       )}
-      {match("Avtomobillər maşın nəqliyyat", q) && q && (
+      {match("Avtomobillər maşın nəqliyyat " + td("Avtomobillər"), q) && q && (
         <button onClick={onCars}>
           <CarFront />
-          Avtomobillər
+          {td("Avtomobillər")}
         </button>
       )}
       {open &&
@@ -126,10 +127,10 @@ export function SearchDialog({
           .map((m) => (
             <button key={m.code} onClick={() => onMetric(m)}>
               {m.name}
-              <small>{m.group}</small>
+              <small>{td(m.group)}</small>
             </button>
           ))}
-      <p>Axtarış nəticələrinin sonu</p>
+      <p>{t("Axtarış nəticələrinin sonu")}</p>
     </dialog>
   );
 }

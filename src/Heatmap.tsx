@@ -1,3 +1,4 @@
+import { t, td } from "./i18n";
 import { useState } from "react";
 import { Metric, diff, fmt, source } from "./model";
 import { Grid3X3 } from "lucide-react";
@@ -29,17 +30,16 @@ export function Heatmap({
     <section className="panel heat">
       <div className="row">
         <h2>
-          <Grid3X3 /> İllik dəyişmə
+          <Grid3X3 /> {t("İllik dəyişmə")}
         </h2>
         {entries.length > 8 && (
           <button className="link" onClick={() => expand(!wide)}>
-            {wide ? "Yığ" : "Hamısı · " + entries.length}
+            {wide ? t("Yığ") : t("Hamısı") + " · " + entries.length}
           </button>
         )}
       </div>
       <p>
-        Hər xana ötən illə fərqi göstərir. Dəyəri və mənbəni görmək üçün xana
-        seçin.
+        {t("Hər xana əvvəlki illə fərqi göstərir. Dəyəri və mənbəni görmək üçün xanaya toxunun.")}
       </p>
       {visible.map(({ m, years }) => (
         <div key={m.code} className="hrow">
@@ -66,7 +66,7 @@ export function Heatmap({
                 onClick={() => set({ code: m.code, y })}
               >
                 <small>{y}</small>
-                {change.replace(" bənd", "").replace("%", "")}
+                {change.replace(" " + td("bənd"), "").replace("%", "")}
               </button>
             );
           })}
@@ -79,19 +79,17 @@ export function Heatmap({
           </b>
           <span>
             {active.values[detail.y] != null
-              ? fmt(active.values[detail.y]) + " " + active.unit
-              : "Məlumat yoxdur"}{" "}
+              ? fmt(active.values[detail.y]) + " " + td(active.unit)
+              : t("Məlumat yoxdur")}{" "}
             · {diff(active, detail.y, detail.y - 1)}
           </span>
-          <a href={source(active, detail.y)} target="_blank">
-            Mənbə ↗
+          <a href={source(active, detail.y)} target="_blank" rel="noopener noreferrer">
+            {t("Mənbə")} ↗
           </a>
         </div>
       )}
       <p>
-        Yaşıl artımı, qırmızı azalmanı bildirir. Faiz göstəricilərinin fərqi
-        faiz bəndi ilə, digərlərininki faizlə hesablanır. İşarə nəticənin müsbət
-        və ya mənfi qiymətləndirilməsi deyil.
+        {t("Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir.")}
       </p>
     </section>
   );

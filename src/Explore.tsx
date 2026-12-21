@@ -3,11 +3,12 @@ import { useState } from "react";
 import { fmt, Metric, source } from "./model";
 import { clock } from "./feeds";
 import { ArrowUpRight } from "lucide-react";
+import { t, td, tk } from "./i18n";
 const themes = [
-  ["Sənaye işçisi", "staff16", "pay16", "plant15", "salary13", "salary7"],
-  ["Mühəndis", "pay54", "staff54", "plant34", "cap26", "pay52"],
+  [tk("Sənaye işçisi"), "staff16", "pay16", "plant15", "salary13", "salary7"],
+  [tk("Mühəndis"), "pay54", "staff54", "plant34", "cap26", "pay52"],
   [
-    "Dənizçi",
+    tk("Dənizçi"),
     "az016_1_36",
     "az016_1_4",
     "az016_1_33",
@@ -15,25 +16,25 @@ const themes = [
     "az016_1_38",
   ],
   [
-    "Müəllim",
+    tk("Müəllim"),
     "salary23",
     "jobs23",
     "cap176",
     "SE.PRM.ENRL",
     "SE.XPD.TOTL.GD.ZS",
   ],
-  ["Sürücü", "cars", "ev", "az021_1_4", "trips", "salary15"],
+  [tk("Sürücü"), "cars", "ev", "az021_1_4", "trips", "salary15"],
   [
-    "Tibb işçisi",
+    tk("Tibb işçisi"),
     "salary24",
     "jobs24",
     "cap179",
     "SH.MED.PHYS.ZS",
     "SH.MED.BEDS.ZS",
   ],
-  ["Fermer", "salary8", "jobs8", "AG.PRD.CREL.MT", "AG.YLD.CREL.KG", "cap5"],
+  [tk("Fermer"), "salary8", "jobs8", "AG.PRD.CREL.MT", "AG.YLD.CREL.KG", "cap5"],
   [
-    "Proqramçı",
+    tk("Proqramçı"),
     "salary17",
     "cap155",
     "IT.NET.USER.ZS",
@@ -42,15 +43,15 @@ const themes = [
   ],
 ];
 const labels: Record<string, string> = {
-  staff16: "Emalda işçi sayı",
-  pay16: "Emalda orta maaş",
-  plant15: "Emal müəssisələri",
-  salary13: "Tikintidə orta maaş",
-  pay54: "Maşınqayırmada orta maaş",
-  staff54: "Maşınqayırmada işçilər",
-  plant34: "Maşınqayırma müəssisələri",
-  cap26: "Emala investisiya",
-  pay52: "Elektrik avadanlıqları · maaş",
+  staff16: tk("Emal sənayesində işçi sayı"),
+  pay16: tk("Emal sənayesində orta əməkhaqqı"),
+  plant15: tk("Emal sənayesi müəssisələri"),
+  salary13: tk("Tikintidə orta əməkhaqqı"),
+  pay54: tk("Maşınqayırmada orta əməkhaqqı"),
+  staff54: tk("Maşınqayırmada işçi sayı"),
+  plant34: tk("Maşınqayırma müəssisələri"),
+  cap26: tk("Emal sənayesinə investisiya"),
+  pay52: tk("Elektrik avadanlığı istehsalında əməkhaqqı"),
 };
 export function Explore({
   data,
@@ -63,18 +64,18 @@ export function Explore({
   return (
     <section className="panel explore">
       <div className="row">
-        <h2>Mənim sahəm</h2>
-        <small>Son mövcud il</small>
+        <h2>{t("Mənim peşəm")}</h2>
+        <small>{t("Ən son mövcud il")}</small>
       </div>
       <div
         className="illustrated professions"
         role="group"
-        aria-label="Peşə seçimi"
+        aria-label={t("Peşə seçimi")}
       >
         {themes.map(([name], i) => (
           <button key={name} aria-pressed={i === tab} onClick={() => set(i)}>
             <Illustration index={i} />
-            <span>{name}</span>
+            <span>{t(name)}</span>
           </button>
         ))}
       </div>
@@ -85,19 +86,18 @@ export function Explore({
           return (
             <button key={code} onClick={() => jump(m)}>
               <small>
-                {m.group} · {y} <ArrowUpRight />
+                {td(m.group)} · {y} <ArrowUpRight />
               </small>
               <b>
-                {fmt(m.values[y])} {m.unit}
+                {fmt(m.values[y])} {td(m.unit)}
               </b>
-              <span>{labels[code] || m.name}</span>
+              <span>{labels[code] ? t(labels[code]) : m.name}</span>
             </button>
           );
         })}
       </div>
       <p>
-        Peşələr mövzunu tapmaq üçündür. Maaş aylıq nominal sahə ortalamasıdır və
-        fərdi qazancı göstərmir.
+        {t("Peşələr yalnız uyğun göstəriciləri tapmağa kömək edir. Əməkhaqqı sahə üzrə orta aylıq nominal məbləğdir və konkret şəxsin qazancını göstərmir.")}
       </p>
     </section>
   );
@@ -111,10 +111,9 @@ export function Official({
 }) {
   return (
     <section className="panel official">
-      <h2>Azərbaycan · rəsmi statistika</h2>
+      <h2>{t("Azərbaycan · rəsmi statistika")}</h2>
       <p>
-        Dövlət Statistika Komitəsinin illik cədvəlləri. Tarix serverin son
-        uğurlu mənbə yoxlamasını göstərir.
+        {t("Dövlət Statistika Komitəsinin illik cədvəlləri. Tarix serverin mənbəni son uğurlu yoxladığı vaxtdır.")}
       </p>
       {[
         "pop2",
@@ -131,13 +130,13 @@ export function Official({
         return (
           <div className="entry" key={code}>
             <button onClick={() => jump(m)}>
-              {code === "pop2" ? "Əhali · 1 yanvar" : m.name}
+              {code === "pop2" ? t("Əhali · 1 yanvar") : m.name}
             </button>
             <span>
-              {fmt(m.values[year])} {m.unit} · {year}
-              <small>{m.checked ? clock(m.checked) : "Yerli nüsxə"}</small>
+              {fmt(m.values[year])} {td(m.unit)} · {year}
+              <small>{m.checked ? clock(m.checked) : t("Yerli nüsxə")}</small>
             </span>
-            <a target="_blank" href={source(m, year)}>
+            <a target="_blank" rel="noopener noreferrer" href={source(m, year)}>
               XLS ↗
             </a>
           </div>
@@ -164,15 +163,14 @@ export function Salary({ rows, end }: { rows: Metric[]; end: number }) {
     delta = 100 * (Number(amount) / base - 1);
   return (
     <section className="panel salaries">
-      <h2>Maaş müqayisəsi · {year}</h2>
+      <h2>{t("Əməkhaqqı müqayisəsi")} · {year}</h2>
       <p>
-        Aylıq nominal məbləği manatla daxil edin. Hesablama yalnız brauzerinizdə
-        aparılır.
+        {t("Aylıq nominal əməkhaqqınızı manatla daxil edin. Hesablama yalnız brauzerinizdə aparılır, heç yerə göndərilmir.")}
       </p>
       <div className="tools">
         <select
           value={m.code}
-          aria-label="Sahə üzrə maaş"
+          aria-label={t("Sahə")}
           onChange={(e) => choose(e.target.value)}
         >
           {ordered.map((item) => (
@@ -184,17 +182,17 @@ export function Salary({ rows, end }: { rows: Metric[]; end: number }) {
         <input
           type="number"
           min="0"
-          placeholder="Aylıq maaş, ₼"
-          aria-label="Aylıq maaş"
+          placeholder={t("Aylıq maaş, ₼")}
+          aria-label={t("Aylıq maaş")}
           value={amount}
           onChange={(e) => set(e.target.value)}
         />
       </div>
       <p>
-        Orta maaş <b>{fmt(base)} ₼</b>
+        {t("Sahə üzrə orta")} <b>{fmt(base)} ₼</b>
         {amount &&
           +amount >= 0 &&
-          " · Fərq " + (delta > 0 ? "+" : "") + fmt(delta) + "%"}
+          " · " + t("Fərq") + " " + (delta > 0 ? "+" : "") + fmt(delta) + "%"}
       </p>
       <div className="models">
         {ordered.slice(0, 6).map((item) => (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groups } from "../src/model";
+import { setLang, withLang } from "../src/i18n";
 import { PAGES, groupIcon, legacyRoute, parseRoute, pathFor, titleOf, type PageId } from "../src/app/pages";
 
 describe("routes", () => {
@@ -25,5 +26,32 @@ describe("routes", () => {
   it("has an icon for every group", () => {
     for (const g of groups) expect(groupIcon(g)).toBeTruthy();
     expect(titleOf({ page: "map" })).toBe("Xəritə");
+  });
+});
+
+describe("language prefixes", () => {
+  it("reads the route behind /en and /ru", () => {
+    expect(parseRoute("/en/xerite")).toEqual({ page: "map" });
+    expect(parseRoute("/ru")).toEqual({ page: "home" });
+    expect(parseRoute("/ru/sahe/" + "emek-bazari")).toEqual({ page: "group", group: "Əmək bazarı" });
+  });
+  it("swaps the prefix for the language switcher", () => {
+    expect(withLang("/xerite", "en")).toBe("/en/xerite");
+    expect(withLang("/en/xerite", "ru")).toBe("/ru/xerite");
+    expect(withLang("/ru/xerite", "az")).toBe("/xerite");
+    expect(withLang("/", "en")).toBe("/en");
+    expect(withLang("/en", "az")).toBe("/");
+    expect(withLang("/english-page", "ru")).toBe("/ru/english-page");
+  });
+  it("prefixes generated links in English and Russian", () => {
+    try {
+      setLang("en");
+      expect(pathFor({ page: "map" })).toBe("/en/xerite");
+      expect(pathFor({ page: "home" })).toBe("/en");
+      setLang("ru");
+      expect(pathFor({ page: "group", group: "Əhali" })).toBe("/ru/sahe/ehali");
+    } finally {
+      setLang("az");
+    }
   });
 });

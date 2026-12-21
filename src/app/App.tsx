@@ -30,12 +30,14 @@ import {
   legacyRoute,
   pathFor,
   titleOf,
+  labelOf,
   type PageId,
   type Route,
 } from "./pages";
 import { useNavigation } from "./navigation";
 import { Indicators } from "./Indicators";
 import { SearchDialog, searchable } from "./SearchDialog";
+import { getLang, LANG_NAMES, LANGS, t, td, withLang } from "../i18n";
 
 // Heavy pages load on first visit: the map data (~480 KB) and the analysis tools stay out of the first paint.
 const Lab = lazy(() => import("../Lab").then((m) => ({ default: m.Lab })));
@@ -127,10 +129,11 @@ export function App({ refresh }: { refresh: () => void }) {
 
   const id = route.page;
   const page = titleOf(route);
+  const label = labelOf(route);
   const isHome = id === "home";
   useEffect(() => {
-    document.title = isHome ? "AzərDash · Azərbaycan statistikası" : page + " · AzərDash";
-  }, [page, isHome]);
+    document.title = isHome ? t("AzərDash · Azərbaycan statistikası") : label + " · AzərDash";
+  }, [label, isHome]);
 
   const state = useWorld(
     page,
@@ -173,11 +176,11 @@ export function App({ refresh }: { refresh: () => void }) {
     return { m, y, v: m.values[y], b: base || y - 1 };
   });
   const exportRows = () => [
-    ["Göstərici", "Sahə", "İl", "Dəyər", "Vahid", "Mənbə"],
+    [t("Göstərici"), t("Sahə"), t("İl"), t("Dəyər"), t("Vahid"), t("Mənbə")],
     ...matched.flatMap((m) =>
       points(m, end)
         .filter((p) => !year || +p.year === year || +p.year === base)
-        .map((p) => [m.name, m.group, p.year, p.value, m.unit, source(m, +p.year)]),
+        .map((p) => [m.name, td(m.group), p.year, p.value, td(m.unit), source(m, +p.year)]),
     ),
   ];
   const setStars = (next: string[]) => {
@@ -235,16 +238,16 @@ export function App({ refresh }: { refresh: () => void }) {
       <Tools data={data} />
     ) : !current ? (
       <section className="panel">
-        <h2>Hələ seçim yoxdur</h2>
-        <p>Göstəricilər cədvəlində ulduza toxunun. Seçimlər bu brauzerdə saxlanılır.</p>
+        <h2>{t("Hələ seçilmiş göstərici yoxdur")}</h2>
+        <p>{t("Göstəricilər cədvəlində ulduz işarəsinə toxunun. Seçimlər bu brauzerdə saxlanılır.")}</p>
         <button onClick={() => toPage("catalog")}>
-          Göstəricilər <ArrowRight />
+          {t("Göstəricilər")} <ArrowRight />
         </button>
       </section>
     ) : (
       <Indicators
         {...{
-          page, isHome, data, year, years, end, rows, cards, current, base,
+          page, label, isHome, data, year, years, end, rows, cards, current, base,
           matched, series, stars, setStars, filter, setFilter, scope, setScope,
           c, navigate, toPage, toGroup, openLabel, open, jump,
         }}
@@ -254,15 +257,15 @@ export function App({ refresh }: { refresh: () => void }) {
   return (
     <div className={theme === "dark" ? "app dark" : "app"}>
       <a className="skip" href="#main">
-        Məzmuna keç
+        {t("Məzmuna keç")}
       </a>
       {menuOpen && (
-        <button className="shade" aria-label="Menyunu bağla" onClick={() => setMenuOpen(false)} />
+        <button className="shade" aria-label={t("Menyunu bağla")} onClick={() => setMenuOpen(false)} />
       )}
       <aside className={menuOpen ? "show" : ""}>
         <a
           className="brand"
-          href="/"
+          href={pathFor({ page: "home" })}
           onClick={(e) => {
             e.preventDefault();
             toPage("home");
@@ -271,20 +274,20 @@ export function App({ refresh }: { refresh: () => void }) {
           <BrandLogo size={40} />
           AzərDash
         </a>
-        <nav aria-label="Bölmələr">
-          <label>Panel</label>
+        <nav aria-label={t("Bölmələr")}>
+          <label>{t("Panel")}</label>
           {PANEL.map((p) =>
-            navItem({ page: p }, PAGES[p].label, PAGES[p].icon,
+            navItem({ page: p }, t(PAGES[p].label), PAGES[p].icon,
               p === "catalog" ? metrics.length : undefined),
           )}
-          <label>Sahələr</label>
-          {groups.map((g) => navItem({ page: "group", group: g }, g, groupIcon(g)))}
-          <label>Layihə</label>
-          {navItem({ page: "sources" }, PAGES.sources.label, PAGES.sources.icon)}
+          <label>{t("Sahələr")}</label>
+          {groups.map((g) => navItem({ page: "group", group: g }, td(g), groupIcon(g)))}
+          <label>{t("Layihə")}</label>
+          {navItem({ page: "sources" }, t(PAGES.sources.label), PAGES.sources.icon)}
         </nav>
         <button className="ev" onClick={() => open("charging_station")}>
           <PlugZap aria-hidden />
-          Şarj məntəqələri
+          {t("Elektromobil şarj məntəqələri")}
           <ChevronRight aria-hidden />
         </button>
       </aside>
@@ -292,7 +295,7 @@ export function App({ refresh }: { refresh: () => void }) {
         <header>
           <button
             className="mobile"
-            aria-label="Menyu"
+            aria-label={t("Menyu")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
           >
@@ -300,11 +303,25 @@ export function App({ refresh }: { refresh: () => void }) {
           </button>
           <button className="find" onClick={openSearch} aria-keyshortcuts="Control+K Meta+K">
             <Search aria-hidden />
-            Göstərici axtar…<kbd>⌘ K</kbd>
+            {t("Göstərici axtar…")}<kbd>⌘ K</kbd>
           </button>
           <Weather c={c} open={() => toPage("live")} />
+          <nav className="langs" aria-label={t("Dil")}>
+            {LANGS.map((l) => (
+              <a
+                key={l}
+                href={withLang(location.pathname, l) + location.search}
+                hrefLang={l}
+                lang={l}
+                title={LANG_NAMES[l]}
+                aria-current={l === getLang() ? "true" : undefined}
+              >
+                {l.toUpperCase()}
+              </a>
+            ))}
+          </nav>
           <button
-            aria-label={theme === "dark" ? "İşıqlı tema" : "Tünd tema"}
+            aria-label={theme === "dark" ? t("İşıqlı tema") : t("Tünd tema")}
             onClick={() => {
               const next = theme === "dark" ? "light" : "dark";
               setTheme(next);
@@ -314,14 +331,14 @@ export function App({ refresh }: { refresh: () => void }) {
             {theme === "dark" ? <Sun /> : <Moon />}
           </button>
           <button
-            aria-label="Linki kopyala"
+            aria-label={t("Linki kopyala")}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(location.href);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               } catch {
-                prompt("Link", location.href);
+                prompt(t("Link"), location.href);
               }
             }}
           >
@@ -337,11 +354,11 @@ export function App({ refresh }: { refresh: () => void }) {
                   AzərDash
                 </b>
                 <span className="crumbs">
-                  🇦🇿 &nbsp; Azərbaycan <ChevronRight aria-hidden />
-                  {id === "group" ? "Sahələr" : "Statistika"}
+                  🇦🇿 &nbsp; {t("Azərbaycan")} <ChevronRight aria-hidden />
+                  {id === "group" ? t("Sahələr") : t("Statistika")}
                 </span>
               </div>
-              <h1>{page}</h1>
+              <h1>{label}</h1>
             </div>
             {isHome && (
               <img
@@ -360,10 +377,10 @@ export function App({ refresh }: { refresh: () => void }) {
                     <CalendarDays aria-hidden />
                     <select
                       value={year || ""}
-                      aria-label="İl"
+                      aria-label={t("İl")}
                       onChange={(e) => navigate({ il: e.target.value, base: "" })}
                     >
-                      <option value="">{CURRENT_YEAR}-dək · Son dəyər</option>
+                      <option value="">{t("Ən son dəyər")}</option>
                       {years.map((y) => (
                         <option value={y} key={y}>
                           {y}
@@ -374,7 +391,7 @@ export function App({ refresh }: { refresh: () => void }) {
                   <details ref={exportMenu}>
                     <summary>
                       <Download aria-hidden />
-                      Yüklə
+                      {t("Yüklə")}
                     </summary>
                     <div
                       className="popup"
@@ -384,7 +401,7 @@ export function App({ refresh }: { refresh: () => void }) {
                       <button onClick={() => download(exportRows(), true)}>JSON</button>
                       <button onClick={() => print()}>
                         <Printer aria-hidden />
-                        PDF / Çap
+                        {t("PDF / Çap")}
                       </button>
                     </div>
                   </details>
@@ -393,8 +410,8 @@ export function App({ refresh }: { refresh: () => void }) {
             </div>
           </div>
           <Status state={state} feed={feed} refresh={refresh} open={() => toPage("live")} />
-          <ErrorBoundary name={page} key={pathFor(route)}>
-            <Suspense fallback={<section className="panel">Yüklənir…</section>}>
+          <ErrorBoundary name={label} key={pathFor(route)}>
+            <Suspense fallback={<section className="panel">{t("Yüklənir…")}</section>}>
               {body}
             </Suspense>
           </ErrorBoundary>
@@ -403,10 +420,10 @@ export function App({ refresh }: { refresh: () => void }) {
               {NO_TOOLS.includes(id) && id !== "lab"
                 ? "AzərDash"
                 : busy
-                  ? "Məlumatlar yoxlanılır…"
-                  : done + " sıra mənbədən yoxlanıldı · Bakı vaxtı"}
+                  ? t("Məlumatlar yoxlanılır…")
+                  : t("{n} göstərici mənbə ilə tutuşdurulub", { n: done })}
             </span>
-            <button onClick={() => toPage("sources")}>Müstəqil layihə · Mənbələr ↗</button>
+            <button onClick={() => toPage("sources")}>{t("Müstəqil layihə · Mənbələr")} ↗</button>
           </footer>
         </article>
       </main>

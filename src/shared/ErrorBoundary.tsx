@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Component, type ReactNode } from "react";
 
 /** One broken section (bad data, changed source format) must not blank the whole page. */
@@ -16,12 +17,12 @@ export class ErrorBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     return (
       <section className="panel" role="alert">
-        <h2>Bu bölmə göstərilə bilmədi</h2>
+        <h2>{t("Bu bölmə göstərilə bilmədi")}</h2>
         <p>
-          Məlumat formatı gözlənilən kimi deyil. Səhifənin qalan hissəsi işləyir.
+          {t("Məlumat gözlənilən formatda deyil. Səhifənin qalan hissəsi işləyir.")}
         </p>
         <button className="link" onClick={() => this.setState({ failed: false })}>
-          Yenidən cəhd et
+          {t("Yenidən cəhd et")}
         </button>
       </section>
     );

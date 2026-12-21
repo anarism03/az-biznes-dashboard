@@ -1,81 +1,66 @@
+import { t } from "../i18n";
+import { annualOfficialMacro } from "../data/local";
+import { periodLabel } from "../shared/time";
+
+const link = (href: string, text: string) => (
+  <a target="_blank" rel="noopener noreferrer" href={href}>
+    {text} ↗
+  </a>
+);
+
 /** About the project and every data source with its method notes. */
 export function Sources() {
+  const annual = annualOfficialMacro.filter((r) => /^Yanvar-dekabr/.test(r.period));
+  const partial = annualOfficialMacro[annualOfficialMacro.length - 1];
   return (
     <section className="panel sources">
-      <h2>AzərDash haqqında</h2>
+      <h2>{t("AzərDash haqqında")}</h2>
       <p>
-        Data analitikası üzrə magistr dissertasiyası üçün hazırlanmış müstəqil
-        layihədir. Dövlət qurumunu təmsil etmir.
+        {t("Data analitikası üzrə magistr dissertasiyası üçün hazırlanmış müstəqil layihədir. Heç bir dövlət qurumunu təmsil etmir.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://data.worldbank.org/country/azerbaijan">
-        Dünya Bankı · WDI ↗
-      </a>
+      {link("https://data.worldbank.org/country/azerbaijan", t("Dünya Bankı · WDI"))}
       <p>
-        2000-ci ildən illik məlumatlar. İşsizlik göstəriciləri BƏT-in model
-        qiymətləndirmələridir. Dollar məbləğləri cari qiymətlərlədir. Mövzu
-        açıldıqda və hər 6 saatdan bir API yoxlanılır. Əlaqə olmadıqda yerli
-        nüsxə qalır. Qrafikdəki tarix bazanın yenilənmə tarixidir.
+        {t("2000-ci ildən illik məlumatlar. İşsizlik göstəriciləri Beynəlxalq Əmək Təşkilatının model qiymətləndirmələridir. Dollar məbləğləri cari qiymətlərlədir. Bölmə açılanda və hər 6 saatdan bir API yoxlanılır. Bağlantı olmayanda yerli nüsxə göstərilir. Qrafikdəki tarix mənbə bazasının yenilənmə tarixidir.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/">Dövlət Statistika Komitəsi ↗</a>
+      {link("https://www.stat.gov.az/", t("Dövlət Statistika Komitəsi"))}
       <p>
-        Əhali, səhiyyə, əmək, sənaye, investisiya, enerji, ekologiya və
-        nəqliyyat üzrə 32 XLS cədvəli serverdə yoxlanılır. Son açıqlamalar
-        saatda bir sorğulanır. 2021–2025 milli hesablar və 2026-cı ilin
-        yanvar–aprel icmalı ayrıca arxivdir. Mənbələr arasında metodologiya və
-        reviziya fərqləri mümkündür.
+        {t("Əhali, səhiyyə, əmək, sənaye, investisiya, enerji, ekologiya və nəqliyyat üzrə XLS cədvəlləri serverdə yoxlanılır. Son açıqlamalar saatda bir dəfə sorğulanır. {from}–{to} illərinin milli hesabları və {partial} icmalı ayrıca arxivdə saxlanılır. Mənbələr arasında metodologiya və reviziya fərqləri ola bilər.", {
+          from: annual[0]?.period.slice(-4) ?? "",
+          to: annual.at(-1)?.period.slice(-4) ?? "",
+          partial: periodLabel(partial.period),
+        })}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/transport/">
-        DSK · Azərbaycanda nəqliyyat ↗
-      </a>
+      {link("https://www.stat.gov.az/source/transport/", t("DSK · Azərbaycanda nəqliyyat"))}
       <p>
-        Avtomobil parkı, ilkin qeydiyyat və daşınmalar 7, 24–28, 30.0 və 30.3
-        saylı cədvəllərdən götürülüb. DSK-nın XLS cədvəlləri layihənin
-        serverində oxunur. Cavablar 6 saatadək keşdə saxlanır. Struktur
-        dəyişəndə və ya sorğu alınmadıqda saxlanmış nüsxə istifadə edilir.
-        İqtisadi rayonların bölgüsü 2014-cü ildən ölkə cəmi ilə tutuşdurulub.
+        {t("Avtomobil parkı, ilkin qeydiyyat və daşımalar 7, 24–28, 30.0 və 30.3 saylı cədvəllərdən götürülür. DSK-nın XLS cədvəlləri layihənin serverində oxunur və cavablar 6 saatadək keşdə saxlanılır. Cədvəlin strukturu dəyişəndə və ya sorğu alınmayanda saxlanmış nüsxə istifadə olunur. İqtisadi rayonlar üzrə bölgü 2014-cü ildən ölkə cəmi ilə tutuşdurulur.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/labour/">Əmək bazarı</a> ·{" "}
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/industry/">Sənaye</a> ·{" "}
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/construction/">İnvestisiyalar</a>{" "}
-      · <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/demoqraphy/">Əhali</a>
+      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/labour/">{t("Əmək bazarı")}</a> ·{" "}
+      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/industry/">{t("Sənaye")}</a> ·{" "}
+      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/construction/">{t("İnvestisiyalar")}</a>{" "}
+      · <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/demoqraphy/">{t("Əhali")}</a>
       <p>
-        DSK əhali sayını əsasən ilin əvvəlinə, siyahıyaalma illərində isə
-        müvafiq siyahıyaalma tarixinə göstərir. Dünya Bankı ilin ortasına olan
-        qiymətləndirmə verir. Maaşlar fəaliyyət sahəsi üzrə nominal orta
-        göstəricilərdir. Cədvəllərin qeydləri üçün mənbə keçidinə baxın.
+        {t("DSK əhali sayını ilin əvvəlinə, siyahıyaalma illərində isə siyahıyaalma tarixinə verir. Dünya Bankı ilin ortasına olan qiymətləndirməni verir. Əməkhaqqı fəaliyyət sahələri üzrə orta nominal göstəricidir. Cədvəllərə aid qeydlər üçün mənbə keçidinə baxın.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.stat.gov.az/source/demoqraphy/az/001_23.xls">
-        Rayonlar üzrə əhali · DSK 1.23 ↗
-      </a>
+      {link("https://www.stat.gov.az/source/demoqraphy/az/001_23.xls", t("Rayonlar üzrə əhali · DSK 1.23"))}
       <p>
-        Əhali xəritəsində 1 yanvar üzrə dəqiq say, ölkə icmalında DSK 1.4–6
-        cədvəlindən min nəfər dəqiqliyində göstərici verilir. 2026-cı ilin
-        sahələri DSK 1.15 cədvəlindəndir. Təbii sərvətlər kataloqu hər qeyd üçün
-        istinad verir və dövlət balansının tam siyahısı deyil.
+        {t("Əhali xəritəsində 1 yanvar vəziyyətinə dəqiq say, ölkə icmalında isə DSK-nın 1.4–1.6 cədvəllərindən min nəfərlə göstərici verilir. Ərazilərin sahəsi DSK-nın 1.15 cədvəlindəndir. Təbii sərvətlər kataloqu hər qeyd üçün istinad verir, lakin dövlət balansının tam siyahısı deyil.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/copyright">
-        © OpenStreetMap iştirakçıları · ODbL ↗
-      </a>
+      {link("https://www.openstreetmap.org/copyright", t("© OpenStreetMap iştirakçıları · ODbL"))}
       <p>
-        Geofabrik Azərbaycan çıxarışı. Sahil xətti Natural Earth məlumatı ilə
-        dəqiqləşdirilib. Bakı konturu ətraf rayonlarla tamamlanıb.
-        Sadələşdirilmiş sərhədlər illər üzrə sabit saxlanılır. Obyektin ilk
-        koordinatı üzrə bölgü təxminidir.{" "}
-        <a href="/map.json">Törəmə baza (ODbL)</a>
+        {t("Geofabrik-in Azərbaycan çıxarışı. Sahil xətti Natural Earth məlumatı ilə dəqiqləşdirilib, Bakının konturu ətraf rayonlarla tamamlanıb. Sadələşdirilmiş sərhədlər bütün illər üçün eyni saxlanılır. Obyektlərin rayonlara bölgüsü ilk koordinata görə aparılır və təxminidir.")}{" "}
+        <a href="/map.json">{t("Törəmə baza (ODbL)")}</a>
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.cbar.az/">Mərkəzi Bank ↗</a>
+      {link("https://www.cbar.az/", t("Mərkəzi Bank"))}
       <p>
-        Valyuta məzənnələri seçilən tarix üzrə sorğulanır. Qeyri-iş günlərində
-        son qüvvədə olan bülleten göstərilə bilər. Nominalı 100 olan valyutalar
-        bir vahidə çevrilir. Müqayisə bülletenlərdəki faktiki tarixlərə
-        əsaslanır.
+        {t("Valyuta məzənnələri seçilən tarix üzrə sorğulanır. Qeyri-iş günlərində son qüvvədə olan bülleten göstərilə bilər. Nominalı 100 olan valyutalar bir vahidə çevrilir. Müqayisə bülletenlərdəki faktiki tarixlərə əsaslanır.")}
       </p>
-      <a target="_blank" rel="noopener noreferrer" href="https://open-meteo.com/">Open-Meteo ↗</a>
+      {link("https://open-meteo.com/", "Open-Meteo")}
       <p>
-        Hava modeli 15, dalğa modeli 30, hava keyfiyyəti (CAMS) 60 dəqiqədən bir
-        sorğulanır. USGS-in son həftə üzrə zəlzələ bülleteni 15 dəqiqədən bir
-        yoxlanılır. Məkan icazəsi yalnız “Yaxınımda” seçimi üçün istifadə
-        edilir.
+        {t("Hava proqnozu 15, dalğa proqnozu 30, hava keyfiyyəti (CAMS) 60 dəqiqədən bir yenilənir. USGS-in son həftəlik zəlzələ siyahısı 15 dəqiqədən bir yoxlanılır. Məkan icazəsi yalnız “Yaxınımda” seçimi üçün istifadə olunur.")}
+      </p>
+      <h2>{t("Dillər")}</h2>
+      <p>
+        {t("İnterfeys və göstərici adları Azərbaycan, ingilis və rus dillərindədir. Yer adları, mənbə qeydləri və təbii sərvət təsvirləri mənbədə olduğu kimi Azərbaycan dilində saxlanılır.")}
       </p>
     </section>
   );
