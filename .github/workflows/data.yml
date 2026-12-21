@@ -26,23 +26,27 @@ jobs:
       - run: python scripts/map.py "$RUNNER_TEMP/osm/az.osm.pbf" "$RUNNER_TEMP/osm/countries.geojson"
       - run: python scripts/baku.py "$RUNNER_TEMP/osm/az.osm.pbf" "$RUNNER_TEMP/osm/countries.geojson"
       - run: python scripts/poi.py "$RUNNER_TEMP/osm/az.osm.pbf" "$RUNNER_TEMP/osm/countries.geojson"
+      - run: python scripts/charging.py
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run test:data
+      - run: npm test -- tests/charging.test.ts
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: data/osm
           delete-branch: true
-          commit-message: "data: OpenStreetMap yeniləməsi"
-          title: "data: OpenStreetMap yeniləməsi"
+          commit-message: "data: OpenStreetMap və Open Charge Map yeniləməsi"
+          title: "data: OpenStreetMap və Open Charge Map yeniləməsi"
           body: |
             Geofabrik `azerbaijan-latest.osm.pbf` əsasında avtomatik yenilənmə.
-            Dəyişən fayllar: `src/data/map.json`, `public/poi/*.json`.
+            Şarj məntəqələri Open Charge Map ixracından yenilənir.
+            © Open Charge Map Contributors, CC BY 4.0.
             © OpenStreetMap iştirakçıları, ODbL.
           add-paths: |
+            src/data/charging.json
             src/data/baku.json
             src/data/map.json
             public/poi
