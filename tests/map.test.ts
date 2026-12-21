@@ -69,7 +69,7 @@ describe("street tiles", () => {
     expect(tile.x <= x && x <= tile.x + tile.w && tile.y <= y && y <= tile.y + tile.h).toBe(true);
   });
   it("keeps the tile level within what the server offers", () => {
-    expect(tileLevel(0.1)).toBe(9);
-    expect(tileLevel(1e6)).toBe(19);
+    expect(tileLevel(0.1)).toBe(8);
+    expect(tileLevel(1e6)).toBe(14);
   });
 });

@@ -8,8 +8,9 @@ import { useSheet, label } from "./feeds";
 import economic from "./data/economic.json";
 import data from "./data/map.json";
 import { cluster, projectX, projectY } from "./map/geo";
-import { Metro } from "./map/Metro";
-import { useStreetTiles } from "./map/useStreetTiles";
+import { StreetGround } from "./map/street/StreetGround";
+import { StreetLabels } from "./map/street/StreetLabels";
+import { useStreet } from "./map/street/useStreet";
 
 type Area = { members: string[]; values: Record<number, number> };
 type Zone = {
@@ -17,7 +18,7 @@ type Zone = {
   paths: string[];
   value: number;
 };
-type Point = { x: number; y: number; label: string };
+type Point = { x: number; y: number; label: string; name?: string };
 /** Regional vehicle breakdown: DSK publishes economic-region totals from 2014. */
 export const REGIONAL_FIRST = 2014;
 export const REGIONAL_LAST = Math.max(
@@ -65,8 +66,7 @@ function extent(zone: Zone) {
   };
 }
 const BASE_VIEW = "-10 -2 442 357";
-const STREET_ZOOM = 7;
-const METRO_NAMES_ZOOM = 40;
+const STREET_ZOOM = 5;
 function bounds(zone: Zone) {
   const coords = zone.paths
     .join("")
@@ -124,10 +124,7 @@ export function GeoView({
     focus = zones.find((r) => r.name === hover) || active;
   const zoomed = !!(zoom && active);
   const cam = useMapCamera(BASE_VIEW);
-  const [tilesReady, setTilesReady] = useState(false);
-  const near = cam.zoom >= STREET_ZOOM;
-  const tiles = useStreetTiles(cam.svg, cam.box, near);
-  const street = near && tilesReady && tiles.length > 0;
+  const street = useStreet(cam.svg, cam.box, cam.zoom >= STREET_ZOOM);
   useEffect(() => {
     if (!expanded) return;
     const close = (e:KeyboardEvent) => { if (e.key === "Escape") expand(false); };
@@ -165,6 +162,22 @@ export function GeoView({
   const compact = vehicle || thematic?.compact;
   const color = (value: number) =>
     colors[thresholds.filter((t) => value >= t).length];
+  const tintKey = zones.map((z) => (Number.isFinite(z.value) ? color(z.value) : "#aab4c1")).join();
+  const tints = useMemo(
+    () => zones.flatMap((z, i) => z.paths.map((path) => ({ path, color: tintKey.split(",")[i] }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tintKey],
+  );
+  const obstacles = useMemo(() => {
+    if (!street || !points) return [];
+    const step = street.box.w / 442;
+    return cluster(projected, street.box, 34 * step).map((g) => ({
+      x: g.x,
+      y: g.y,
+      r: (g.items.length > 1 ? 14 : 8) * step * street.scale,
+      text: g.items.length > 1 ? undefined : points[g.items[0]].name,
+    }));
+  }, [street, points, projected]);
   const choose = (name: string) => {
     pick(name === selected ? "" : name);
     setHover("");
@@ -229,21 +242,7 @@ export function GeoView({
             cam.handlers.onPointerDown(e);
           }}
         >
-          <g className="streetTiles">
-            {tiles.map((tile) => (
-              <image
-                key={tile.key}
-                href={tile.href}
-                x={tile.x}
-                y={tile.y}
-                width={tile.w * 1.003}
-                height={tile.h * 1.003}
-                preserveAspectRatio="none"
-                onLoad={() => setTilesReady(true)}
-                onError={(e) => e.currentTarget.setAttribute("visibility", "hidden")}
-              />
-            ))}
-          </g>
+          {street && <StreetGround tiles={street.tiles} border={street.border} zones={tints} scale={street.pixels / cam.box.w} />}
           {zones.map((z) => (
             <g
               key={z.name}
@@ -355,7 +354,6 @@ export function GeoView({
               </text>
             </g>
           )}
-          {street && <Metro scale={s} names={cam.zoom >= METRO_NAMES_ZOOM} />}
           {showPoints && (
             <g className="poiPoints">
               {groups.map((g) =>
@@ -410,6 +408,7 @@ export function GeoView({
               )}
             </g>
           )}
+          {street && <StreetLabels street={street} points={obstacles} unit={cam.box.w / street.pixels} />}
           {!zoomed && !street && (
             <>
               {cities.map(([label, x, y]) => (
@@ -505,7 +504,7 @@ export function GeoView({
         </svg>
         {street && (
           <a className="tileCredit" href="https://www.openstreetmap.org/copyright">
-            © OpenStreetMap
+            © OpenStreetMap · OpenMapTiles
           </a>
         )}
         <div className="mapread">
