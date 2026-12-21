@@ -1,6 +1,7 @@
+import { useRefreshQuota } from "./refresh";
 import { useState, useEffect } from "react";
 import { metrics, Metric } from "./model";
-import { useFeed, workbook, clock } from "./feeds";
+import { useFeed, workbook, clock, FeedSummary } from "./feeds";
 import { RefreshCw, Radio, Database } from "lucide-react";
 
 const home = [
@@ -58,6 +59,7 @@ function usable(m: Metric, values: Metric["values"]) {
 }
 export function useWorld(page: string, stars: string[], x: string, y: string) {
   const [data, set] = useState(metrics);
+  const [received, setReceived] = useState<Record<string, number>>({});
   const selected = metrics.filter(
     (m) =>
       m.group === page ||
@@ -89,10 +91,16 @@ export function useWorld(page: string, stars: string[], x: string, y: string) {
         const chunk = buffer;
         buffer = [];
         lastFlush = Date.now();
-        if (chunk.length && !signal.aborted)
+        if (chunk.length && !signal.aborted) {
+          const stamp = Date.now();
+          setReceived((old) => ({
+            ...old,
+            ...Object.fromEntries(chunk.map((m) => [m.code, stamp])),
+          }));
           set((old) =>
             old.map((m) => chunk.find((c) => c.code === m.code) ?? m),
           );
+        }
       }
       async function worker() {
         while (pending.length && !signal.aborted) {
@@ -138,25 +146,23 @@ export function useWorld(page: string, stars: string[], x: string, y: string) {
     total: covered.length,
     busy: jobs.length > 0 && sync.busy,
     checked: sync.checked,
-    updated: Math.max(
-      0,
-      ...data
-        .filter((m) => selected.some((s) => s.code === m.code))
-        .map((m) => m.checked || 0),
-    ),
+    updated: Math.max(0, ...selected.map((m) => received[m.code] || 0)),
     staticCount: selected.length - covered.length,
   };
 }
 
 export function Status({
+  feed,
   state,
   refresh,
   open,
 }: {
   state: ReturnType<typeof useWorld>;
+  feed?: FeedSummary;
   refresh: () => void;
   open: () => void;
 }) {
+  const quota = useRefreshQuota(refresh);
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -167,26 +173,34 @@ export function Status({
       window.removeEventListener("offline", update);
     };
   }, []);
-  const { done, total, busy, checked, staticCount } = state;
+  const { done, total, checked, staticCount } = state;
+  const busy = state.busy || feed?.busy;
+  const updated = feed?.checked || state.updated;
+  const connected = feed
+    ? !feed.failed && !!feed.checked
+    : done === total && done > 0;
   const status = !online
     ? "Şəbəkə yoxdur"
     : busy
       ? "Yoxlanılır…"
-      : !total
-        ? staticCount
-          ? "Yerli nüsxə"
-          : "Mənbə statusu"
-        : done === total
+      : feed
+        ? connected
           ? "Serverə qoşulub"
-          : done
-            ? "Qismən yeniləndi"
-            : "Ehtiyat nüsxə";
+          : "Ehtiyat nüsxə"
+        : !total
+          ? staticCount
+            ? "Yerli nüsxə"
+            : "Mənbə statusu"
+          : done === total
+            ? "Serverə qoşulub"
+            : done
+              ? "Qismən yeniləndi"
+              : "Ehtiyat nüsxə";
   return (
     <div className="syncbar">
       <button
         className={
-          "signal " +
-          (online && done === total && done > 0 && !busy ? "connected" : "")
+          "signal " + (online && connected && !busy ? "connected" : "")
         }
         onClick={open}
       >
@@ -194,27 +208,39 @@ export function Status({
         {status}
         {total > 0 && !busy ? " · " + done + "/" + total + " illik sıra" : ""}
       </button>
-      <small>
-        {checked && total
-          ? (state.updated
-              ? "Son yeniləmə · " + clock(state.updated) + " · "
-              : "") +
-            "Son yoxlama · " +
-            clock(checked) +
-            " (Bakı)"
-          : total
-            ? "İllik göstəricilər"
-            : "Tarix və mənbə hər bölmədə göstərilir"}
+      <small className="syncTime" role="status">
+        {quota.last && (
+          <span>Əl ilə yeniləmə · {clock(quota.last)} (Bakı)</span>
+        )}
+        {updated > 0 ? (
+          <span>Son yeniləmə · {clock(updated)} (Bakı)</span>
+        ) : checked && total ? (
+          <span>Son yoxlama · {clock(checked)} (Bakı)</span>
+        ) : (
+          !quota.last && (
+            <span>
+              {total ? "İllik göstəricilər" : "Mənbə tarixi bölmədə göstərilir"}
+            </span>
+          )
+        )}
       </small>
       <button
         className="refresh"
-        onClick={refresh}
-        disabled={busy}
+        onClick={quota.request}
+        disabled={busy || !quota.remaining || !online}
+        title="Bütün bölmələr üzrə 10 dəqiqədə 5 əl ilə yeniləmə"
         aria-label="Yenilə"
       >
         <RefreshCw />
-        Yenilə
+        {quota.remaining
+          ? "Yenilə · " + quota.remaining + "/5"
+          : "Gözləyin · " + quota.wait}
       </button>
+      {!quota.remaining && (
+        <small>
+          10 dəqiqə ərzində 5 sorğu göndərilib. Avtomatik yoxlamalar davam edir.
+        </small>
+      )}
     </div>
   );
 }

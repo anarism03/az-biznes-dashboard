@@ -1,0 +1,357 @@
+.atlasNav,
+.placeFilters,
+.resourceTabs,
+.regionRefs,
+.mineral > div,
+.resourceHeading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.atlasNav {
+  margin: 14px 0 4px;
+}
+.atlasNav .chip {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.atlas .row select {
+  max-width: 54%;
+}
+.atlas > div.row:first-child {
+  flex-wrap: wrap;
+}
+.placeFilters {
+  margin: 16px 0 4px;
+}
+.placeFilters input[type="search"],
+.rankingsGrid input {
+  width: min(100%, 285px);
+  min-width: 0;
+}
+.placeFilters label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.placeFilters input[type="checkbox"] {
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+}
+.regionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 22px;
+  margin: 4px 0 12px;
+}
+.regionGrid > div {
+  min-width: 0;
+}
+article > .atlas .regionGrid .carto {
+  height: clamp(360px, 40vw, 510px);
+}
+.regionSummary {
+  display: grid;
+  background: var(--bg);
+  padding: 20px;
+  border-radius: 16px;
+  gap: 12px;
+  margin-top: 14px;
+}
+.regionSummary small,
+.regionSummary p,
+.mineral p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.55;
+}
+.regionSummary strong {
+  font-size: 28px;
+  color: var(--blue);
+}
+.regionSummary strong small {
+  font-size: 14px;
+}
+.regionBars,
+.ageBar,
+.ageList {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+}
+.regionBars {
+  margin-top: 10px;
+}
+.regionBars button {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  justify-items: center;
+}
+.regionBars i {
+  display: block;
+  background: #89b5fa;
+  width: 85%;
+  border-radius: 5px 5px 1px 1px;
+}
+.regionBars .active i,
+.regionBars button:hover i {
+  background: var(--blue);
+}
+.ageBar {
+  gap: 2px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ageBar span {
+  display: block;
+  height: 9px;
+  background: #118060;
+}
+.ageBar span:nth-child(2) {
+  background: #2464d9;
+}
+.ageBar span:last-child {
+  background: #d43855;
+}
+.ageList {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ageList b {
+  display: block;
+  color: var(--text);
+  margin-top: 3px;
+}
+.peopleStats,
+.bakuList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.peopleStats button,
+.bakuList button {
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px;
+  display: grid;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 4px;
+  text-align: left;
+}
+.peopleStats b,
+.bakuList b {
+  color: var(--text);
+  font-size: 15px;
+}
+.peopleStats button:hover,
+.bakuList button:hover {
+  color: var(--blue);
+}
+.bakuList {
+  grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+  margin-top: 12px;
+}
+.bakuList button {
+  background: var(--bg);
+}
+.regionRefs {
+  color: var(--muted);
+  gap: 12px;
+  font-size: 12px;
+}
+.regionRefs a,
+.mineral a {
+  color: var(--blue);
+}
+.rankingsGrid {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rankingsGrid :is(input, select) {
+  margin-top: 14px;
+  max-width: 100%;
+}
+.rankingsGrid td,
+.rankingsGrid th {
+  white-space: normal;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.placeRank {
+  display: flex;
+  position: relative;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 0;
+  font-size: 13px;
+  text-align: left;
+}
+.placeRank b {
+  font-size: 12px;
+  text-align: right;
+}
+.placeRank i {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  height: 4px;
+  background: var(--blue);
+  border-radius: 4px;
+}
+.resourceTabs {
+  margin: 12px 0 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.resourceTabs button,
+.mineral button {
+  font-size: 12px;
+  color: var(--muted);
+  border-radius: 9px;
+  background: var(--bg);
+  padding: 9px;
+  gap: 6px;
+}
+.resourceTabs button[aria-pressed="true"] {
+  color: white;
+  background: #155bd9;
+}
+.resourceTabs svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.resourceHeading {
+  margin-top: 18px;
+}
+.resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  gap: 12px;
+  margin: 2px 0 16px;
+}
+.mineral {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.mineral h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.mineral b {
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mineral > div:first-child {
+  color: var(--blue);
+  justify-content: space-between;
+  font-size: 12px;
+}
+.mineral > div:first-child small {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mineral > div:last-child {
+  margin-top: auto;
+  padding-top: 5px;
+  gap: 5px;
+}
+.mineral button {
+  color: var(--blue);
+  padding: 5px 8px;
+  background: var(--light);
+}
+@media (max-width: 850px) {
+  .regionGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .regionSummary {
+    margin-top: 4px;
+    padding: 15px;
+  }
+  article > .atlas .regionGrid .carto {
+    height: clamp(280px, 79vw, 470px);
+  }
+  .regionBars button {
+    font-size: 10px;
+  }
+  .rankingsGrid {
+    gap: 22px;
+  }
+  .rankingsGrid table {
+    font-size: 11px;
+  }
+  .placeFilters input[type="search"] {
+    width: 100%;
+  }
+  .atlasNav,
+  .resourceTabs {
+    gap: 5px;
+  }
+  .resourceTabs button,
+  .atlasNav .chip {
+    padding: 7px;
+    font-size: 11px;
+  }
+  .atlas .scale {
+    font-size: 9px;
+  }
+  .atlas .scale span {
+    white-space: normal;
+  }
+  .placeFilters select {
+    max-width: 100%;
+    font-size: 12px;
+    flex: auto;
+  }
+  .atlas > .row:first-child select {
+    font-size: 12px;
+  }
+  .atlas .carto .mapread strong {
+    font-size: 13px;
+  }
+  .regionGrid .mapread small {
+    font-size: 10px;
+  }
+}
+.resourceTabs button[aria-pressed="true"] small {
+  color: white;
+}
+.placeSummary {
+  display: grid;
+  gap: 8px;
+}
+.placeSummary a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.placeSummary span {
+  text-align: right;
+  color: var(--blue);
+}

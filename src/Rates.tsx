@@ -1,3 +1,4 @@
+import { useReportFeed } from "./feeds";
 import { currency } from "./currency";
 import { useState, useEffect } from "react";
 import { label, useFeed } from "./feeds";
@@ -73,6 +74,7 @@ export function Rates({
     [query, search] = useState("");
   const historical = useRates(selected, !!selected);
   const feed = selected ? historical.feed : current;
+  useReportFeed(feed);
   const day = historical.day;
   const other = useRates(against, !!against).feed;
   const [source, left] = useState("USD"),

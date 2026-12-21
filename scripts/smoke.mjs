@@ -39,7 +39,7 @@ try {
     ),
   );
   await click(".zoom");
-  assert.match(await page.locator(".mapread").textContent(), /806 188/);
+  assert.match(await page.locator(".mapread").textContent(), /2 356 162/);
   await click(".zoom");
   await click('[aria-label="Sütun"]');
   await page.locator(".recharts-bar").waitFor();

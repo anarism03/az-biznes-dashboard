@@ -1,3 +1,4 @@
+import { useReportFeed } from "./feeds";
 import { useState } from "react";
 import { ArrowUpRight, ZoomIn, ZoomOut, Download } from "lucide-react";
 import { fmt, download } from "./model";
@@ -50,7 +51,16 @@ export function GeoView({
   pick,
   vehicle,
   full,
+  thematic,
 }: {
+  thematic?: {
+    total: number;
+    thresholds: number[];
+    unit: string;
+    caption: string;
+    compact?: boolean;
+    name?: string;
+  };
   zones: Zone[];
   selected: string;
   pick: (v: string) => void;
@@ -65,10 +75,11 @@ export function GeoView({
   const view = zoomed ? bounds(active) : "-10 -2 442 357";
   const unit = Number(view.split(" ")[2]) / 440;
   const markers = active?.markers || [];
-  const total = zones.reduce((s, r) => s + r.value, 0);
-  const thresholds = vehicle
-    ? [50000, 75000, 100000, 125000, 200000]
-    : [1, 5, 15, 35, 75];
+  const total = thematic?.total ?? zones.reduce((s, r) => s + r.value, 0);
+  const thresholds =
+    thematic?.thresholds ??
+    (vehicle ? [50000, 75000, 100000, 125000, 200000] : [1, 5, 15, 35, 75]);
+  const compact = vehicle || thematic?.compact;
   const color = (value: number) =>
     colors[thresholds.filter((t) => value >= t).length];
   const choose = (name: string) => {
@@ -105,13 +116,22 @@ export function GeoView({
               }}
               opacity={zoomed && z !== active ? 0.32 : 1}
               onClick={() => choose(z.name)}
-              fill={z === focus ? "#04966e" : color(z.value)}
+              fill={
+                z === focus
+                  ? "#04966e"
+                  : Number.isFinite(z.value)
+                    ? color(z.value)
+                    : "#aab4c1"
+              }
               stroke="#ffffff"
               strokeWidth={vehicle ? ".55" : "1.05"}
               strokeLinejoin="round"
             >
               <title>
-                {z.name} · {fmt(z.value)}
+                {z.name} ·{" "}
+                {Number.isFinite(z.value)
+                  ? fmt(z.value) + " " + (thematic?.unit || "")
+                  : "Ayrıca göstərilməyib"}
               </title>
               {z.paths.map((p, i) => (
                 <path
@@ -287,13 +307,18 @@ export function GeoView({
           )}
         </svg>
         <div className="mapread">
-          <small>{focus?.name || "Azərbaycan"}</small>
-          <strong>{fmt(focus?.value ?? total)}</strong>
-          {focus && total > 0 ? (
-            <small>{fmt((focus.value * 100) / total, 1)}% pay</small>
-          ) : (
-            <small>{vehicle ? "avtomobil" : "obyekt"}</small>
-          )}
+          <small>{focus?.name || thematic?.name || "Azərbaycan"}</small>
+          <strong>
+            {focus && !Number.isFinite(focus.value)
+              ? "Ayrıca göstərilməyib"
+              : fmt(focus?.value ?? total) + " " + (thematic?.unit || "")}
+          </strong>
+          {!thematic &&
+            (focus && total > 0 ? (
+              <small>{fmt((focus.value * 100) / total, 1)}% pay</small>
+            ) : (
+              <small>{vehicle ? "avtomobil" : "obyekt"}</small>
+            ))}
         </div>
       </div>
       <div className="scale">
@@ -301,8 +326,8 @@ export function GeoView({
           <span key={i}>
             <i style={{ background: c }} />
             {i
-              ? fmt(thresholds[i - 1] / (vehicle ? 1000 : 1)) +
-                (vehicle ? " min" : "") +
+              ? fmt(thresholds[i - 1] / (compact ? 1000 : 1)) +
+                (compact ? " min" : "") +
                 "+"
               : "0"}
           </span>
@@ -312,7 +337,13 @@ export function GeoView({
         <a href="https://www.openstreetmap.org/copyright">
           © OpenStreetMap · Natural Earth
         </a>
-        {vehicle ? <span>14 iqtisadi rayon</span> : <span>{data.date}</span>}
+        {thematic ? (
+          <span>{thematic.caption}</span>
+        ) : vehicle ? (
+          <span>14 iqtisadi rayon</span>
+        ) : (
+          <span>{data.date}</span>
+        )}
       </div>
       {full && (
         <div className="tools geoSelectors">
@@ -366,6 +397,11 @@ export function CarMap({
     Array.from({ length: 12 }, (_, i) => 2025 - i).every(
       (y) => ids.reduce((a, id) => a + updated[id]?.[y], 0) === updated[4]?.[y],
     );
+  useReportFeed({
+    busy: sheet.busy,
+    failed: !usable,
+    checked: usable ? sheet.checked : undefined,
+  });
   const areas = usable
     ? Object.fromEntries(
         Object.entries(base).map(([name, a], i) => [
