@@ -249,8 +249,10 @@ kbd {
 .langs {
   display: flex;
   flex: none;
-  align-self: stretch;
+  align-self: center;
+  height: 40px;
   padding: 0;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 9px;
   overflow: hidden;
@@ -729,8 +731,17 @@ dialog::backdrop,
     padding: 3px;
   }
   .find {
-    padding: 10px 5px;
+    padding: 10px 8px;
     font-size: 11px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    justify-content: flex-start;
+  }
+  .langs a {
+    min-width: 30px;
+    padding: 0 6px;
   }
   .cards {
     gap: 8px;

@@ -1,4 +1,5 @@
 import { t, td, tk, place } from "./i18n";
+import { CountUp } from "./shared/CountUp";
 import { Illustration } from "./Illustration";
 import { useReportFeed } from "./feeds";
 import { useState, useEffect } from "react";
@@ -343,7 +344,7 @@ function People(props: Props) {
           {now ? (
             <>
               <strong>
-                {fmt(value)} <small>{unit}</small>
+                <CountUp value={fmt(value)} /> <small>{unit}</small>
               </strong>
               <p>
                 {t(names[metric])}{" "}

@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { CountUp } from "./shared/CountUp";
 import { useState } from "react";
 import {
   CloudSun,
@@ -267,7 +268,9 @@ export function Current({
             </span>
             {feed.value ? (
               <>
-                <strong>{n}</strong>
+                <strong>
+                  <CountUp value={String(n)} />
+                </strong>
                 <small>{text}</small>
               </>
             ) : (

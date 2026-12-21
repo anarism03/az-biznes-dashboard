@@ -1,4 +1,5 @@
 import { t, td } from "./i18n";
+import { CountUp } from "./shared/CountUp";
 import { periodLabel } from "./shared/time";
 import { clock } from "./feeds";
 import { useState, useRef } from "react";
@@ -204,24 +205,32 @@ export function Trend({
         <div className="insights">
           <div>
             <small>{t("Minimum")}</small>
-            <b>{fmt(Math.min(...values) / scale)}</b>
+            <b>
+              <CountUp value={fmt(Math.min(...values) / scale)} />
+            </b>
           </div>
           <div>
             <small>{t("Orta")}</small>
             <b>
-              {fmt(values.reduce((s, v) => s + v, 0) / values.length / scale)}
+              <CountUp
+                value={fmt(values.reduce((s, v) => s + v, 0) / values.length / scale)}
+              />
             </b>
           </div>
           <div>
             <small>{t("Maksimum")}</small>
-            <b>{fmt(Math.max(...values) / scale)}</b>
+            <b>
+              <CountUp value={fmt(Math.max(...values) / scale)} />
+            </b>
           </div>
           <div>
             <small>{t("Dövr üzrə dəyişmə")}</small>
             <b>
-              {diff(m, +last.year, +first.year) === "—"
-                ? t("Müqayisə yoxdur")
-                : diff(m, +last.year, +first.year)}
+              {diff(m, +last.year, +first.year) === "—" ? (
+                t("Müqayisə yoxdur")
+              ) : (
+                <CountUp value={diff(m, +last.year, +first.year)} />
+              )}
             </b>
           </div>
         </div>
