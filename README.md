@@ -4,15 +4,41 @@ Azərbaycan haqqında müstəqil açıq statistika paneli. Dövlət qurumunu tə
 
 ## İşə salmaq
 
-Node.js 24 və ya daha yeni versiyada `npm ci`, sonra `npm run dev` istifadə edin. `npm run build` TypeScript yoxlaması aparır və Vercel üçün dist qovluğunu hazırlayır. Məzənnələr üçün Vite dev server və Vercel eyni xarici XML ünvanına sorğu ötürür. Statik preview ehtiyat XML ilə işləyir.
+Node.js 22 və ya daha yeni versiya, Python 3.12 lazımdır.
 
-DSK serverini lokal işə salmaq üçün ayrıca terminalda `python -m pip install -r requirements.txt` və `python api/series.py` işlədin. Vite /api sorğularını 8010 portuna yönləndirir. Vercel eyni Python funksiyasını serverdə işlədir.
+| Əmr | Nə edir |
+| --- | --- |
+| `npm ci` | Asılılıqları qurur |
+| `npm run dev` | Vite dev server, http://localhost:5173 |
+| `npm run api` | `/api/series` və `/api/wdi` funksiyalarını 8010 portunda işlədir (əvvəlcə `python -m pip install -r requirements.txt`). Vite `/api` sorğularını bura yönləndirir. API işləməsə, sayt Dünya Bankına birbaşa sorğu və yerli nüsxə ilə işləyir |
+| `npm run build` | TypeScript yoxlaması və `dist/` |
+| `npm run serve` | `dist/`-i `vercel.json` başlıqları (CSP və s.) ilə 4174 portunda verir |
+| `npm run check` | typecheck, unit testlər, data yoxlaması və build |
+| `npm run test:api` | Python API testləri (şəbəkəsiz) |
+| `npm run e2e` | Brauzer testləri. `npm run serve` işləyərkən `URL=http://localhost:4174` ilə çağırın. Lokal Chromium yolu `CHROME` dəyişəni ilə verilir |
 
-Brauzer testi üçün dev server işləyərkən `npx playwright install chromium` və `node scripts/smoke.mjs` əmrlərini icra edin. Lokal Chromium yolu CHROME, test saytı URL dəyişəni ilə seçilir.
+GitHub Actions hər push və PR-da eyni yoxlamaları aparır (`.github/workflows/ci.yml`).
+
+## Struktur
+
+```
+src/
+  main.tsx            giriş nöqtəsi
+  app/                App (layout), marşrutlar (pages.ts), naviqasiya, axtarış, göstərici paneli
+  pages/              Mənbələr, Kalkulyatorlar
+  shared/             axtarış, il, localStorage, ErrorBoundary
+  Atlas, Regional, GeoView, Lab, Rates …   ilk açılışda yüklənmir (React.lazy)
+api/
+  series.py           DSK XLS cədvəlləri, yalnız dsk_rules.json siyahısı
+  wdi.py              Dünya Bankı göstəriciləri toplu şəkildə, yalnız scripts/series.txt kodları
+tests/                Vitest və Python testləri
+```
+
+Səhifə ünvanları sabitdir: `/xerite`, `/mezenneler`, `/tehlil`, `/kalkulyatorlar`, `/gostericiler`, `/sahe/<sahə>` (məs. `/sahe/emek-bazari`). Köhnə `?s=` linkləri avtomatik yeni ünvana keçir. Cari il Bakı vaxtı ilə hesablanır; məlumat illəri koda yazılmır, fayllardan götürülür.
 
 ## Əhatə və yenilənmə
 
-- [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 101 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları yoxlanılır. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
+- [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 101 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları `/api/wdi` vasitəsilə toplu yoxlanılır; server cavabı CDN-də 6 saat keşlənir. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
 - [DSK](https://www.stat.gov.az/) üzrə 32 XLS cədvəli, o cümlədən 474 milli və 34 avtomobil göstəricisi, iqtisadi rayon və marka bölgüləri. `/api/series?table=news` son açıqlamaları saatlıq, cədvəl sorğuları 6 saatlıq keşlə qaytarır. Server yalnız dsk_rules.json siyahısındakı ünvanları oxuyur. Sətir başlığı dəyişərsə və ya əvvəlki illər itərsə yerli nüsxə saxlanılır. Ehtiyat bazanı yeniləmək üçün hər `sahə/fayl` açarına uyğun `https://www.stat.gov.az/source/sahə/az/fayl.xls` sənədini `sahə-fayl.xls` adı ilə qovluğa yığın. Sətirləri mənbələrlə tutuşdurub `python scripts/dsk.py <qovluq>` işlədin.
 - DSK üzrə əvvəlki paneldən 10 tam illik sıra, sahə payları və ayrıca yanvar–aprel 2026 xülasəsi src/data/local.ts faylındadır. Dəyərlər əl ilə yenilənir.
 - [AMB](https://www.cbar.az/) üzrə tarix seçimi və saatlıq sorğu. src/data/rates.xml ehtiyat bülletenidir. [Open-Meteo](https://open-meteo.com/) hava modeli 15, Xəzər dalğa modeli 30, hava keyfiyyəti 60 dəqiqəlik sorğu ilə göstərilir. USGS-in həftəlik bülleteni Azərbaycan və ətraf ərazilər üzrə 15 dəqiqədən bir yoxlanılır. Valyuta cədvəli və CSV seçilmiş məbləği bir vahidə normallaşdırılmış kursla hesablayır. İki tarix arasındakı fərq yalnız hər iki bülleten alındıqda hesablanır.
@@ -36,3 +62,11 @@ Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki i
 - `src/data/resources.json` açıq mənbələrdən əl ilə tərtib edilmiş kataloqdur. Hər qeyddə mənbəyə keçid var. Bir neçə rayona aid qeyd ölkə cəmində bir dəfə, hər aid olduğu rayon üzrə ayrıca sayılır. Dəniz yataqları ayrıca seçilir. Qeyd sayı rəsmi ümumi ehtiyat və ya hasilat göstəricisi deyil.
 - Əl ilə yeniləmə bütün bölmələr üzrə eyni brauzerdə son 10 dəqiqə ərzində 5 dəfə mümkündür. Tarixçə localStorage-da saxlanır. Avtomatik yoxlamalar bu limitə daxil edilmir. Sorğu və uğurlu cavabın alınması Bakı vaxtı ilə göstərilir. Mənbənin yoxlanma tarixi keşə görə fərqlənə bilər.
 - `node scripts/regions.mjs` ilə rayon cəmlərini, axtarışı, müqayisəni, mobil tərtibatı və yeniləmə limitini yoxlayın. CHROME və URL dəyişənləri brauzer testindəki qaydada seçilir.
+
+## Dillər (az · en · ru)
+
+- Ünvan dili seçir: `/xerite` Azərbaycanca, `/en/xerite` English, `/ru/xerite` Русский.
+- Mətnin özü açardır: interfeys mətni `t("…")`, modul sabitləri `tk("…")`, data lüğəti (göstərici adları, vahidlər, qruplar) `td("…")` ilə keçir. Yer adları Azərbaycanca qalır, yalnız "rayonu" şəkilçisi tərcümə olunur (`place()`).
+- Lüğətlər: `src/i18n/ui.{en,ru}.json` və `src/i18n/data.{en,ru}.json`. Yalnız seçilmiş dilin lüğəti yüklənir.
+- Yeni mətn əlavə edəndə `node scripts/i18n-keys.mjs --missing en` çatışmayan açarları göstərir. `tests/i18n.test.ts` hər açarın en/ru tərcüməsi olmasını yoxlayır.
+- DSK adlarındakı yazı səhvləri, vahidlər və qruplaşma `src/data/curation.ts`-də yükləmə zamanı düzəldilir.

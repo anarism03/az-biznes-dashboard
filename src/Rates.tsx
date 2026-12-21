@@ -1,68 +1,13 @@
+import { t } from "./i18n";
 import { useReportFeed } from "./feeds";
 import { currency } from "./currency";
 import { useState, useEffect } from "react";
-import { label, useFeed } from "./feeds";
+import { label } from "./feeds";
+import { parse, today, useRates } from "./ratesFeed";
+export { useRates };
 import { ArrowLeftRight } from "lucide-react";
 import xml from "./data/rates.xml?raw";
 import { download, fmt } from "./model";
-function parse(text: string) {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  const date = doc.documentElement.getAttribute("Date");
-  const names: Record<string, string> = {};
-  const rates: Record<string, number> = { AZN: 1 };
-  for (const node of doc.querySelectorAll("Valute")) {
-    const code = node.getAttribute("Code");
-    const price =
-      Number(node.querySelector("Value")?.textContent) /
-      Number(node.querySelector("Nominal")?.textContent);
-    if (
-      code &&
-      /^[A-Z]{3}$/.test(code) &&
-      Number.isFinite(price) &&
-      price > 0
-    ) {
-      rates[code] = price;
-      names[code] =
-        node.querySelector("Name")?.textContent?.replace(/^[0-9 ]+/, "") ||
-        code;
-    }
-  }
-  if (!date || !rates.USD || !rates.EUR) throw Error();
-  return { date, rates, names };
-}
-function today() {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baku" })
-    .format()
-    .replaceAll("/", "-")
-    .split("-")
-    .reverse()
-    .join("-");
-}
-export function useRates(selected = "", enabled = true) {
-  const [current, tick] = useState(today);
-  useEffect(() => {
-    const t = setInterval(() => tick(today()), 60000);
-    return () => clearInterval(t);
-  }, []);
-  const day = selected || current;
-  const feed = useFeed(enabled ? day : "", 60, async (signal) => {
-    const r = await fetch(
-      "/rates/" + day.split("-").reverse().join(".") + ".xml",
-      { signal, cache: "no-store" },
-    );
-    if (!r.ok) throw Error();
-    const parsed = parse(await r.text());
-    const actual = parsed.date.split(".").reverse().join("-");
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(actual) ||
-      actual > day ||
-      Date.parse(day) - Date.parse(actual) > 14 * 86400000
-    )
-      throw Error();
-    return parsed;
-  });
-  return { feed, day };
-}
 const backup = parse(xml);
 export function Rates({
   current,
@@ -104,11 +49,11 @@ export function Rates({
     <>
       <section className="panel fx">
         <div className="row">
-          <h2>Valyuta çeviricisi</h2>
+          <h2>{t("Valyuta çeviricisi")}</h2>
           <label>
-            Tarix
+            {t("Tarix")}
             <input
-              aria-label="Tarix"
+              aria-label={t("Tarix")}
               type="date"
               value={day}
               min="2006-01-01"
@@ -122,16 +67,16 @@ export function Rates({
         <p role="status">
           {label(feed)} ·{" "}
           {feed.value
-            ? "AMB bülleteni"
-            : (selected ? "Seçilmiş tarix təsdiqlənməyib. " : "") +
-              "Ehtiyat bülleteni"}{" "}
+            ? t("Mərkəzi Bankın rəsmi bülleteni")
+            : (selected ? t("Seçilmiş tarix üçün bülleten alınmadı.") + " " : "") +
+              t("Saxlanmış bülleten")}{" "}
           · {date}
         </p>
         <div className="exchange">
           <label>
-            Məbləğ
+            {t("Məbləğ")}
             <input
-              aria-label="Məbləğ"
+              aria-label={t("Məbləğ")}
               type="number"
               min="0"
               max="1000000000000"
@@ -142,10 +87,10 @@ export function Rates({
           </label>
           <label>
             <span>
-              İlkin valyuta · {info(from).country} · {info(from).name}
+              {t("İlkin valyuta")} · {info(from).country} · {info(from).name}
             </span>
             <select
-              aria-label="İlkin valyuta"
+              aria-label={t("İlkin valyuta")}
               value={from}
               onChange={(e) => left(e.target.value)}
             >
@@ -153,7 +98,7 @@ export function Rates({
             </select>
           </label>
           <button
-            aria-label="Dəyiş"
+            aria-label={t("Valyutaların yerini dəyiş")}
             onClick={() => {
               left(to);
               right(from);
@@ -163,10 +108,10 @@ export function Rates({
           </button>
           <label>
             <span>
-              Hədəf valyuta · {info(to).country} · {info(to).name}
+              {t("Hədəf valyuta")} · {info(to).country} · {info(to).name}
             </span>
             <select
-              aria-label="Hədəf valyuta"
+              aria-label={t("Hədəf valyuta")}
               value={to}
               onChange={(e) => right(e.target.value)}
             >
@@ -185,15 +130,15 @@ export function Rates({
               </span>
             </>
           ) : (
-            "0 ilə 1 trilyon arasında məbləğ daxil edin."
+            t("0 ilə 1 trilyon arasında məbləğ daxil edin.")
           )}
         </div>
         <div className="row">
-          <h2>Müqayisə kalkulyatoru</h2>
+          <h2>{t("Tarixlər üzrə müqayisə")}</h2>
           <label>
-            Əvvəlki tarix
+            {t("Əvvəlki tarix")}
             <input
-              aria-label="Müqayisə tarixi"
+              aria-label={t("Müqayisə tarixi")}
               type="date"
               min="2006-01-01"
               max={day}
@@ -205,22 +150,22 @@ export function Rates({
         {against && valid ? (
           <p aria-live="polite">
             {against >= day ? (
-              "Daha əvvəlki tarix seçin."
+              t("Daha əvvəlki tarix seçin.")
             ) : !feed.value || !other.value ? (
               feed.busy || other.busy ? (
-                "Bülletenlər yoxlanılır…"
+                t("Bülletenlər yoxlanılır…")
               ) : (
-                "Hər iki tarix üzrə rəsmi bülleten tələb olunur. Başqa tarix seçin."
+                t("Hər iki tarix üçün rəsmi bülleten lazımdır. Başqa tarix seçin.")
               )
             ) : prior == null || !Number.isFinite(prior) ? (
-              "Həmin tarixdə bu valyuta cütü dərc olunmayıb."
+              t("Həmin tarixdə bu valyuta üçün məzənnə dərc olunmayıb.")
             ) : (
               <>
                 {other.value.date} · {fmt(prior, 6)} {to} → {date} ·{" "}
                 {fmt(result, 6)} {to}
                 <br />
                 <b>
-                  Fərq {result > prior ? "+" : ""}
+                  {t("Fərq")} {result > prior ? "+" : ""}
                   {fmt(result - prior, 6)} {to}
                   {prior > 0 &&
                     " (" + fmt((100 * (result - prior)) / prior) + "%)"}
@@ -228,12 +173,12 @@ export function Rates({
               </>
             )}{" "}
             <button className="link" onClick={() => compare("")}>
-              Təmizlə
+              {t("Təmizlə")}
             </button>
           </p>
         ) : (
           <p>
-            İki tarix arasındakı fərqi hesablamaq üçün əvvəlki tarixi seçin.
+            {t("İki tarix arasındakı fərqi hesablamaq üçün əvvəlki tarixi seçin.")}
           </p>
         )}
       </section>
@@ -241,28 +186,27 @@ export function Rates({
         <div className="row">
           <h2>
             {valid
-              ? fmt(+value, 6) + " " + from + " digər valyutalarda"
-              : "Rəsmi məzənnələr"}
+              ? t("{amount} {code} digər valyutalarda", { amount: fmt(+value, 6), code: from })
+              : t("Rəsmi məzənnələr")}
           </h2>
           <input
             type="search"
-            aria-label="Valyuta axtar"
-            placeholder="Ölkə, pul vahidi və ya kod"
+            aria-label={t("Valyuta axtar")}
+            placeholder={t("Ölkə, pul vahidi və ya kod")}
             value={query}
             onChange={(e) => search(e.target.value)}
           />
         </div>
         <p>
-          {date} · 1 vahidin manatla dəyəri. İlkin valyutanı dəyişmək üçün kodu
-          seçin.
+          {date} · {t("Bir vahidin manatla dəyəri. İlkin valyutanı dəyişmək üçün koda toxunun.")}
         </p>
         <table>
           <thead>
             <tr>
-              <th>Valyuta və ölkə</th>
+              <th>{t("Valyuta və ölkə")}</th>
               <th>AZN</th>
-              <th>1 AZN qarşılığı</th>
-              {valid && <th>Qarşılıq ({from} üzrə)</th>}
+              <th>{t("1 AZN qarşılığı")}</th>
+              {valid && <th>{t("Qarşılıq ({code} ilə)", { code: from })}</th>}
             </tr>
           </thead>
           <tbody>
@@ -293,9 +237,9 @@ export function Rates({
         </table>
         {!filtered.length && (
           <p>
-            Uyğun valyuta tapılmadı.{" "}
+            {t("Uyğun valyuta tapılmadı.")}{" "}
             <button className="link" onClick={() => search("")}>
-              Hamısını göstər
+              {t("Hamısını göstər")}
             </button>
           </p>
         )}
@@ -303,23 +247,25 @@ export function Rates({
           <a
             className="foot"
             href={"https://www.cbar.az/currencies/" + date + ".xml"}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            Mərkəzi Bank ↗
+            {t("Mərkəzi Bank")} ↗
           </a>
           <button
             disabled={!valid || !filtered.length}
             onClick={() =>
               download([
                 [
-                  "Tarix",
-                  "Valyuta",
-                  "Ölkə və ya qurum",
-                  "Pul vahidi",
+                  t("Tarix"),
+                  t("Valyuta"),
+                  t("Ölkə və ya qurum"),
+                  t("Pul vahidi"),
                   "AZN",
-                  "1 AZN qarşılığı",
-                  "Məbləğ",
-                  "İlkin valyuta",
-                  "Qarşılıq",
+                  t("1 AZN qarşılığı"),
+                  t("Məbləğ"),
+                  t("İlkin valyuta"),
+                  t("Qarşılıq"),
                 ],
                 ...filtered.map(([c, r]) => [
                   date,

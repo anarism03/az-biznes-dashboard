@@ -1,3 +1,4 @@
+import { locale, t, td } from "./i18n";
 import {
   CartesianGrid,
   ResponsiveContainer,
@@ -37,6 +38,13 @@ export function Lab({
     years.find((v) => String(v) === query.get("to") && v >= start) ||
     years.at(-1)!;
   const changes = query.get("mode") === "delta";
+  /** Last year both series have, so presets stay current as new data arrives. */
+  const latest = (a: string, b: string) => {
+    const va = data.find((m) => m.code === a)?.values ?? {};
+    const vb = data.find((m) => m.code === b)?.values ?? {};
+    const common = Object.keys(va).map(Number).filter((t) => Number.isFinite(vb[t]));
+    return String(common.length ? Math.max(...common) : years.at(-1));
+  };
   const common = paired(x, y, start, end);
   const samples = changes ? paired(x, y, start, end, true) : common;
   const r = pearson(samples);
@@ -51,7 +59,7 @@ export function Lab({
         }))
       : [];
   const options = groups.map((g) => (
-    <optgroup key={g} label={g}>
+    <optgroup key={g} label={td(g)}>
       {data
         .filter((m) => m.group === g)
         .map((m) => (
@@ -69,12 +77,12 @@ export function Lab({
   };
   const raw = [
     [
-      "İl",
-      x.name + " (" + x.unit + ")",
-      y.name + " (" + y.unit + ")",
-      "X mənbə",
-      "Y mənbə",
-      "Çevirmə",
+      t("İl"),
+      x.name + " (" + td(x.unit) + ")",
+      y.name + " (" + td(y.unit) + ")",
+      t("X mənbəsi"),
+      t("Y mənbəsi"),
+      t("Çevirmə"),
     ],
     ...samples.map((p) => [
       p.year,
@@ -82,16 +90,16 @@ export function Lab({
       p.y,
       source(x, p.year),
       source(y, p.year),
-      changes ? "İllik mütləq fərq" : "Səviyyə",
+      changes ? t("İllik mütləq fərq") : t("Səviyyə"),
     ]),
   ];
   return (
     <div className="lab">
       <section className="panel">
         <div className="row">
-          <h2>İki göstəricinin müqayisəsi</h2>
+          <h2>{t("İki göstəricinin müqayisəsi")}</h2>
           <button
-            aria-label="Sıraları dəyiş"
+            aria-label={t("X və Y-in yerini dəyiş")}
             onClick={() => go({ x: y.code, y: x.code })}
           >
             <ArrowLeftRight />
@@ -99,15 +107,14 @@ export function Lab({
         </div>
         {x === y && (
           <p>
-            Eyni göstərici seçilib. Əlaqəni araşdırmaq üçün iki fərqli göstərici
-            seçin.
+            {t("Eyni göstərici seçilib. Əlaqəni araşdırmaq üçün iki fərqli göstərici seçin.")}
           </p>
         )}
         <div className="labfields">
           {[x, y].map((m, i) => (
             <label key={i}>
               <i style={{ background: i ? "#079678" : "#2162eb" }} />
-              {i ? " Y" : " X"} · {m.unit}
+              {i ? " Y" : " X"} · {td(m.unit)}
               <select
                 value={m.code}
                 onChange={(e) => go({ [i ? "y" : "x"]: e.target.value })}
@@ -117,7 +124,7 @@ export function Lab({
             </label>
           ))}
           <label>
-            Başlanğıc
+            {t("Başlanğıc il")}
             <select
               value={start}
               onChange={(e) => go({ from: e.target.value })}
@@ -130,7 +137,7 @@ export function Lab({
             </select>
           </label>
           <label>
-            Son
+            {t("Son il")}
             <select value={end} onChange={(e) => go({ to: e.target.value })}>
               {years
                 .filter((t) => t >= start)
@@ -144,10 +151,10 @@ export function Lab({
           <button
             className="chip"
             onClick={() =>
-              go({ x: "ev", y: "hybrid", from: "2018", to: "2025" })
+              go({ x: "ev", y: "hybrid", from: "2018", to: latest("ev", "hybrid") })
             }
           >
-            Elektrik və hibrid
+            {t("Elektromobil və hibrid")}
           </button>
           <button
             className="chip"
@@ -156,33 +163,33 @@ export function Lab({
                 x: "NY.GDP.MKTP.KD.ZG",
                 y: "SL.UEM.TOTL.ZS",
                 from: "2000",
-                to: "2025",
+                to: latest("NY.GDP.MKTP.KD.ZG", "SL.UEM.TOTL.ZS"),
               })
             }
           >
-            Artım və işsizlik
+            {t("İqtisadi artım və işsizlik")}
           </button>
           <button
             className="chip"
             onClick={() =>
-              go({ x: "cars", y: "SP.POP.TOTL", from: "2015", to: "2025" })
+              go({ x: "cars", y: "SP.POP.TOTL", from: "2015", to: latest("cars", "SP.POP.TOTL") })
             }
           >
-            Avtomobil və əhali
+            {t("Avtomobil sayı və əhali")}
           </button>
         </div>
       </section>
       {!last ? (
         <section className="panel">
-          Bu dövrdə ortaq müşahidə yoxdur. İlləri və ya göstəriciləri dəyişin.
+          {t("Bu dövrdə hər iki göstəricinin məlumatı olan il yoxdur. İlləri və ya göstəriciləri dəyişin.")}
         </section>
       ) : (
         <>
           <div className="grid">
             <section className="panel">
-              <h2>İndeks dinamikası</h2>
+              <h2>{t("İndeks dinamikası")}</h2>
               <p>
-                {first.year} = 100 · {common.length} ortaq müşahidə
+                {first.year} = 100 · {t("{n} ortaq il", { n: common.length })}
               </p>
               <div className="labplot">
                 {indexed.length ? (
@@ -227,7 +234,7 @@ export function Lab({
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  "İndeks üçün hər iki baza dəyəri müsbət olmalıdır."
+                  t("İndeks üçün hər iki göstəricinin başlanğıc dəyəri müsbət olmalıdır.")
                 )}
               </div>
               {[x, y].map((m, i) => {
@@ -238,31 +245,31 @@ export function Lab({
                 );
                 return (
                   <div className="entry" key={i}>
-                    <a href={source(m, last.year)} target="_blank">
+                    <a href={source(m, last.year)} target="_blank" rel="noopener noreferrer">
                       {i ? "Y" : "X"} · {m.name} ↗
                     </a>
-                    <b>{v === null ? "Hesablanmır" : fmt(v) + "%"}</b>
+                    <b>{v === null ? t("Hesablanmır") : fmt(v) + "%"}</b>
                   </div>
                 );
               })}
               <small>
-                Orta illik mürəkkəb dəyişmə (CAGR) · {first.year}–{last.year}
+                {t("Orta illik mürəkkəb artım (CAGR)")} · {first.year}–{last.year}
               </small>
             </section>
             <section className="panel">
               <div className="row">
-                <h2>Korrelyasiya</h2>
+                <h2>{t("Korrelyasiya")}</h2>
                 <select
-                  aria-label="Korrelyasiya üsulu"
+                  aria-label={t("Korrelyasiya üsulu")}
                   value={changes ? "delta" : "level"}
                   onChange={(e) => go({ mode: e.target.value })}
                 >
-                  <option value="level">Səviyyələr</option>
-                  <option value="delta">İllik fərqlər</option>
+                  <option value="level">{t("Səviyyələr")}</option>
+                  <option value="delta">{t("İllik fərqlər")}</option>
                 </select>
               </div>
               <p>
-                Pirson r = <b>{r === null ? "Hesablanmır" : fmt(r, 3)}</b> · n ={" "}
+                {t("Pirson r")} = <b>{r === null ? t("Hesablanmır") : fmt(r, 3)}</b> · n ={" "}
                 {samples.length}
               </p>
               <div className="labplot">
@@ -296,8 +303,8 @@ export function Lab({
                           return p ? (
                             <div className="tip">
                               {p.year}
-                              <br />X · {fmt(p.x)} {x.unit}
-                              <br />Y · {fmt(p.y)} {y.unit}
+                              <br />X · {fmt(p.x)} {td(x.unit)}
+                              <br />Y · {fmt(p.y)} {td(y.unit)}
                             </div>
                           ) : null;
                         }}
@@ -310,23 +317,23 @@ export function Lab({
                     </ScatterChart>
                   </ResponsiveContainer>
                 ) : (
-                  "Ardıcıl illər üzrə ortaq məlumat yoxdur."
+                  t("Ardıcıl illər üzrə ortaq məlumat yoxdur.")
                 )}
               </div>
               <p>
-                Üfüqi ox X, şaquli ox Y göstəricisidir.{" "}
+                {t("Üfüqi ox X, şaquli ox Y göstəricisidir.")}{" "}
                 {r === null
-                  ? "Ən azı 3 cüt və hər iki sırada dəyişkənlik tələb olunur."
+                  ? t("Ən azı 3 ortaq il lazımdır və hər iki göstərici dəyişməlidir.")
                   : samples.length < 10
-                    ? "Müşahidə azdır. Nəticəni ehtiyatla şərh edin."
+                    ? t("Müşahidə azdır. Nəticəni ehtiyatla şərh edin.")
                     : ""}{" "}
-                Korrelyasiya səbəb əlaqəsini sübut etmir.
+                {t("Korrelyasiya səbəb-nəticə əlaqəsini sübut etmir.")}
               </p>
             </section>
           </div>
           <section className="panel">
             <div className="row">
-              <h2>Hesablama və mənbələr</h2>
+              <h2>{t("Hesablama və mənbələr")}</h2>
               <div className="tools">
                 <button
                   disabled={!samples.length}
@@ -335,31 +342,24 @@ export function Lab({
                   <Download />
                   CSV
                 </button>
-                <button aria-label="Çap" onClick={() => print()}>
+                <button aria-label={t("Çap et")} onClick={() => print()}>
                   <Printer />
                 </button>
               </div>
             </div>
             <p>
-              Yalnız hər iki sırada dəyəri olan illər götürülür. Çatışmayan
-              illər doldurulmur. İndeks = 100 × dəyər / ilk ortaq dəyər. CAGR =
-              100 × ((son / ilk)^(1 / il fərqi) − 1). İndeks qrafiki
-              müşahidələri birləşdirir.
+              {t("Yalnız hər iki göstəricinin dəyəri olan illər götürülür, çatışmayan illər doldurulmur. İndeks = 100 × dəyər / ilk ortaq dəyər. CAGR = 100 × ((son / ilk)^(1 / illərin sayı) − 1).")}
             </p>
             <p>
-              Pirson əmsalı mərkəzləşdirilmiş dəyərlərin hasilləri cəminin hər
-              iki kvadratlar cəmi hasilinin kvadrat kökünə nisbətidir. Ortaq
-              zaman trendi yüksək korrelyasiya yarada bilər. “İllik fərqlər”
-              rejimi korrelyasiyada və CSV-də yalnız ardıcıl illərin fərqini (t
-              − t−1) istifadə edir. Bu, təsviri təhlildir.
+              {t("Pirson əmsalı iki göstəricinin xətti əlaqəsini −1 ilə +1 arasında ölçür. Hər ikisi zamanla artan göstəricilər arasında yüksək korrelyasiya təsadüfi ola bilər. “İllik fərqlər” rejimi korrelyasiyada və CSV-də ardıcıl illər arasındakı fərqdən (t − t−1) istifadə edir. Bu, təsviri təhlildir, proqnoz deyil.")}
             </p>
             <div className="scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>İl</th>
-                    <th>X ({x.unit})</th>
-                    <th>Y ({y.unit})</th>
+                    <th>{t("İl")}</th>
+                    <th>X ({td(x.unit)})</th>
+                    <th>Y ({td(y.unit)})</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -380,7 +380,7 @@ export function Lab({
   );
 }
 const short = (v: number) =>
-  new Intl.NumberFormat("az", {
+  new Intl.NumberFormat(locale(), {
     notation: "compact",
     maximumFractionDigits: 2,
   }).format(v);

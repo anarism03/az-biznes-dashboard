@@ -25,3 +25,6 @@ docx_content.txt
 *.tmp.mjs
 
 __pycache__/
+
+# Site icons and the social preview image are part of the build
+!public/*.png

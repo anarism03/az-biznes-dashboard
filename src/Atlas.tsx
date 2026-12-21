@@ -1,8 +1,9 @@
+import { t, td, place } from "./i18n";
 import { useState, useEffect } from "react";
 import { ArrowUpRight, Navigation, LocateFixed, MapPin } from "lucide-react";
 import { Regional, districts, sea } from "./Regional";
 import data from "./data/map.json";
-import { GeoView, CarMap } from "./GeoView";
+import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
 export const layers: Record<string, string> = {
   population: "Əhali və demoqrafiya",
@@ -51,7 +52,7 @@ export function Atlas({
         ? start
         : "",
     ),
-    [year, setYear] = useState(Math.max(2014, Math.min(end, 2025))),
+    [year, setYear] = useState(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))),
     [q, setQ] = useState(""),
     [limit, more] = useState(12),
     [pos, locate] = useState<number[]>(),
@@ -71,7 +72,7 @@ export function Atlas({
     more(12);
   }
   const vehicle = layer === "cars" || layer === "passenger";
-  useEffect(() => setYear(Math.max(2014, Math.min(end, 2025))), [end]);
+  useEffect(() => setYear(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))), [end]);
   useEffect(() => {
     if (!full) return;
     const url = new URL(location.href);
@@ -112,9 +113,9 @@ export function Atlas({
   return (
     <section className="panel atlas">
       <div className="row">
-        <h2>{full ? "Azərbaycan xəritəsi" : "Bölgələr üzrə"}</h2>
+        <h2>{full ? t("Azərbaycan xəritəsi") : t("Bölgələr üzrə")}</h2>
         <select
-          aria-label="Obyekt"
+          aria-label={t("Xəritə qatı")}
           value={layer}
           onChange={(e) => {
             switchLayer(e.target.value);
@@ -122,7 +123,7 @@ export function Atlas({
         >
           {Object.entries(layers).map(([v, l]) => (
             <option key={v} value={v}>
-              {l}
+              {td(l)}
             </option>
           ))}
         </select>
@@ -141,16 +142,16 @@ export function Atlas({
               onClick={() => switchLayer(k)}
             >
               {k === "population"
-                ? "Əhali"
+                ? td("Əhali")
                 : k === "cars"
-                  ? "Avtomobillər"
-                  : layers[k]}
+                  ? td("Avtomobillər")
+                  : td(layers[k])}
             </button>
           ))}
         </div>
       )}
       {vehicle && end < 2014 && !full && (
-        <small>Regional müqayisə 2014-cü ildən mövcuddur.</small>
+        <small>{t("Bölgələr üzrə müqayisə 2014-cü ildən mövcuddur.")}</small>
       )}
       {regional ? (
         <Regional
@@ -191,7 +192,7 @@ export function Atlas({
             <div className="row mapActions">
               <span>OSM · {data.date}</span>
               <button className="link" onClick={() => open(layer, region)}>
-                Xəritəni aç <ArrowUpRight />
+                {t("Xəritəni aç")} <ArrowUpRight />
               </button>
             </div>
           )}
@@ -200,66 +201,66 @@ export function Atlas({
               <p>
                 ©{" "}
                 <a href="https://www.openstreetmap.org/copyright">
-                  OpenStreetMap iştirakçıları
+                  {t("OpenStreetMap iştirakçıları")}
                 </a>{" "}
-                · {data.date} · ODbL. Yalnız xəritəyə daxil edilmiş nöqtələr və
-                qapalı konturlar. Təkrar və çatışmayan qeydlər mümkündür. İş
-                rejimi və mövcudluq yoxlanılmır.
+                · {data.date} · ODbL.{" "}
+                {t("Yalnız OpenStreetMap-də qeyd olunmuş obyektlər göstərilir. Təkrar və çatışmayan qeydlər ola bilər. İş saatları və obyektin hazırda fəaliyyət göstərib-göstərmədiyi yoxlanılmır.")}
               </p>
               <div className="tools">
                 <select
-                  aria-label="Rayon"
+                  aria-label={t("Rayon")}
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
                 >
-                  <option value="">Bütün bölgələr</option>
+                  <option value="">{t("Bütün bölgələr")}</option>
                   {regions.map((r) => (
                     <option value={r.name} key={r.name}>
-                      {r.name} ({r.items.length})
+                      {place(r.name)} ({r.items.length})
                     </option>
                   ))}
                 </select>
                 <input
-                  placeholder="Ad və ya rayon axtar"
+                  placeholder={t("Ad və ya rayon axtarın")}
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
                 <button
                   onClick={() => {
-                    status("Məkan axtarılır…");
+                    status(t("Yeriniz müəyyən edilir…"));
                     navigator.geolocation.getCurrentPosition(
                       ({ coords: c }) => {
                         locate([c.latitude, c.longitude]);
-                        status("Təxmini düz xətt məsafəsi");
+                        status(t("Məsafə düz xətlə, təxmini hesablanır"));
                       },
-                      () => status("Məkan alınmadı"),
+                      () => status(t("Yerinizi müəyyən etmək mümkün olmadı")),
                       { timeout: 10000 },
                     );
                   }}
                 >
                   <LocateFixed />
-                  Yaxınımda
+                  {t("Yaxınımda")}
                 </button>
                 <a
                   href={
                     "https://www.google.com/maps/search/?api=1&query=" +
                     encodeURIComponent(
-                      layers[layer] + " " + (region || "Azərbaycan"),
+                      td(layers[layer]) + " " + (region || t("Azərbaycan")),
                     )
                   }
                   target="_blank"
+                  rel="noopener noreferrer"
                 >
                   Google Maps ↗
                 </a>
               </div>
               <p>
-                {list.length} nəticə · {msg}
+                {t("{n} nəticə", { n: list.length })}{msg && " · " + msg}
               </p>
               {list.slice(0, limit).map((i, j) => (
                 <div key={j} className="entry">
                   <MapPin />
                   <div>
-                    {i.name || layers[layer]}
+                    {i.name || td(layers[layer])}
                     <small>
                       {i.region} · {i.y}, {i.x}{" "}
                       {pos && " · " + i.d.toFixed(1) + " km"}
@@ -267,6 +268,7 @@ export function Atlas({
                   </div>
                   <a
                     target="_blank"
+                    rel="noopener noreferrer"
                     href={
                       "https://www.google.com/maps/dir/?api=1&destination=" +
                       i.y +
@@ -274,12 +276,12 @@ export function Atlas({
                       i.x
                     }
                   >
-                    <Navigation /> Marşrut
+                    <Navigation /> {t("Marşrut")}
                   </a>
                 </div>
               ))}
               {list.length > limit && (
-                <button onClick={() => more(limit + 24)}>Daha çox</button>
+                <button onClick={() => more(limit + 24)}>{t("Daha çox")}</button>
               )}
             </>
           )}

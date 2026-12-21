@@ -1,3 +1,4 @@
+import { t, td, place } from "./i18n";
 import { useReportFeed } from "./feeds";
 import { useState } from "react";
 import { ArrowUpRight, ZoomIn, ZoomOut, Download } from "lucide-react";
@@ -13,6 +14,17 @@ type Zone = {
   value: number;
   markers?: { x: number; y: number; name: string }[];
 };
+/** Regional vehicle breakdown: DSK publishes economic-region totals from 2014. */
+export const REGIONAL_FIRST = 2014;
+export const REGIONAL_LAST = Math.max(
+  ...Object.keys(
+    (Object.values(economic[0])[0] as { values: Record<string, number> }).values,
+  ).map(Number),
+);
+const regionalYears = Array.from(
+  { length: REGIONAL_LAST - REGIONAL_FIRST + 1 },
+  (_, i) => REGIONAL_LAST - i,
+);
 const colors = [
   "#d2e6ff",
   "#a6ccff",
@@ -92,19 +104,19 @@ export function GeoView({
       <div className="carto">
         <button
           className="zoom"
-          aria-label={zoomed ? "Ölkə görünüşü" : "Seçilən bölgəni böyüt"}
+          aria-label={zoomed ? t("Bütün ölkəyə qayıt") : t("Seçilən bölgəni böyüt")}
           onClick={() => {
             if (!active) pick("Bakı");
             setZoom(!zoomed);
           }}
         >
           {zoomed ? <ZoomOut /> : <ZoomIn />}
-          {zoomed ? "Geri" : active ? "Böyüt" : "Bakı"}
+          {zoomed ? t("Geri") : active ? t("Böyüt") : "Bakı"}
         </button>
         <svg
           className="countryMap"
           viewBox={view}
-          aria-label="Azərbaycan xəritəsi"
+          aria-label={t("Azərbaycan xəritəsi")}
           onMouseLeave={() => setHover("")}
           onPointerDown={() => setHover("")}
         >
@@ -128,10 +140,10 @@ export function GeoView({
               strokeLinejoin="round"
             >
               <title>
-                {z.name} ·{" "}
+                {place(z.name)} ·{" "}
                 {Number.isFinite(z.value)
                   ? fmt(z.value) + " " + (thematic?.unit || "")
-                  : "Ayrıca göstərilməyib"}
+                  : t("Ayrıca göstərilmir")}
               </title>
               {z.paths.map((p, i) => (
                 <path
@@ -186,7 +198,7 @@ export function GeoView({
                 fontSize="5"
                 textAnchor="middle"
               >
-                Xəzər dənizi
+                {t("Xəzər dənizi")}
               </text>
             </g>
           )}
@@ -301,23 +313,23 @@ export function GeoView({
                 fontSize="13"
                 letterSpacing="2"
               >
-                Xəzər dənizi
+                {t("Xəzər dənizi")}
               </text>
             </>
           )}
         </svg>
         <div className="mapread">
-          <small>{focus?.name || thematic?.name || "Azərbaycan"}</small>
+          <small>{focus?.name || thematic?.name || t("Azərbaycan")}</small>
           <strong>
             {focus && !Number.isFinite(focus.value)
-              ? "Ayrıca göstərilməyib"
+              ? t("Ayrıca göstərilmir")
               : fmt(focus?.value ?? total) + " " + (thematic?.unit || "")}
           </strong>
           {!thematic &&
             (focus && total > 0 ? (
-              <small>{fmt((focus.value * 100) / total, 1)}% pay</small>
+              <small>{t("{share}% pay", { share: fmt((focus.value * 100) / total, 1) })}</small>
             ) : (
-              <small>{vehicle ? "avtomobil" : "obyekt"}</small>
+              <small>{vehicle ? t("avtomobil") : t("obyekt")}</small>
             ))}
         </div>
       </div>
@@ -327,7 +339,7 @@ export function GeoView({
             <i style={{ background: c }} />
             {i
               ? fmt(thresholds[i - 1] / (compact ? 1000 : 1)) +
-                (compact ? " min" : "") +
+                (compact ? " " + t("min") : "") +
                 "+"
               : "0"}
           </span>
@@ -340,7 +352,7 @@ export function GeoView({
         {thematic ? (
           <span>{thematic.caption}</span>
         ) : vehicle ? (
-          <span>14 iqtisadi rayon</span>
+          <span>{t("14 iqtisadi rayon")}</span>
         ) : (
           <span>{data.date}</span>
         )}
@@ -348,21 +360,21 @@ export function GeoView({
       {full && (
         <div className="tools geoSelectors">
           <select
-            aria-label="Xəritə üzrə seçim"
+            aria-label={t("Xəritə üzrə seçim")}
             value={selected}
             onChange={(e) => {
               pick(e.target.value);
               setZoom(false);
             }}
           >
-            <option value="">Bütün bölgələr</option>
+            <option value="">{t("Bütün bölgələr")}</option>
             {zones.map((z) => (
-              <option key={z.name}>{z.name}</option>
+              <option key={z.name} value={z.name}>{place(z.name)}</option>
             ))}
           </select>
           {selected && (
             <button className="link" onClick={() => choose(selected)}>
-              Seçimi sil
+              {t("Seçimi sil")}
             </button>
           )}
         </div>
@@ -394,7 +406,7 @@ export function CarMap({
   const updated = sheet.value?.series;
   const usable =
     updated &&
-    Array.from({ length: 12 }, (_, i) => 2025 - i).every(
+    regionalYears.every(
       (y) => ids.reduce((a, id) => a + updated[id]?.[y], 0) === updated[4]?.[y],
     );
   useReportFeed({
@@ -420,10 +432,10 @@ export function CarMap({
     }))
     .sort((a, b) => b.value - a.value);
   const chosen = zones.find((z) => z.name === region);
-  const title = index ? "Minik avtomobilləri" : "Bütün avtomobillər";
+  const title = index ? td("Minik avtomobilləri") : t("Bütün avtomobillər");
   const values = chosen ? areas[chosen.name].values : undefined;
   const last = zones[0].value;
-  const years = Array.from({ length: 12 }, (_, i) => 2025 - i);
+  const years = regionalYears;
   const rows = years
     .map((y) => [
       y,
@@ -446,12 +458,13 @@ export function CarMap({
         {usable
           ? label(sheet, sheet.value?.checked)
           : sheet.busy
-            ? "DSK yoxlanılır…"
-            : "DSK · yerli nüsxə"}
+            ? t("DSK yoxlanılır…")
+            : t("DSK · yerli nüsxə")}
       </small>
       <div className="row mapActions">
         <a
           target="_blank"
+          rel="noopener noreferrer"
           href={
             "https://www.stat.gov.az/source/transport/az/030_" +
             (index ? 3 : 0) +
@@ -462,12 +475,12 @@ export function CarMap({
         </a>
         {!full ? (
           <button className="link" onClick={() => open(layer, region)}>
-            Bölgələri müqayisə et <ArrowUpRight />
+            {t("Bölgələri müqayisə et")} <ArrowUpRight />
           </button>
         ) : (
           <>
             <select
-              aria-label="Xəritə ili"
+              aria-label={t("İl")}
               value={year}
               onChange={(e) => setYear(+e.target.value)}
             >
@@ -478,7 +491,7 @@ export function CarMap({
             <button
               onClick={() =>
                 download([
-                  ["İqtisadi rayon", "İl", title],
+                  [t("İqtisadi rayon"), t("İl"), title],
                   ...zones.map((z) => [z.name, year, z.value]),
                 ])
               }
@@ -493,11 +506,11 @@ export function CarMap({
         <div className="grid ranks">
           <div>
             <h2>
-              {chosen?.name || "Azərbaycan"} · {title}
+              {chosen?.name || t("Azərbaycan")} · {title}
             </h2>
             <div className="snapshot">
               <b>{fmt(rows.find((row) => row[0] === year)![1])}</b>
-              <small>ədəd · {year}</small>
+              <small>{td("ədəd")} · {year}</small>
             </div>
             <div className="history">
               {rows.map(([y, value]) => (
@@ -513,20 +526,19 @@ export function CarMap({
               ))}
             </div>
             <p>
-              2014–2025 · İli seçmək üçün sütuna toxunun. Rəqəmlər ilin sonuna
-              olan avtomobil sayını göstərir. Bakı ayrıca iqtisadi rayondur.
-              Rayon sərhədləri təxminidir.
+              {REGIONAL_FIRST}–{REGIONAL_LAST} ·{" "}
+              {t("İli seçmək üçün sütuna toxunun. Rəqəmlər ilin sonuna olan avtomobil sayını göstərir. Bakı ayrıca iqtisadi rayon kimi verilir. Sərhədlər təxminidir.")}
             </p>
           </div>
           <div>
-            <h2>{year} · İqtisadi rayonlar</h2>
+            <h2>{year} · {t("İqtisadi rayonlar")}</h2>
             {zones.map((z) => (
               <button
                 key={z.name}
                 className={"ranking " + (z === chosen ? "now" : "")}
                 onClick={() => pick(region === z.name ? "" : z.name)}
               >
-                <span>{z.name}</span>
+                <span>{place(z.name)}</span>
                 <b>{fmt(z.value)}</b>
                 <i style={{ width: (z.value / last) * 100 + "%" }} />
               </button>

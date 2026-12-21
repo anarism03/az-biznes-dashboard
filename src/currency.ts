@@ -1,3 +1,4 @@
+import { getLang, locale, t } from "./i18n";
 // AMB also publishes SDR, an international reserve asset without a national flag.
 const units: Record<string, [string, string, string]> = {
   AZN: ["Azərbaycan", "manat", "₼"],
@@ -45,17 +46,26 @@ const units: Record<string, [string, string, string]> = {
   LTL: ["Litva", "lit", "Lt"],
   BYR: ["Belarus", "rubl", "Br"],
 };
-const regions = new Intl.DisplayNames(["az"], {
-  type: "region",
-  fallback: "none",
-});
+const az = getLang() === "az";
+const regions = new Intl.DisplayNames([locale()], { type: "region", fallback: "none" });
+const names = new Intl.DisplayNames([locale()], { type: "currency", fallback: "none" });
+/** Other languages take country and currency names from the browser (Intl), with the table as fallback. */
+function localized(code: string, iso: string): [string, string] | undefined {
+  if (az) return undefined;
+  if (code === "SDR") return [t("Beynəlxalq Valyuta Fondu"), t("xüsusi borcalma hüquqları")];
+  const country = iso === "EU" ? t("Avrozona") : regions.of(iso);
+  const name = names.of(code);
+  return country && name ? [country, name] : undefined;
+}
 export function currency(code: string, official?: string) {
   const iso = code.slice(0, 2);
-  const [country, name, symbol] = units[code] ?? [
-    regions.of(iso) || "Beynəlxalq",
+  const known = units[code];
+  const [country, name, symbol] = known ?? [
+    regions.of(iso) || t("Beynəlxalq"),
     official || code,
     code,
   ];
+  const [shownCountry, shownName] = localized(code, iso) ?? [country, name];
   const flag =
     code === "SDR"
       ? "🌐"
@@ -63,8 +73,8 @@ export function currency(code: string, official?: string) {
           ...[...iso].map((ch) => ch.charCodeAt(0) + 127397),
         );
   return {
-    country,
-    name,
+    country: shownCountry,
+    name: shownName,
     symbol,
     flag,
     label:
@@ -72,9 +82,9 @@ export function currency(code: string, official?: string) {
       " " +
       code +
       " · " +
-      country +
+      shownCountry +
       " · " +
-      name +
+      shownName +
       (symbol === code ? "" : " (" + symbol + ")"),
   };
 }
