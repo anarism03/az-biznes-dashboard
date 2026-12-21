@@ -1,3 +1,4 @@
+import { BrandLogo } from "./components/brand/BrandLogo";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -201,7 +202,7 @@ function App() {
       )}
       <aside className={mobile ? "show" : ""}>
         <button className="brand" onClick={() => go({}, true)}>
-          <img src="/favicon.svg" />
+          <BrandLogo size={40} />
           AzərDash
         </button>
         <nav>
@@ -274,7 +275,7 @@ function App() {
           <div className="title">
             <div>
               <div className="country">
-                <b className="mini">AzərDash · </b>🇦🇿 &nbsp; Azərbaycan{" "}
+                <b className="mini"><BrandLogo size={34} />AzərDash · </b>🇦🇿 &nbsp; Azərbaycan{" "}
                 <ChevronRight />{" "}
                 {groups.includes(page) ? "Sahələr" : "Statistika"}
               </div>
