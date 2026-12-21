@@ -5,6 +5,7 @@ import { fmt } from "../model";
 import data from "../data/map.json";
 import type { Layer } from "./layers";
 import type { Poi } from "./poi";
+import { OpenBadge } from "./PoiCard";
 
 export function PoiList({
   list,
@@ -16,6 +17,8 @@ export function PoiList({
   setRegion,
   counts,
   distance,
+  open,
+  setOpen,
   choose,
   locate,
 }: {
@@ -28,6 +31,8 @@ export function PoiList({
   setRegion: (v: string) => void;
   counts: Record<string, number>;
   distance: boolean;
+  open: boolean;
+  setOpen: (v: boolean) => void;
   choose: (p: Poi) => void;
   locate: ReactNode;
 }) {
@@ -53,13 +58,17 @@ export function PoiList({
             more(12);
           }}
         />
+        <label className="openNow">
+          <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
+          {t("İndi açıqdır")}
+        </label>
         {locate}
       </div>
       <p role="status">
         {loading ? t("Yüklənir…") : t("{n} nəticə", { n: fmt(list.length) })}
-        {distance && !loading && " · " + t("yaxından uzağa")}
+        {distance && !loading && " · " + t("ən yaxın {n}, yaxından uzağa", { n: list.length })}
       </p>
-      {list.slice(0, limit).map((i, j) => (
+      {(distance ? list : list.slice(0, limit)).map((i, j) => (
         <div key={j} className="entry">
           <MapPin />
           <div>
@@ -71,6 +80,7 @@ export function PoiList({
               {i.street && " · " + i.street}
               {distance && " · " + i.d.toFixed(1) + " km"}
             </small>
+            {i.hours && <OpenBadge hours={i.hours} />}
           </div>
           <a
             target="_blank"
@@ -81,7 +91,7 @@ export function PoiList({
           </a>
         </div>
       ))}
-      {list.length > limit && <button onClick={() => more(limit + 24)}>{t("Daha çox")}</button>}
+      {!distance && list.length > limit && <button onClick={() => more(limit + 24)}>{t("Daha çox")}</button>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { X, MapPin, Clock, Phone, Globe, Route } from "lucide-react";
 import { t, place } from "../i18n";
+import { bakuNow, isOpen } from "./hours";
 import { KINDS, type Layer } from "./layers";
 import type { Poi } from "./poi";
 
@@ -49,7 +50,9 @@ export function PoiCard({ poi, layer, close, extra }: { poi: Poi; layer: Layer; 
               <Clock aria-hidden="true" />
               {t("İş saatı")}
             </dt>
-            <dd>{poi.hours}</dd>
+            <dd>
+              {poi.hours} <OpenBadge hours={poi.hours} />
+            </dd>
           </>
         )}
         {phones.length > 0 && (
@@ -97,5 +100,14 @@ export function PoiCard({ poi, layer, close, extra }: { poi: Poi; layer: Layer; 
         </a>
       </div>
     </article>
+  );
+}
+
+export function OpenBadge({ hours }: { hours: string }) {
+  const open = isOpen(hours, bakuNow());
+  return (
+    <span className={"openBadge " + (open == null ? "unknown" : open ? "on" : "off")}>
+      {open == null ? t("iş saatı naməlum") : open ? t("indi açıqdır") : t("indi bağlıdır")}
+    </span>
   );
 }

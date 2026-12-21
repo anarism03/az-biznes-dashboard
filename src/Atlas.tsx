@@ -10,6 +10,9 @@ import { isLayer, layerById } from "./map/layers";
 import { LayerTabs } from "./map/LayerTabs";
 import { PoiCard } from "./map/PoiCard";
 import { PoiList } from "./map/PoiList";
+import { bakuNow, isOpen } from "./map/hours";
+
+const NEAREST = 20;
 import { breaks, km } from "./map/geo";
 import { motionAllowed } from "./shared/motion";
 import { rates, national, POP_YEAR } from "./map/ratio";
@@ -96,14 +99,18 @@ export function Atlas({
         .sort((a, b) => a.d - b.d || +!a.name - +!b.name),
     [poi.data, pos],
   );
+  const [openNow, setOpenNow] = useState(false);
   const list = useMemo(() => {
     const needle = q.toLocaleLowerCase("az");
-    return all.filter(
+    const now = bakuNow();
+    const found = all.filter(
       (i) =>
         (!region || region === i.region) &&
+        (!openNow || isOpen(i.hours, now) === true) &&
         (!needle || (i.name + " " + i.region + " " + i.street).toLocaleLowerCase("az").includes(needle)),
     );
-  }, [all, region, q]);
+    return pos ? found.slice(0, NEAREST) : found;
+  }, [all, region, q, openNow, pos]);
   const byRegion = index.data?.layers[layer]?.regions ?? {};
   const scale = useMemo(() => breaks(Object.values(byRegion)), [byRegion]);
   const rateList = useMemo(() => rates(byRegion, join), [byRegion]);
@@ -231,6 +238,8 @@ export function Atlas({
                 setRegion={setRegion}
                 counts={byRegion}
                 distance={!!pos}
+                open={openNow}
+                setOpen={setOpenNow}
                 choose={(p) => choose(p, true)}
                 locate={
                   <LocateButton

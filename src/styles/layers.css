@@ -280,3 +280,38 @@
 .poiList .entry > a {
   flex: none;
 }
+.openNow {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.openBadge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--light);
+}
+.openBadge.on {
+  color: #0d7a3e;
+  background: rgba(22, 163, 74, 0.12);
+}
+.openBadge.off {
+  color: #b42318;
+  background: rgba(220, 38, 38, 0.1);
+}
+.poiList .entry .openBadge {
+  margin: 2px 0 0;
+}
+.dark .openBadge.on {
+  color: #4ade80;
+}
+.dark .openBadge.off {
+  color: #f87171;
+}

@@ -533,7 +533,6 @@
  "Zirvələr": "Peaks",
  "Zərdüşti": "Zoroastrian",
  "tezliklə": "soon",
- "yaxından uzağa": "nearest first",
  "{n} obyekt": "{n} places",
  "Çimərliklər": "Beaches",
  "İbadət yerləri": "Places of worship",
@@ -572,5 +571,10 @@
  "Əhali dinamikası": "Population trend",
  "Əhali və 10 min nəfərə düşən obyekt sayı.": "Population and places per 10,000 people.",
  "Əhali, {year}": "Population, {year}",
- "Ərazi, km²": "Area, km²"
+ "Ərazi, km²": "Area, km²",
+ "indi açıqdır": "open now",
+ "indi bağlıdır": "closed now",
+ "iş saatı naməlum": "hours unknown",
+ "İndi açıqdır": "Open now",
+ "ən yaxın {n}, yaxından uzağa": "nearest {n}, closest first"
 }

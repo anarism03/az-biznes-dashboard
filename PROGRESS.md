@@ -30,8 +30,14 @@
 - "Çap et / PDF" (print CSS `src/styles/district.css`), `document.title` + `description`/`og:*` meta.
 - SearchDialog: rayon nəticələrində "Rayon səhifəsi".
 
+## Mərhələ 5 — Yaxınımda və iş saatları ✅
+- "Yaxınımda": brauzer icazəsi ilə yer, seçilmiş kateqoriyada ən yaxın 20 obyekt + məsafə (km). Koordinat serverə göndərilmir (e2e yoxlayır).
+- `src/map/hours.ts`: sadə `opening_hours` parseri (`24/7`, `Mo-Fr 09:00-18:00`, fasilə, `;` ilə bir neçə qayda, `off`, gecəyə keçən saatlar); başa düşülməyən format → "iş saatı naməlum". Vaxt Asia/Baku.
+- Siyahı və kartda "indi açıqdır / bağlıdır" nişanı, "İndi açıqdır" filtri.
+- `tests/hours.test.ts`: parser, Bakı vaxtı, məsafə.
+
 ## Növbəti addım
-Mərhələ 5 — "Yaxınımda" (ən yaxın 20) və opening_hours parser + "İndi açıqdır" (Asia/Baku), unit testlər.
+Mərhələ 6 — `/muqayise?a=<rayon>&b=<rayon>`: iki rayon yan-yana, fərqlər rəngli.
 
 ## Qeyd
 `scripts/i18n-keys.mjs` Windows-da `new URL().pathname` səbəbindən yıxılır (köhnə problem, CI Linux-da keçir). Lokal yoxlamada müvəqqəti patch işlədilir, commit edilmir.
