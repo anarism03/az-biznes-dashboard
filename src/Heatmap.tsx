@@ -14,17 +14,26 @@ export function Heatmap({
   const [detail, set] = useState<{ code: string; y: number }>(),
     [wide, expand] = useState(false);
   const active = rows.find((m) => m.code === detail?.code);
-  const years = Array.from({ length: 6 }, (_, i) => end - 5 + i);
-  const visible = wide ? rows : rows.slice(0, 8);
+  const entries = rows
+    .map((m) => ({
+      m,
+      years: Object.keys(m.values)
+        .map(Number)
+        .filter((y) => y <= end && diff(m, y, y - 1) !== "—")
+        .slice(-6),
+    }))
+    .filter((e) => e.years.length);
+  const visible = wide ? entries : entries.slice(0, 8);
+  if (!visible.length) return null;
   return (
     <section className="panel heat">
       <div className="row">
         <h2>
           <Grid3X3 /> İllik dəyişmə
         </h2>
-        {rows.length > 8 && (
+        {entries.length > 8 && (
           <button className="link" onClick={() => expand(!wide)}>
-            {wide ? "Yığ" : "Hamısı · " + rows.length}
+            {wide ? "Yığ" : "Hamısı · " + entries.length}
           </button>
         )}
       </div>
@@ -32,13 +41,7 @@ export function Heatmap({
         Hər xana ötən illə fərqi göstərir. Dəyəri və mənbəni görmək üçün xana
         seçin.
       </p>
-      <div className="hrow">
-        <small>Göstərici</small>
-        {years.map((y) => (
-          <small key={y}>{y}</small>
-        ))}
-      </div>
-      {visible.map((m) => (
+      {visible.map(({ m, years }) => (
         <div key={m.code} className="hrow">
           <button className="hname" onClick={() => select(m)}>
             {m.name}
@@ -62,6 +65,7 @@ export function Heatmap({
                 aria-pressed={active === m && detail?.y === y}
                 onClick={() => set({ code: m.code, y })}
               >
+                <small>{y}</small>
                 {change.replace(" bənd", "").replace("%", "")}
               </button>
             );

@@ -1,6 +1,17 @@
 {
- "rewrites":[
- {"source":"/rates/:date.xml","destination":"https://www.cbar.az/currencies/:date.xml"},
- {"source":"/(.*)","destination":"/index.html"}
- ]
+  "rewrites": [
+    {
+      "source": "/rates/:date.xml",
+      "destination": "https://www.cbar.az/currencies/:date.xml"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/series.py": {
+      "includeFiles": "dsk_rules.json"
+    }
+  }
 }

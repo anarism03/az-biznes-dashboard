@@ -241,7 +241,7 @@ export function Lab({
                     <a href={source(m, last.year)} target="_blank">
                       {i ? "Y" : "X"} · {m.name} ↗
                     </a>
-                    <b>{v === null ? "—" : fmt(v) + "%"}</b>
+                    <b>{v === null ? "Hesablanmır" : fmt(v) + "%"}</b>
                   </div>
                 );
               })}
@@ -262,7 +262,7 @@ export function Lab({
                 </select>
               </div>
               <p>
-                Pirson r = <b>{r === null ? "—" : fmt(r, 3)}</b> · n ={" "}
+                Pirson r = <b>{r === null ? "Hesablanmır" : fmt(r, 3)}</b> · n ={" "}
                 {samples.length}
               </p>
               <div className="labplot">

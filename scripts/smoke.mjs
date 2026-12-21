@@ -10,6 +10,13 @@ try {
   page.on("pageerror", (e) => errors.push(e));
   await page.route("https://api.worldbank.org/**", (r) => r.abort());
   await page.route("https://api.open-meteo.com/**", (r) => r.abort());
+  await page.route("**/api/series?**", (r) => r.abort());
+  await page.route("https://**/*", (r) =>
+    new URL(r.request().url()).hostname === "azerdash.vercel.app"
+      ? r.continue()
+      : r.abort(),
+  );
+  await page.route("**/rates/*", (r) => r.abort());
   await page.goto(process.env.URL || "http://localhost:5173");
   await page.locator("h1").waitFor();
   const click = (s) => page.locator(s).first().click();
@@ -19,7 +26,9 @@ try {
   const file = await svgDownload;
   assert.match(file.suggestedFilename(), /\.svg$/);
   const svg = (await import("node:fs")).readFileSync(await file.path(), "utf8");
-  assert.ok(svg.includes("Dünya Bankı") && svg.includes("SP.POP.TOTL"));
+  assert.ok(
+    svg.includes("Dövlət Statistika Komitəsi") && svg.includes("001_4-6"),
+  );
   assert.ok(
     await page.evaluate(
       (text) =>
@@ -44,8 +53,38 @@ try {
   assert.equal((await event).suggestedFilename(), "Azerdash.csv");
   for (const nav of await page.locator("nav button").all()) {
     await nav.click();
-    console.log(await page.locator("h1").textContent());
-    if (await page.locator(".cards").count())
+    const section = await page.locator("h1").textContent();
+    console.log(section);
+    assert.doesNotMatch(
+      await page.locator("article").innerText(),
+      /—|NaN|undefined|Infinity/,
+      section,
+    );
+    if (["Səhiyyə", "Enerji", "Ekologiya"].includes(section)) {
+      assert.equal(await page.locator('[aria-label="İl"]').inputValue(), "");
+      const first = page.locator(".kpi").first();
+      assert.match(
+        await first.innerText(),
+        section === "Səhiyyə" ? /34 776/ : /2025/,
+      );
+      await page.selectOption('[aria-label="İl"]', "2025");
+      for (const y of await page
+        .locator(".records tbody td:nth-child(2)")
+        .allTextContents())
+        assert.equal(y, "2025");
+    }
+    if (section === "Məzənnələr") {
+      await page.fill('[aria-label="Məbləğ"]', "100");
+      assert.match(await page.locator(".fxResult").innerText(), /170 ₼/);
+      assert.match(
+        await page.locator(".fx table").innerText(),
+        /Birləşmiş Ərəb Əmirlikləri/,
+      );
+      await page.fill('[aria-label="Valyuta axtar"]', "Gürcüstan");
+      assert.match(await page.locator(".fx tbody").innerText(), /🇬🇪.*GEL/s);
+      assert.equal(await page.locator(".fx tbody tr").count(), 1);
+    }
+    if (await page.locator(".kpi").count())
       assert.ok((await page.locator(".records tbody tr").count()) > 0);
   }
   await page
@@ -58,6 +97,16 @@ try {
   );
   await page.selectOption('[aria-label="Korrelyasiya üsulu"]', "delta");
   assert.equal(await page.locator(".lab tbody tr").count(), 10);
+  await page
+    .getByRole("button", { name: "Əməkhaqqı", exact: true })
+    .first()
+    .click();
+  await page.locator('[aria-label="Aylıq maaş"]').fill("1250");
+  await page
+    .locator(".salaries p")
+    .last()
+    .filter({ hasText: "Fərq" })
+    .waitFor();
   await click(".ev");
   await page.locator(".entry a").first().waitFor();
   assert.match(
@@ -79,6 +128,22 @@ try {
       await page.locator("h1").textContent(),
     );
   }
+  await page.route("**/rates/*", (r) => {
+    const date = r.request().url().split("/").pop().slice(0, -4);
+    const eur = date === "02.01.2024" ? "2" : "1.8";
+    return r.fulfill({
+      contentType: "application/xml",
+      body: `<ValCurs Date="${date}"><Valute Code="USD"><Nominal>1</Nominal><Value>1.7</Value></Valute><Valute Code="EUR"><Nominal>1</Nominal><Value>${eur}</Value></Valute><Valute Code="JPY"><Nominal>100</Nominal><Value>1</Value></Valute></ValCurs>`,
+    });
+  });
+  await click(".mobile");
+  await page.locator("nav button").filter({ hasText: "Məzənnələr" }).click();
+  await page.fill('[aria-label="Tarix"]', "2024-01-02");
+  await page.fill('[aria-label="Müqayisə tarixi"]', "2024-01-01");
+  await page.selectOption('[aria-label="İlkin valyuta"]', "EUR");
+  await page.locator(".fx p b").filter({ hasText: "Fərq +20 AZN" }).waitFor();
+  await page.selectOption('[aria-label="Hədəf valyuta"]', "JPY");
+  assert.match(await page.locator(".fxResult").innerText(), /20 000 ¥/);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

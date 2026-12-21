@@ -22,3 +22,5 @@ test-results/
 *.docx
 docx_content.txt
 *.tmp.mjs
+
+__pycache__/

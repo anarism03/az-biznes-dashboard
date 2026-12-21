@@ -6,16 +6,19 @@ Azərbaycan haqqında müstəqil açıq statistika paneli. Dövlət qurumunu tə
 
 Node.js 24 və ya daha yeni versiyada `npm ci`, sonra `npm run dev` istifadə edin. `npm run build` TypeScript yoxlaması aparır və Vercel üçün dist qovluğunu hazırlayır. Məzənnələr üçün Vite dev server və Vercel eyni xarici XML ünvanına sorğu ötürür. Statik preview ehtiyat XML ilə işləyir.
 
+DSK serverini lokal işə salmaq üçün ayrıca terminalda `python -m pip install -r requirements.txt` və `python api/series.py` işlədin. Vite /api sorğularını 8010 portuna yönləndirir. Vercel eyni Python funksiyasını serverdə işlədir.
+
 Brauzer testi üçün dev server işləyərkən `npx playwright install chromium` və `node scripts/smoke.mjs` əmrlərini icra edin. Lokal Chromium yolu CHROME, test saytı URL dəyişəni ilə seçilir.
 
 ## Əhatə və yenilənmə
 
 - [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 101 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları yoxlanılır. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
-- [DSK](https://www.stat.gov.az/) üzrə əvvəlki paneldən 10 tam illik sıra, sahə payları və ayrıca yanvar–aprel 2026 xülasəsi src/data/local.ts faylındadır. Dəyərlər əl ilə yenilənir.
-- [AMB](https://www.cbar.az/) üzrə tarix seçimi və saatlıq sorğu. src/data/rates.xml ehtiyat bülletenidir. [Open-Meteo](https://open-meteo.com/) hava modeli 15 dəqiqəlik sorğu ilə göstərilir.
+- [DSK](https://www.stat.gov.az/) üzrə 32 XLS cədvəli, o cümlədən 474 milli və 34 avtomobil göstəricisi, iqtisadi rayon və marka bölgüləri. `/api/series?table=news` son açıqlamaları saatlıq, cədvəl sorğuları 6 saatlıq keşlə qaytarır. Server yalnız dsk_rules.json siyahısındakı ünvanları oxuyur. Sətir başlığı dəyişərsə və ya əvvəlki illər itərsə yerli nüsxə saxlanılır. Ehtiyat bazanı yeniləmək üçün hər `sahə/fayl` açarına uyğun `https://www.stat.gov.az/source/sahə/az/fayl.xls` sənədini `sahə-fayl.xls` adı ilə qovluğa yığın. Sətirləri mənbələrlə tutuşdurub `python scripts/dsk.py <qovluq>` işlədin.
+- DSK üzrə əvvəlki paneldən 10 tam illik sıra, sahə payları və ayrıca yanvar–aprel 2026 xülasəsi src/data/local.ts faylındadır. Dəyərlər əl ilə yenilənir.
+- [AMB](https://www.cbar.az/) üzrə tarix seçimi və saatlıq sorğu. src/data/rates.xml ehtiyat bülletenidir. [Open-Meteo](https://open-meteo.com/) hava modeli 15, Xəzər dalğa modeli 30, hava keyfiyyəti 60 dəqiqəlik sorğu ilə göstərilir. USGS-in həftəlik bülleteni Azərbaycan və ətraf ərazilər üzrə 15 dəqiqədən bir yoxlanılır. Valyuta cədvəli və CSV seçilmiş məbləği bir vahidə normallaşdırılmış kursla hesablayır. İki tarix arasındakı fərq yalnız hər iki bülleten alındıqda hesablanır.
 - [© OpenStreetMap iştirakçıları](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Geofabrik](https://download.geofabrik.de/asia/azerbaijan.html) çıxarışından törəmə baza src/data/map.json və saytda /map.json ünvanında eyni lisenziya ilə verilir. Python mühitində osmium və shapely qurub `python scripts/map.py azerbaijan-latest.osm.pbf countries.geojson` işlədin. Sərhədlər sadələşdirilir. Yeniləmə zamanı rayon siyahısını yoxlayın. Obyektlər node və qapalı way üzrə sayılır, ilk koordinatla rayona aid edilir. Təkrarlar və əskiklər mümkündür. Canlı mövcudluq məlumatı yoxdur.
 
-Mövcud son il sıra üzrə dəyişir. Konkret il seçiləndə olmayan rəqəm tire ilə göstərilir. Müqayisələr faiz göstəricilərində bəndlə, qalanlarında müsbət baza olduqda nisbi faizlə hesablanır. Seçilmişlər və tema brauzerdə saxlanılır. Məkan yalnız məsafənin lokal hesablanması üçün istifadə olunur.
+Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki ili göstərilir. Konkret il seçiləndə yalnız həmin ilin məlumatı olan göstəricilər qalır. Müqayisələr faiz göstəricilərində bəndlə, qalanlarında müsbət baza olduqda nisbi faizlə hesablanır. Seçilmişlər və tema brauzerdə saxlanılır. Məkan yalnız məsafənin lokal hesablanması üçün istifadə olunur.
 
 ## Nəqliyyat və dissertasiya təhlili
 

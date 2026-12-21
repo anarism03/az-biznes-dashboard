@@ -57,3 +57,19 @@ for (const codes of [
 console.log(
   "Regional totals, map coverage, fleet composition and statistical checks passed.",
 );
+const national = read("national");
+const rules = JSON.parse(readFileSync("dsk_rules.json", "utf8"));
+for (const m of national) {
+  assert.ok(rules[m.table]?.[m.code], m.code);
+  assert.ok(
+    Object.keys(m.values).length &&
+      Object.values(m.values).every(Number.isFinite),
+    m.code,
+  );
+}
+const byCode = Object.fromEntries(national.map((m) => [m.code, m.values]));
+assert.equal(byCode.doctor6[2026], 34776);
+assert.equal(byCode.health9[2026], 339);
+assert.equal(byCode.pop2[2026], 10262.4);
+assert.ok(byCode.power4[2025] > 0 && byCode.emission5[2025] > 0);
+console.log(national.length + " national series checked.");
