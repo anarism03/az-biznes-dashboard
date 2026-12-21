@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:api": "python -m unittest discover -s tests -p 'test_*.py'",
     "test:data": "node scripts/verify.mjs",
-    "e2e": "node scripts/smoke.mjs && node scripts/regions.mjs",
+    "e2e": "node scripts/smoke.mjs && node scripts/regions.mjs && node scripts/research.mjs && node scripts/illustrations.mjs",
     "check": "npm run typecheck && npm test && npm run test:data && npm run build"
   },
   "dependencies": {

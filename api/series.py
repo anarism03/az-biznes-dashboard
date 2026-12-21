@@ -77,7 +77,7 @@ def releases(raw):
 
 
 # DSK 1.23 has five worksheets per year. Use the official headcount, not rounded thousands.
-def population(book):
+def population(book, ages=None):
     result = {}
     for sheet in book.sheets():
         match = re.fullmatch(r"01\.01\.(20\d\d) il \((.+)\)", clean(sheet.name))
@@ -91,7 +91,9 @@ def population(book):
             "şəhər yerləri": "urban",
             "kənd yerləri": "rural",
         }[match[2]]
-        if not any(clean(v) == "0-4" for v in sheet.col_values(3)[:9]):
+        expected = [f"{n}-{n+4}" for n in range(0,90,5)] + ["90+"]
+        if not any([clean(v) for v in sheet.row_values(i)[3:22]] == expected
+                   for i in range(min(9, sheet.nrows))):
             raise ValueError("age bands changed")
         for row in range(sheet.nrows):
             values = sheet.row_values(row)
@@ -119,8 +121,14 @@ def population(book):
 
             stats = result.setdefault(name, {}).setdefault(year, {})
             stats[key] = count(values[2])
+            if key not in ("total", "male", "female"):
+                continue
+            bands = list(map(count, values[3:22]))
+            if len(bands) != 19 or sum(bands) != stats[key]:
+                raise ValueError("inconsistent age totals")
+            if ages is not None and key in ("male", "female"):
+                ages.setdefault(name, {}).setdefault(year, {})[key] = bands
             if key == "total":
-                bands = list(map(count, values[3:22]))
                 stats.update(
                     child=sum(bands[:3]), adult=sum(bands[3:13]), senior=sum(bands[13:])
                 )
@@ -159,10 +167,12 @@ class handler(BaseHTTPRequestHandler):
                 raw = download(
                     "https://www.stat.gov.az/source/demoqraphy/az/001_23.xls"
                 )
+                ages = {}
                 payload = dict(
                     table=key,
                     checked=checked,
-                    regions=population(xlrd.open_workbook(file_contents=raw)),
+                    regions=population(xlrd.open_workbook(file_contents=raw), ages),
+                    ages=ages,
                 )
             elif key == "news":
                 payload = dict(

@@ -1,3 +1,7 @@
+import { Baku } from "./map/Baku";
+import { Pyramid, type Ages } from "./map/Pyramid";
+import { Play, Pause } from "lucide-react";
+import { replaceFilters } from "./shared/address";
 import { t, td, tk, place } from "./i18n";
 import { CountUp } from "./shared/CountUp";
 import { Illustration } from "./Illustration";
@@ -63,9 +67,9 @@ type Field = keyof typeof names;
 type Headcount = (typeof snapshot.regions.Bakı)["2026"];
 type Regions = Record<string, Record<number, Headcount>>;
 const fallback = snapshot.regions as Regions;
-const years = Object.keys(fallback[country]).map(Number).reverse();
+const bundledYears = Object.keys(fallback[country]).map(Number).reverse();
 /** Latest 1 January headcount in the bundled snapshot; areas (DSK 1.15) refer to this year. */
-const LATEST = years[0];
+const LATEST = bundledYears[0];
 /** Ağdərə is published as a separate district from this year. */
 const AGDERE_FROM = 2025;
 const ref = "https://www.stat.gov.az/source/demoqraphy/az/001_";
@@ -77,7 +81,7 @@ function sync(params: Record<string, string>) {
   for (const [key, value] of Object.entries(params))
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
-  history.replaceState(null, "", url);
+  replaceFilters(url);
 }
 type Props = {
   mode: string;
@@ -92,7 +96,9 @@ function Compact({ mode, selected, open }: Props) {
   return (
     <div className="row mapActions">
       <span>
-        {mode === "population" ? t("DSK · 1 yanvar vəziyyətinə") : t("Açıq mənbələr üzrə kataloq")}
+        {mode === "population"
+          ? t("DSK · 1 yanvar vəziyyətinə")
+          : t("Açıq mənbələr üzrə kataloq")}
       </span>
       <button className="link" onClick={() => open(mode, selected)}>
         {t("Xəritəni aç")} <ArrowUpRight />
@@ -109,7 +115,9 @@ function selectRegion(props: Props) {
     >
       <option value="">{t("Bütün bölgələr")}</option>
       {districts.map((n) => (
-        <option key={n} value={n}>{place(n)}</option>
+        <option key={n} value={n}>
+          {place(n)}
+        </option>
       ))}
       {props.mode === "resources" && <option value={sea}>{t(sea)}</option>}
     </select>
@@ -124,35 +132,6 @@ export function Regional(props: Props) {
 }
 function People(props: Props) {
   const { selected, full, pick, change, end } = props;
-  const [year, setYear] = useState(
-    years.find((y) => y <= end) || years.at(-1)!,
-  );
-  const [metric, field] = useState<Field>(
-    full && Object.hasOwn(names, current("field"))
-      ? (current("field") as Field)
-      : "total",
-  );
-  const [compare, against] = useState(full ? current("vs") : "");
-  const [term, search] = useState("");
-  const [all, expand] = useState(false);
-  useEffect(() => {
-    setYear(
-      metric === "area" || metric === "density"
-        ? LATEST
-        : years.find((y) => y <= end) || years.at(-1)!,
-    );
-  }, [end]);
-  useEffect(() => {
-    if (full)
-      sync({
-        il: String(year),
-        field: metric,
-        vs: compare,
-        res: "",
-        find: "",
-        deposits: "",
-      });
-  }, [year, metric, full, compare]);
   const feed = useFeed("population", 360, async (signal) => {
     const res = await fetch("/api/series?table=population", {
       cache: "no-store",
@@ -166,11 +145,20 @@ function People(props: Props) {
       Math.abs(Date.now() - body.checked) > 7 * 3600000
     )
       throw Error();
+    const years = Object.keys(regions[country])
+      .map(Number)
+      .filter((y) => y >= bundledYears.at(-1)!)
+      .sort((a, b) => b - a);
+    if (!bundledYears.every((y) => years.includes(y))) throw Error();
     for (const name of Object.keys(fallback))
-      for (const y of Object.keys(fallback[name])) {
+      for (const y of years) {
+        if (y <= LATEST && !fallback[name][y]) continue;
         const record = regions[name]?.[+y];
         if (
           !record ||
+          record.male + record.female !== record.total ||
+          record.child + record.adult + record.senior !== record.total ||
+          record.urban + record.rural !== record.total ||
           !Object.keys(fallback[country][LATEST]).every(
             (k) =>
               Number.isSafeInteger(record[k as keyof Headcount]) &&
@@ -185,13 +173,56 @@ function People(props: Props) {
         regions[country][y].total
       )
         throw Error();
-    return { regions, checked: body.checked };
+    return {
+      regions,
+      years,
+      ages: body.ages as Ages | undefined,
+      checked: body.checked,
+    };
   });
   useReportFeed(feed);
   const rows = feed.value?.regions || fallback;
+  const years = feed.value?.years ?? bundledYears;
+  const [chosen, setYear] = useState<number>();
+  const [playing, play] = useState(false);
+  const [metric, field] = useState<Field>(
+    full && Object.hasOwn(names, current("field"))
+      ? (current("field") as Field)
+      : "total",
+  );
+  const [compare, against] = useState(full ? current("vs") : "");
+  const [term, search] = useState("");
+  const [all, expand] = useState(false);
+  const fixed = metric === "density" || metric === "area";
+  const year = fixed
+    ? LATEST
+    : (chosen ?? years.find((y) => y <= end) ?? years.at(-1)!);
+  useEffect(() => {
+    setYear(undefined);
+    play(false);
+  }, [end]);
+  useEffect(() => {
+    if (!playing || fixed) return;
+    const timer = setTimeout(() => {
+      const next = years[years.indexOf(year) - 1];
+      if (next) setYear(next);
+      else play(false);
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [playing, fixed, year, years]);
+  useEffect(() => {
+    if (full)
+      sync({
+        il: String(year),
+        field: metric,
+        vs: compare,
+        res: "",
+        find: "",
+        deposits: "",
+      });
+  }, [year, metric, full, compare]);
   const region = selected || country;
   const now = rows[region]?.[year];
-  const fixed = metric === "density" || metric === "area";
   const ratio = metric === "urbanRate" || metric === "seniorRate";
   const unit = ratio
     ? "%"
@@ -239,7 +270,9 @@ function People(props: Props) {
   if (!full)
     return (
       <>
-        {end < 2020 && <small>{t("Əhali xəritəsi 2020-ci ildən başlayır.")}</small>}
+        {end < 2020 && (
+          <small>{t("Əhali xəritəsi 2020-ci ildən başlayır.")}</small>
+        )}
         {map}
         <Compact {...props} />
       </>
@@ -270,7 +303,9 @@ function People(props: Props) {
         t("Bölgə"),
         t("İqtisadi rayon"),
         t("İl"),
-        ...Object.values(names).slice(0, 8).map((n) => t(n)),
+        ...Object.values(names)
+          .slice(0, 8)
+          .map((n) => t(n)),
         t(names[metric]) + " (" + unit + ")",
         t("Mənbə"),
       ],
@@ -292,6 +327,7 @@ function People(props: Props) {
           aria-label={t("Demoqrafik göstərici")}
           value={metric}
           onChange={(e) => {
+            play(false);
             field(e.target.value as Field);
             if (["area", "density"].includes(e.target.value)) setYear(LATEST);
           }}
@@ -306,6 +342,7 @@ function People(props: Props) {
           aria-label={t("Əhali ili")}
           value={year}
           onChange={(e) => {
+            play(false);
             setYear(+e.target.value);
             if (fixed) field("total");
           }}
@@ -315,6 +352,19 @@ function People(props: Props) {
           ))}
         </select>
         {selectRegion(props)}
+        {!fixed && (
+          <button
+            className="chip"
+            aria-pressed={playing}
+            onClick={() => {
+              if (!playing && year === years[0]) setYear(years.at(-1));
+              play(!playing);
+            }}
+          >
+            {playing ? <Pause /> : <Play />}
+            {playing ? t("Dayandır") : t("İllər üzrə göstər")}
+          </button>
+        )}
         <button
           className="link"
           onClick={exportRows}
@@ -330,15 +380,20 @@ function People(props: Props) {
             {t("1 yanvar")} · {t(names[metric])} ({unit}) ·{" "}
             {t("{n} şəhər və rayon.", { n: rankings.length })}{" "}
             {year < AGDERE_FROM &&
-              t("Ağdərə boz rənglə göstərilir: onun ayrıca statistikası {year} ildən verilir.", {
-                year: yearWithSuffix(AGDERE_FROM),
-              })}
+              t(
+                "Ağdərə boz rənglə göstərilir: onun ayrıca statistikası {year} ildən verilir.",
+                {
+                  year: yearWithSuffix(AGDERE_FROM),
+                },
+              )}
           </p>
         </div>
         <div className="regionSummary">
           <small>
-            {selected ? t("{zone} iqtisadi rayonu", { zone: zone(selected) ?? "" }) : t("Ölkə üzrə")} ·{" "}
-            {year}
+            {selected
+              ? t("{zone} iqtisadi rayonu", { zone: zone(selected) ?? "" })
+              : t("Ölkə üzrə")}{" "}
+            · {year}
           </small>
           <h2>{region === country ? t(country) : region}</h2>
           {now ? (
@@ -362,7 +417,10 @@ function People(props: Props) {
                       key={p.y}
                       className={year === p.y ? "active" : ""}
                       title={p.y + " · " + fmt(p.value) + " " + unit}
-                      onClick={() => setYear(p.y)}
+                      onClick={() => {
+                        play(false);
+                        setYear(p.y);
+                      }}
                     >
                       <i
                         style={{
@@ -407,7 +465,9 @@ function People(props: Props) {
             </>
           ) : (
             <p>
-              {t("Bu rayonun ayrıca statistikası {year} ildən başlayır.", { year: yearWithSuffix(AGDERE_FROM) })}{" "}
+              {t("Bu rayonun ayrıca statistikası {year} ildən başlayır.", {
+                year: yearWithSuffix(AGDERE_FROM),
+              })}{" "}
               <button className="link" onClick={() => setYear(LATEST)}>
                 {t("{year} ilə keç", { year: yearWithSuffix(LATEST) })}
               </button>
@@ -433,8 +493,33 @@ function People(props: Props) {
         </span>
       </div>
       <p>
-        {t("Sıxlıq {year} ilin əhali sayı və yuvarlaqlaşdırılmış ərazi sahəsi əsasında hesablanır. Şəki, Lənkəran və Yevlaxda şəhər və rayon birlikdə verilir. İnzibati sərhəd dəyişiklikləri illik fərqə təsir edə bilər.", { year: yearWithSuffix(LATEST) })}
+        {t(
+          "Sıxlıq {year} ilin əhali sayı və yuvarlaqlaşdırılmış ərazi sahəsi əsasında hesablanır. Şəki, Lənkəran və Yevlaxda şəhər və rayon birlikdə verilir. İnzibati sərhəd dəyişiklikləri illik fərqə təsir edə bilər.",
+          { year: yearWithSuffix(LATEST) },
+        )}
       </p>
+      {region === "Bakı" && (
+        <>
+          <h2>
+            {t("Bakının 12 rayonu")} · {year}
+          </h2>
+          <Baku
+            values={Object.fromEntries(
+              baku.map((n) => [n, rows[n][year].total]),
+            )}
+            active={vs}
+            choose={against}
+          />
+        </>
+      )}
+      {now && (
+        <Pyramid
+          region={region}
+          year={year}
+          counts={now}
+          live={feed.value?.ages?.[region]?.[year]}
+        />
+      )}
       {now && (
         <div className="regionGrid rankingsGrid">
           <div>
@@ -531,21 +616,6 @@ function People(props: Props) {
           </div>
         </div>
       )}
-      {region === "Bakı" && (
-        <>
-          <h2>{t("Bakının 12 rayonu")} · {year}</h2>
-          <div className="bakuList">
-            {[...baku]
-              .sort((a, b) => rows[b][year].total - rows[a][year].total)
-              .map((n) => (
-                <button key={n} onClick={() => against(n)}>
-                  {n}
-                  <b>{fmt(rows[n][year].total)}</b>
-                </button>
-              ))}
-          </div>
-        </>
-      )}
     </>
   );
 }
@@ -587,7 +657,16 @@ export const sourceKind = (url: string) => {
 export function resourceMatches(q: string) {
   return resources.filter((r) =>
     match(
-      [r.group, td(r.group), r.name, r.material, td(r.material), r.kind, td(r.kind), ...r.places].join(" "),
+      [
+        r.group,
+        td(r.group),
+        r.name,
+        r.material,
+        td(r.material),
+        r.kind,
+        td(r.kind),
+        ...r.places,
+      ].join(" "),
       q,
     ),
   );
@@ -734,7 +813,9 @@ function Nature(props: Props) {
           </small>
           <h2>
             {t("{n} qeyd", { n: list.length })} ·{" "}
-            {t("{n} yataq", { n: list.filter((r) => r.kind === "Yataq").length })}
+            {t("{n} yataq", {
+              n: list.filter((r) => r.kind === "Yataq").length,
+            })}
           </h2>
           {selected ? (
             <button className="link" onClick={() => pick("")}>
@@ -752,7 +833,8 @@ function Nature(props: Props) {
               onClick={() => change("population", selected)}
             >
               <Users />
-              {fmt(fallback[selected][LATEST].total)} {td("nəfər")} · {LATEST} ↗
+              {fmt(fallback[selected][LATEST].total)} {td("nəfər")} · {LATEST}{" "}
+              ↗
             </button>
           )}
           {selected ? (
@@ -778,7 +860,9 @@ function Nature(props: Props) {
                   {t("Hamısına bax")} · {list.length}
                 </button>
               )}
-              {!list.length && <small>{t("Bu seçim üzrə qeyd tapılmadı.")}</small>}
+              {!list.length && (
+                <small>{t("Bu seçim üzrə qeyd tapılmadı.")}</small>
+              )}
             </div>
           ) : (
             <div>
@@ -798,21 +882,36 @@ function Nature(props: Props) {
             </div>
           )}
           <p>
-            {t("Rəng rayon üzrə kataloq qeydlərinin sayını göstərir. Bir neçə rayona aid obyekt ölkə cəmində bir dəfə sayılır. Boz rəng həmin rayonda bu seçim üzrə qeyd olmadığını bildirir.")}
+            {t(
+              "Rəng rayon üzrə kataloq qeydlərinin sayını göstərir. Bir neçə rayona aid obyekt ölkə cəmində bir dəfə sayılır. Boz rəng həmin rayonda bu seçim üzrə qeyd olmadığını bildirir.",
+            )}
           </p>
         </div>
       </div>
       <div className="row resourceHeading">
         <h2>
-          {selected ? (selected === sea ? t(sea) : selected) : t("Bütün bölgələr")} ·{" "}
-          {t("{n} nəticə", { n: list.length })}
+          {selected
+            ? selected === sea
+              ? t(sea)
+              : selected
+            : t("Bütün bölgələr")}{" "}
+          · {t("{n} nəticə", { n: list.length })}
         </h2>
         <button
           className="link"
           disabled={!list.length}
           onClick={() =>
             download([
-              [t("Ad"), t("Qrup"), t("Sərvət"), t("Növ"), t("Bölgə"), t("Qeyd"), t("Mənbə"), t("Mənbə növü")],
+              [
+                t("Ad"),
+                t("Qrup"),
+                t("Sərvət"),
+                t("Növ"),
+                t("Bölgə"),
+                t("Qeyd"),
+                t("Mənbə"),
+                t("Mənbə növü"),
+              ],
               ...list.map((r) => [
                 r.name,
                 td(r.group),
@@ -831,7 +930,9 @@ function Nature(props: Props) {
         </button>
       </div>
       <p>
-        {t("Açıq mənbələrdən seçilmiş qeydlərdir. Xəritə yataqların dəqiq sərhədini, hasilat həcmini və hazırda işlənib-işlənmədiyini göstərmir. Təzahürlər ayrıca işarələnib.")}
+        {t(
+          "Açıq mənbələrdən seçilmiş qeydlərdir. Xəritə yataqların dəqiq sərhədini, hasilat həcmini və hazırda işlənib-işlənmədiyini göstərmir. Təzahürlər ayrıca işarələnib.",
+        )}
       </p>
       {!list.length && (
         <p>
@@ -854,7 +955,11 @@ function Nature(props: Props) {
                   rel="noopener noreferrer"
                   href={r.source}
                   title={t(sourceKind(r.source))}
-                  className={sourceKind(r.source) === OFFICIAL_SOURCE ? "official" : "media"}
+                  className={
+                    sourceKind(r.source) === OFFICIAL_SOURCE
+                      ? "official"
+                      : "media"
+                  }
                 >
                   {new URL(r.source).hostname.replace("www.", "")} ↗
                 </a>

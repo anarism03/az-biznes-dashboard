@@ -284,3 +284,25 @@ body.intro .app aside nav a:nth-of-type(20) {
   width: 15px;
   height: 15px;
 }
+
+/* Printing must include panels the visitor has never scrolled to. */
+.countFinal { display: none; }
+@media print {
+  .rv, .rv.rv-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  .count, #splash, .mapctl, .maphint, .zoom { display: none !important; }
+  .countFinal { display: inline; }
+}
+@media screen {
+  body:has(.mapExpanded) { overflow:hidden; }
+  .rv:has(.mapExpanded) {transform:none!important; opacity:1!important; transition:none!important; overflow:visible}
+  .app article .atlas .carto.mapExpanded {
+    position:fixed; inset:0; margin:0; width:100%; height:100dvh; max-height:none;
+    z-index:1000; border-radius:0; background:var(--bg);
+  }
+  .mapExpanded .mapctl button { width:44px; height:44px }
+}

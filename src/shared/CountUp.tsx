@@ -59,7 +59,8 @@ export function CountUp({ value }: { value: string }) {
       return;
     }
     const paint = (x: number) =>
-      (el.textContent = target.before + formatNumber(x, target.dec) + target.after);
+      (el.textContent =
+        target.before + formatNumber(x, target.dec) + target.after);
     paint(from);
 
     let raf = 0;
@@ -68,7 +69,7 @@ export function CountUp({ value }: { value: string }) {
       if (cancelled) return;
       const start = performance.now();
       const step = (now: number) => {
-        const p = Math.min(1, (now - start) / DURATION);
+        const p = Math.max(0, Math.min(1, (now - start) / DURATION));
         const x = from + (target.n - from) * (1 - Math.pow(1 - p, 4));
         shown.current = x;
         if (p < 1) {
@@ -101,5 +102,10 @@ export function CountUp({ value }: { value: string }) {
   }, [value, reload]);
 
   // Text is written by the effect so React never fights the animation over the text node.
-  return <span ref={ref} className="count" />;
+  return (
+    <>
+      <span ref={ref} className="count" />
+      <span className="countFinal">{value}</span>
+    </>
+  );
 }

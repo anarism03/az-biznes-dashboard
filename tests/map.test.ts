@@ -7,7 +7,7 @@ describe("map layers", () => {
   it("keeps the old ?l= ids", () => {
     for (const id of ["population", "resources", "cars", "passenger", "school", "charging_station", "hospital", "pharmacy", "university", "fuel", "bank", "post_office", "library", "theatre", "cinema", "police", "fire_station"])
       expect(isLayer(id)).toBe(true);
-    expect(isLayer("power")).toBe(false);
+    expect(isLayer("power")).toBe(true);
     expect(isLayer("nope")).toBe(false);
   });
   it("has a file for every OSM layer and a group for every layer", () => {

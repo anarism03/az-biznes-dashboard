@@ -158,3 +158,25 @@
 .dark .spotArt {
   filter: drop-shadow(0 0 1px #bed9fa80);
 }
+
+.topicTitle {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+}
+.topicTitle h1 { text-wrap: balance; overflow-wrap: anywhere; }
+.topicArt {
+  width: clamp(115px,12vw,158px);
+  aspect-ratio: 1.5;
+  margin-block: -13px -8px;
+  background: url("./art/topics.webp") no-repeat;
+  background-size: 300% 300%;
+}
+@media (max-width: 820px) {
+  .topicTitle { grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+  .topicTitle .tools { grid-column: 1/-1; }
+  .topicTitle .tools:empty, .topicTitle .crumbs { display: none; }
+  .topicArt { width: clamp(82px,29vw,155px); margin: 0; }
+}
+@media print { .topicArt { display: none; } }

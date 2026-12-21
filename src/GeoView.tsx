@@ -1,7 +1,7 @@
 import { t, td, place } from "./i18n";
 import { useReportFeed } from "./feeds";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, ZoomIn, ZoomOut, Download, Plus, Minus, Maximize2 } from "lucide-react";
+import { ArrowUpRight, ZoomIn, ZoomOut, Download, Plus, Minus, Maximize2, Expand, Shrink } from "lucide-react";
 import { useMapCamera } from "./shared/useMapCamera";
 import { fmt, download } from "./model";
 import { useSheet, label } from "./feeds";
@@ -113,12 +113,19 @@ export function GeoView({
   vehicle: boolean;
   full: boolean;
 }) {
+  const [expanded, expand] = useState(false);
   const [hover, setHover] = useState(""),
     [zoom, setZoom] = useState(false);
   const active = zones.find((r) => r.name === selected),
     focus = zones.find((r) => r.name === hover) || active;
   const zoomed = !!(zoom && active);
   const cam = useMapCamera(BASE_VIEW);
+  useEffect(() => {
+    if (!expanded) return;
+    const close = (e:KeyboardEvent) => { if (e.key === "Escape") expand(false); };
+    window.addEventListener("keydown",close);
+    return () => window.removeEventListener("keydown",close);
+  },[expanded]);
   const unit = cam.box.w / 440;
   // Labels keep the same size on screen whatever the zoom.
   const s = cam.box.w / 442;
@@ -160,7 +167,7 @@ export function GeoView({
   };
   return (
     <>
-      <div className="carto">
+      <div className={expanded ? "carto mapExpanded" : "carto"}>
         <button
           className="zoom"
           aria-label={zoomed ? t("Bütün ölkəyə qayıt") : t("Seçilən bölgəni böyüt")}
@@ -178,6 +185,9 @@ export function GeoView({
           {zoomed ? t("Geri") : active ? t("Böyüt") : "Bakı"}
         </button>
         <div className="mapctl" role="group" aria-label={t("Xəritəni idarə et")}>
+          <button aria-label={expanded ? t("Tam ekrandan çıx") : t("Tam ekran")} aria-pressed={expanded} onClick={()=>expand(!expanded)}>
+            {expanded ? <Shrink/> : <Expand/>}
+          </button>
           <button aria-label={t("Yaxınlaşdır")} title={t("Yaxınlaşdır")} onClick={cam.zoomIn}>
             <Plus />
           </button>
@@ -354,12 +364,12 @@ export function GeoView({
                     transform={"translate(" + g.x + "," + g.y + ") scale(" + s + ")"}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onPoint?.(g.items[0]);
+                      expand(false); onPoint?.(g.items[0]);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        onPoint?.(g.items[0]);
+                        expand(false); onPoint?.(g.items[0]);
                       }
                     }}
                   >

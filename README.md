@@ -38,7 +38,7 @@ Səhifə ünvanları sabitdir: `/xerite`, `/mezenneler`, `/tehlil`, `/kalkulyato
 
 ## Əhatə və yenilənmə
 
-- [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 101 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları `/api/wdi` vasitəsilə toplu yoxlanılır; server cavabı CDN-də 6 saat keşlənir. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
+- [Dünya Bankı WDI](https://data.worldbank.org/country/azerbaijan) üzrə 131 sıra, 2000-ci ildən mövcud müşahidələr. Mövzu açıldıqda və altı saatdan bir həmin mövzunun sıraları `/api/wdi` vasitəsilə toplu yoxlanılır; server cavabı CDN-də 6 saat keşlənir. Boş illər interpolasiya edilmir. Xətt müşahidələri ardıcıllıqla birləşdirir. Yerli nüsxəni yeniləmək üçün layihənin kökündə `python scripts/update.py` işlədin. Kod, ad və vahid siyahısı scripts/series.txt faylındadır.
 - [DSK](https://www.stat.gov.az/) üzrə 32 XLS cədvəli, o cümlədən 474 milli və 34 avtomobil göstəricisi, iqtisadi rayon və marka bölgüləri. `/api/series?table=news` son açıqlamaları saatlıq, cədvəl sorğuları 6 saatlıq keşlə qaytarır. Server yalnız dsk_rules.json siyahısındakı ünvanları oxuyur. Sətir başlığı dəyişərsə və ya əvvəlki illər itərsə yerli nüsxə saxlanılır. Ehtiyat bazanı yeniləmək üçün hər `sahə/fayl` açarına uyğun `https://www.stat.gov.az/source/sahə/az/fayl.xls` sənədini `sahə-fayl.xls` adı ilə qovluğa yığın. Sətirləri mənbələrlə tutuşdurub `python scripts/dsk.py <qovluq>` işlədin.
 - DSK üzrə əvvəlki paneldən 10 tam illik sıra, sahə payları və ayrıca yanvar–aprel 2026 xülasəsi src/data/local.ts faylındadır. Dəyərlər əl ilə yenilənir.
 - [AMB](https://www.cbar.az/) üzrə tarix seçimi və saatlıq sorğu. src/data/rates.xml ehtiyat bülletenidir. [Open-Meteo](https://open-meteo.com/) hava modeli 15, Xəzər dalğa modeli 30, hava keyfiyyəti 60 dəqiqəlik sorğu ilə göstərilir. USGS-in həftəlik bülleteni Azərbaycan və ətraf ərazilər üzrə 15 dəqiqədən bir yoxlanılır. Valyuta cədvəli və CSV seçilmiş məbləği bir vahidə normallaşdırılmış kursla hesablayır. İki tarix arasındakı fərq yalnız hər iki bülleten alındıqda hesablanır.
@@ -70,7 +70,19 @@ Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki i
 - `.github/workflows/data.yml` hər ayın 3-ü (və əl ilə `workflow_dispatch`) faylları yenidən qurur, `npm run test:data` işlədir və dəyişiklik varsa `data/osm` budağından PR açır.
 - `scripts/verify.mjs` hər qat üçün sətir sayının, rayon cəmlərinin və koordinatların düzgünlüyünü yoxlayır.
 
+## Tədqiqat alətləri
+
+- `/tehlil` iki sıra üçün kəsişmə həddi olan xətti reqressiyanı, R²-ni və istinad mətnini göstərir. Səviyyələr və birillik fərqlər ayrı təhlil edilir. Korrelyasiya səbəbiyyət göstərmir.
+- `/tehlil?view=forecast` seçilmiş X göstəricisini il üzrə ən kiçik kvadratlarla modelləşdirir. Ən azı 5 müşahidə tələb olunur. 1–5 illik proqnoz üçün 95% fərdi proqnoz intervalı `ŷ ± t × s × √(1 + 1/n + (il − orta il)²/Sxx)` düsturu ilə hesablanır. Sərbəstlik dərəcəsi n−2, cədvəl həddi 30-dur. MAE yalnız əvvəlki illərlə öyrədilmiş biraddımlı proqnozları qiymətləndirir. Anomaliya meyarı ardıcıl illərin fərqləri üçün mütləq modifikasiya edilmiş z-balının 3,5-dən çox olmasıdır. Model sərhədləri, struktur dəyişikliklərini və avtokorrelyasiyanı düzəltmir.
+- `/tehlil?view=countries` Azərbaycan, Türkiyə, Gürcüstan və Qazaxıstan üzrə 126 göstəricinin ortaq illərini göstərir. Dünya Bankının WDI API-si cavab vermədikdə 16.12.2026 tarixli arxiv işləyir. Eyni tarixli ölkə arxivlərini `https://api.worldbank.org/v2/en/country/AZE?downloadformat=csv` nümunəsində ölkə kodunu dəyişməklə götürün. Yenidən qurmaq üçün `python scripts/countries.py AZE.zip GEO.zip TUR.zip KAZ.zip` işlədin.
+- `/tehlil?view=clusters` DSK məlumatlarının yerli nüsxəsindən şəhər əhalisinin, 0–14 və 65+ yaş qruplarının standartlaşdırılmış paylarını istifadə edir. K-means üçün ilk mərkəz siyahıdakı ilk rayondur, digər mərkəzlər ən uzaq nöqtələrdən seçilir. Rayonlar bərabər çəkilidir. Nömrələr illər arasında sabit təsnifat təşkil etmir.
+- `/secilmisler` bölməsində göstəriciləri əlavə etmək, önə çəkmək və birgə təhlilə keçmək mümkündür. Seçimlər brauzerdə saxlanılır.
+
 ## Xəritə qatları
+
+- 20.12.2026 tarixli OSM çıxarışında 72 qatda 37 617 qeyd var. Sənaye əraziləri `landuse=industrial` ilə işarələnmiş sahələrdir. Bu say fəaliyyət göstərən zavodların sayını ifadə etmir. `python scripts/baku.py az.osm.pbf countries.geojson` Bakı rayonlarının təxmini konturlarını yeniləyir.
+- Əhali piramidasında 0–4 yaşdan 90+ yaşa qədər 19 qrup və hər iki cins göstərilir. DSK cədvəli 1.23-dən alınan canlı məlumat yoxlamadan keçməlidir. `python scripts/age_snapshot.py 001_23.xls` eyni buraxılışa aid əhali cəmləri ilə tutuşdurulmuş ehtiyat faylını yaradır.
+
 
 - Qatlar `src/map/layers.ts` reyestrindədir: qrup (Statistika, Əyləncə, İdman, Mədəniyyət, Yemək, Səhiyyə, Təhsil, Nəqliyyat, Xidmətlər, Təbiət) → alt qat. Yeni qat üçün `poi.py`-da `LAYERS`-ə tag, `layers.ts`-ə ad və ikon əlavə edin. Köhnə `?l=` keçidləri işləyir.
 - Qat faylları yalnız seçiləndə yüklənir. Rayonlar sayla və ya "10 min nəfərə" nisbətlə rənglənir (əhali: DSK, 20 min nəfərdən az rayonlar reytinqə düşmür). 2.5x yaxınlaşdırmadan sonra nöqtələr və klasterlər görünür.

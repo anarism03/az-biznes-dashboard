@@ -1,3 +1,4 @@
+import { replaceFilters } from "./shared/address";
 import { t } from "./i18n";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ArrowUpRight, LocateFixed } from "lucide-react";
@@ -48,8 +49,9 @@ export function Atlas({
     [pos, locate] = useState<{ lat: number; lon: number }>(),
     [sel, setSel] = useState<Poi | null>(null),
     [target, setTarget] = useState<{ x: number; y: number } | null>(null),
-    [q, setQ] = useState(""),
+    [q, setQ] = useState(() => full ? new URLSearchParams(location.search).get("q") ?? "" : ""),
     [per, setPer] = useState(() => full && new URLSearchParams(location.search).get("per") === "1");
+  const [openNow, setOpenNow] = useState(() => full && new URLSearchParams(location.search).get("open") === "1");
   const map = useRef<HTMLDivElement>(null);
   const meta = layerById.get(layer)!;
   const regional = layer === "resources" || layer === "population";
@@ -65,6 +67,7 @@ export function Atlas({
     );
     setLayer(next);
     setQ("");
+    setOpenNow(false);
     setSel(null);
     setTarget(null);
   }
@@ -82,8 +85,12 @@ export function Atlas({
     else url.searchParams.delete("r");
     if (per && meta.file) url.searchParams.set("per", "1");
     else url.searchParams.delete("per");
-    history.replaceState(null, "", url);
-  }, [layer, region, full, year, vehicle, per, meta.file]);
+    if (meta.file && q) url.searchParams.set("q",q);
+    else url.searchParams.delete("q");
+    if (meta.file && openNow) url.searchParams.set("open","1");
+    else url.searchParams.delete("open");
+    replaceFilters(url);
+  }, [layer, region, full, year, vehicle, per, meta.file, q, openNow]);
   const index = usePoiIndex();
   const counts = useMemo(
     () =>
@@ -99,7 +106,12 @@ export function Atlas({
         .sort((a, b) => a.d - b.d || +!a.name - +!b.name),
     [poi.data, pos],
   );
-  const [openNow, setOpenNow] = useState(false);
+  const [minute, tick] = useState(0);
+  useEffect(() => {
+    if (!meta.file) return;
+    const id = setInterval(() => tick(v=>v+1), 60000);
+    return () => clearInterval(id);
+  }, [meta.file]);
   const list = useMemo(() => {
     const needle = q.toLocaleLowerCase("az");
     const now = bakuNow();
@@ -110,7 +122,7 @@ export function Atlas({
         (!needle || (i.name + " " + i.region + " " + i.street).toLocaleLowerCase("az").includes(needle)),
     );
     return pos ? found.slice(0, NEAREST) : found;
-  }, [all, region, q, openNow, pos]);
+  }, [all, region, q, openNow, pos, minute]);
   const byRegion = index.data?.layers[layer]?.regions ?? {};
   const scale = useMemo(() => breaks(Object.values(byRegion)), [byRegion]);
   const rateList = useMemo(() => rates(byRegion, join), [byRegion]);
@@ -262,6 +274,10 @@ function LocateButton({ found }: { found: (p: { lat: number; lon: number }) => v
       <button
         onClick={() => {
           status(t("Yeriniz müəyyən edilir…"));
+          if(!navigator.geolocation) {
+            status(t("Yerinizi müəyyən etmək mümkün olmadı"));
+            return;
+          }
           navigator.geolocation.getCurrentPosition(
             ({ coords: c }) => {
               found({ lat: c.latitude, lon: c.longitude });

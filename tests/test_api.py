@@ -64,6 +64,25 @@ class DskTables(unittest.TestCase):
         pairs = [("2023", "1 234,5"), ("2024*", "-"), ("2025.0", "7*"), ("Cəmi", "9")]
         self.assertEqual(series.numbers(pairs), {"2023": 1234.5, "2025": 7.0})
 
+    def test_population_keeps_sex_specific_age_bands(self):
+        sheets = []
+        header = ["", "", ""] + [f"{n}-{n+4}" for n in range(0, 90, 5)] + ["90+"]
+        for title, v in (("bütün əhali", 3.), ("kişilər", 1.), ("qadınlar", 2.),
+                         ("şəhər yerləri", 2.), ("kənd yerləri", 1.)):
+            sheet = mock.Mock()
+            sheet.name = f"01.01.2026 il ({title})"
+            sheet.nrows = 2
+            sheet.row_values.side_effect = [header, ["", "Bakı", v*19] + [v]*19].__getitem__
+            sheets.append(sheet)
+        book = mock.Mock()
+        book.sheets.return_value = sheets
+        ages = {}
+        self.assertEqual(series.population(book, ages)["Bakı"][2026]["total"], 57)
+        self.assertEqual(ages["Bakı"][2026]["female"], [2]*19)
+        header[-1] = "unknown"
+        with self.assertRaises(ValueError):
+            series.population(book, {})
+
     def test_rules_loaded_once(self):
         self.assertIn("transport/025_1", series.RULES)
 

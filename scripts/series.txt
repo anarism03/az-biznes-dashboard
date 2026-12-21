@@ -114,3 +114,41 @@ SH.DYN.MORT|5 yaşadək uşaq ölümü|‰
 SH.TBS.INCD|Vərəmə yoluxma|100 min nəfərə
 SH.STA.DIAB.ZS|Diabet, 20–79 yaş|%
 SH.MED.BEDS.ZS|Xəstəxana çarpayıları|1000 nəfərə
+Sənaye və ticarət
+TX.VAL.MMTL.ZS.UN|Mal ixracında filiz və metalların payı|%
+TX.VAL.SERV.CD.WT|Kommersiya xidmətlərinin ixracı|$
+TX.VAL.TRVL.ZS.WT|Xidmət ixracında səfərlərin payı|%
+NV.IND.MANF.KD.ZG|Emal sənayesində real əlavə dəyərin artımı|%
+NV.IND.MANF.CD|Emal sənayesində əlavə dəyər|$
+TX.VAL.TECH.CD|Yüksək texnologiyalı məhsulların ixracı|$
+TX.VAL.ICTG.ZS.UN|Mal ixracında İKT məhsullarının payı|%
+Təhsil
+SE.ENR.TERT.FM.ZS|Ali təhsilə cəlbolunmada gender pariteti|indeks
+SE.ADT.1524.LT.ZS|Gənclərin savadlılıq səviyyəsi, 15–24 yaş|%
+Ekologiya
+ER.PTD.TOTL.ZS|Qorunan quru və dəniz ərazilərinin payı|%
+ER.H2O.INTR.K3|Bərpa olunan daxili şirin su ehtiyatları|mlrd m³
+ER.H2O.FWIN.ZS|Şirin su götürülməsində sənayenin payı|%
+ER.H2O.FWAG.ZS|Şirin su götürülməsində kənd təsərrüfatının payı|%
+EN.GHG.CO2.TR.MT.CE.AR5|Nəqliyyatda yanacaqdan CO₂ emissiyaları|mln ton CO₂ ekv.
+EN.GHG.CO2.PC.CE.AR5|Adambaşına CO₂ emissiyaları, torpaq istifadəsi və meşəçilik istisna|ton CO₂ ekv.
+Kənd təsərrüfatı
+ER.FSH.PROD.MT|Balıqçılıq və akvakultura istehsalı|ton
+ER.FSH.AQUA.MT|Akvakultura istehsalı|ton
+ER.FSH.CAPT.MT|Təbii su hövzələrində ovlanan balıq və digər su məhsulları|ton
+Əmək bazarı
+SL.TLF.TOTL.FE.ZS|İşçi qüvvəsində qadınların payı|%
+SL.TLF.ACTI.1524.ZS|Gənclərin işçi qüvvəsində iştirak səviyyəsi, 15–24 yaş|%
+SL.EMP.SELF.ZS|Özünüməşğul şəxslərin məşğulluqda payı|%
+SL.EMP.VULN.ZS|Həssas məşğulluğun payı|%
+SL.EMP.WORK.ZS|Muzdlu işçilərin məşğulluqda payı|%
+Nəqliyyat
+IS.RRS.PASG.KM|Dəmir yolu sərnişin dövriyyəsi, Dünya Bankı|mln sərnişin-km
+IS.AIR.DPRT|Yerli daşıyıcıların dünya üzrə uçuşları|ədəd
+Səhiyyə
+SH.XPD.OOPC.CH.ZS|Cari səhiyyə xərclərində şəxsi ödənişlərin payı|%
+SH.XPD.GHED.CH.ZS|Cari səhiyyə xərclərində daxili dövlət xərclərinin payı|%
+SH.STA.TRAF.P5|Yol qəzaları nəticəsində ölüm səviyyəsi|100 min nəfərə
+Rəqəmsallaşma
+IT.CEL.SETS|Mobil rabitə abunəlikləri|ədəd
+IT.NET.BBND|Sabit genişzolaqlı internet abunəlikləri|ədəd

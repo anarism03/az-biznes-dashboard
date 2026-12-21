@@ -62,6 +62,20 @@ LAYERS = [
     ('spring', 'natural', {'spring'}),
     ('peak', 'natural', {'peak'}),
     ('waterfall', 'waterway', {'waterfall'}),
+    ('power', 'power', {'plant'}),
+    ('industrial', 'landuse', {'industrial'}),
+    ('quarry', 'landuse', {'quarry'}),
+    ('wind', 'generator:source', {'wind'}),
+    ('port', 'industrial', {'port'}),
+    ('ferry', 'amenity', {'ferry_terminal'}),
+    ('bridge', 'man_made', {'bridge'}),
+    ('reservoir', 'water', {'reservoir'}),
+    ('recycling', 'amenity', {'recycling'}),
+    ('drinking_water', 'amenity', {'drinking_water'}),
+    ('bicycle', 'amenity', {'bicycle_parking'}),
+    ('bakery', 'shop', {'bakery'}),
+    ('books', 'shop', {'books'}),
+    ('museum_art', 'tourism', {'artwork'}),
 ]
 KEYS = sorted({k for _, k, _ in LAYERS if k} | {'name'})
 ASAN = re.compile(r'\bASAN\b')
@@ -72,6 +86,8 @@ def layer_of(tags):
             if ASAN.search(tags.get('name', '')) or ASAN.search(tags.get('name:az', '')):
                 return lid, ''
         elif tags.get(key) in values:
+            if lid == 'industrial' and tags.get('industrial') == 'port':
+                continue
             if lid == 'swimming_pool' and tags.get('access') == 'private':
                 continue
             if lid == 'place_of_worship' and not tags.get('religion'):

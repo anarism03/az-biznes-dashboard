@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BadgeCheck, Baby, Banknote, BedDouble, Binoculars, Blocks, BookOpen, Building, Building2, Bus, Car, CarFront,
+  Factory, Pickaxe, Wind, Ship, Sailboat, Recycle, Bike, Croissant, Palette, Waypoints, BadgeCheck, Baby, Banknote, BedDouble, Binoculars, Blocks, BookOpen, Building, Building2, Bus, Car, CarFront,
   Castle, ChartColumn, CircleDot, Clapperboard, Coffee, CreditCard, Drama, Droplet, Droplets, Dumbbell,
   FerrisWheel, Flag, Flame, Frame, Fuel, Gamepad2, Gem, GraduationCap, HeartPulse, Hospital, Landmark, Library,
   Mail, Mountain, Music, PartyPopper, PawPrint, Pill, Plane, PlugZap, Puzzle, Sandwich, Scale, School, Shield,
@@ -33,7 +33,10 @@ export const LAYERS: Layer[] = [
   stat("resources", tk("Təbii sərvətlər"), Gem),
   stat("cars", tk("Avtomobillər"), Car),
   stat("passenger", tk("Minik avtomobilləri"), CarFront),
-  stat("power", tk("Elektrik stansiyaları"), Zap, true),
+  osm("stat", "power", tk("Elektrik stansiyaları"), Zap),
+  osm("stat", "industrial", tk("Sənaye əraziləri"), Factory),
+  osm("stat", "quarry", tk("Karxanalar"), Pickaxe),
+  osm("stat", "wind", tk("Külək turbinləri"), Wind),
   osm("fun", "park", tk("Parklar"), Trees),
   osm("fun", "playground", tk("Uşaq meydançaları"), Baby),
   osm("fun", "cinema", tk("Kinoteatrlar"), Clapperboard),
@@ -92,6 +95,16 @@ export const LAYERS: Layer[] = [
   osm("nature", "spring", tk("Bulaqlar"), Droplet),
   osm("nature", "peak", tk("Zirvələr"), Mountain),
   osm("nature", "waterfall", tk("Şəlalələr"), Droplets),
+  osm("transport", "port", tk("Liman əraziləri"), Ship),
+  osm("transport", "ferry", tk("Bərə terminalları"), Sailboat),
+  osm("transport", "bridge", tk("Körpülər"), Waypoints),
+  osm("nature", "reservoir", tk("Su anbarları"), Droplets),
+  osm("services", "recycling", tk("Təkrar emal məntəqələri"), Recycle),
+  osm("services", "drinking_water", tk("İçməli su məntəqələri"), Droplet),
+  osm("transport", "bicycle", tk("Velosiped dayanacaqları"), Bike),
+  osm("food", "bakery", tk("Çörək mağazaları"), Croissant),
+  osm("food", "books", tk("Kitab mağazaları"), BookOpen),
+  osm("culture", "museum_art", tk("İctimai sənət əsərləri"), Palette),
 ];
 
 export const KINDS: Record<string, string> = {
