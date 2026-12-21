@@ -29,7 +29,7 @@ import { yearWithSuffix } from "./shared/time";
 
 export const sea: string = tk("Xəzər dənizi");
 const country: string = tk("Azərbaycan");
-const join = (name: string) =>
+export const join = (name: string) =>
   ["Şəki", "Yevlax", "Lənkəran"].includes(name) ? name + " rayonu" : name;
 export const districts = [
   ...new Set(data.regions.map((r) => join(r.name))),

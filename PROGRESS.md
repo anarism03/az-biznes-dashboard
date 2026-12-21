@@ -17,8 +17,14 @@
 - `src/map/PoiList.tsx`: axtarış, rayon filtri, məsafəyə görə sıralama.
 - Testlər: `tests/map.test.ts`, `scripts/regions.mjs`-ə xəritə qatları yoxlaması.
 
+## Mərhələ 3 — Əhaliyə nisbət ✅
+- `src/map/ratio.ts`: rayon üzrə "10 min nəfərə" (DSK, 1 yanvar 2026); Şəki/Yevlax/Lənkəran şəhəri rayonu ilə birləşdirilir (`join` Regional-dan export edildi).
+- Atlas: "Say / 10 min nəfərə" açarı (`?per=1`), choropleth nisbətə görə, `src/map/RateRanking.tsx` — ən yüksək/aşağı 10 rayon.
+- Əhalisi 20 000-dən az rayonlar (Xankəndi, Naftalan, Ağdərə, Xocavənd, Xocalı, Xızı) reytinqdən çıxarılır, qeyd göstərilir.
+- Telefonda siyahı sətirlərinin sınması düzəldildi.
+
 ## Növbəti addım
-Mərhələ 3 — hər OSM qatında "10 min nəfərə" rejimi, choropleth nisbətə görə, ən yaxşı/zəif 10 rayon, kiçik əhali qeydi.
+Mərhələ 4 — `/rayon/<slug>` səhifələri (+ /en, /ru), sidebar linki, SearchDialog-da rayonlar, çap CSS, OG meta.
 
 ## Qeyd
 `scripts/i18n-keys.mjs` Windows-da `new URL().pathname` səbəbindən yıxılır (köhnə problem, CI Linux-da keçir). Lokal yoxlamada müvəqqəti patch işlədilir, commit edilmir.

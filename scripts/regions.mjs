@@ -147,6 +147,13 @@ try {
   await page.getByRole("tab", { name: "Statistika" }).click();
   assert.equal(layerParam(), "population");
   assert.ok(await page.locator('.subTabs [role="tab"]', { hasText: "Elektrik stansiyaları" }).isDisabled());
+  await page.goto(url + "&l=pharmacy");
+  await page.getByRole("button", { name: "10 min nəfərə" }).click();
+  assert.equal(new URL(page.url()).searchParams.get("per"), "1");
+  await page.locator(".rateRanking li").first().waitFor();
+  assert.equal(await page.locator(".rateRanking ol").first().locator("li").count(), 10);
+  assert.match(await content(".mapread"), /10 min nəfərə/);
+  assert.match(await content(".rateRanking .note"), /Xankəndi/);
   await page.goto(url + "&l=museum");
   await page.locator(".poiList .entry").first().waitFor();
   for (let i = 0; i < 3; i++) {

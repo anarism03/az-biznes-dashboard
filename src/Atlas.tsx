@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ArrowUpRight, LocateFixed } from "lucide-react";
-import { Regional, districts, sea } from "./Regional";
+import { Regional, districts, sea, join } from "./Regional";
 import data from "./data/map.json";
 import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
@@ -12,6 +12,8 @@ import { PoiCard } from "./map/PoiCard";
 import { PoiList } from "./map/PoiList";
 import { breaks, km } from "./map/geo";
 import { motionAllowed } from "./shared/motion";
+import { rates, national, POP_YEAR } from "./map/ratio";
+import { RateRanking } from "./map/RateRanking";
 
 export function Atlas({
   end,
@@ -43,7 +45,8 @@ export function Atlas({
     [pos, locate] = useState<{ lat: number; lon: number }>(),
     [sel, setSel] = useState<Poi | null>(null),
     [target, setTarget] = useState<{ x: number; y: number } | null>(null),
-    [q, setQ] = useState("");
+    [q, setQ] = useState(""),
+    [per, setPer] = useState(() => full && new URLSearchParams(location.search).get("per") === "1");
   const map = useRef<HTMLDivElement>(null);
   const meta = layerById.get(layer)!;
   const regional = layer === "resources" || layer === "population";
@@ -74,8 +77,10 @@ export function Atlas({
         url.searchParams.delete(key);
     if (region) url.searchParams.set("r", region);
     else url.searchParams.delete("r");
+    if (per && meta.file) url.searchParams.set("per", "1");
+    else url.searchParams.delete("per");
     history.replaceState(null, "", url);
-  }, [layer, region, full, year, vehicle]);
+  }, [layer, region, full, year, vehicle, per, meta.file]);
   const index = usePoiIndex();
   const counts = useMemo(
     () =>
@@ -101,6 +106,9 @@ export function Atlas({
   }, [all, region, q]);
   const byRegion = index.data?.layers[layer]?.regions ?? {};
   const scale = useMemo(() => breaks(Object.values(byRegion)), [byRegion]);
+  const rateList = useMemo(() => rates(byRegion, join), [byRegion]);
+  const rateOf = useMemo(() => new Map(rateList.flatMap((r) => r.zones.map((z) => [z, r.rate] as const))), [rateList]);
+  const rateScale = useMemo(() => breaks(rateList.map((r) => r.rate)), [rateList]);
   const points = useMemo(
     () => list.map((p) => ({ x: p.lon, y: p.lat, label: p.name || t(meta.name) })),
     [list, meta.name],
@@ -145,6 +153,16 @@ export function Atlas({
         />
       ) : (
         <>
+          {full && (
+            <div className="modeSwitch" role="group" aria-label={t("Göstərmə rejimi")}>
+              <button aria-pressed={!per} onClick={() => setPer(false)}>
+                {t("Say")}
+              </button>
+              <button aria-pressed={per} onClick={() => setPer(true)}>
+                {t("10 min nəfərə")}
+              </button>
+            </div>
+          )}
           <div ref={map}>
             <GeoView
               full={false}
@@ -152,9 +170,20 @@ export function Atlas({
               zones={data.regions.map((r) => ({
                 name: r.name,
                 paths: [r.path],
-                value: byRegion[r.name] ?? 0,
+                value: per ? (rateOf.get(r.name) ?? NaN) : (byRegion[r.name] ?? 0),
               }))}
               thresholds={scale}
+              thematic={
+                per
+                  ? {
+                      total: national(byRegion),
+                      thresholds: rateScale,
+                      unit: t("10 min nəfərə"),
+                      caption: t("Əhali: DSK, 1 yanvar {year}", { year: POP_YEAR }),
+                      name: t("Azərbaycan"),
+                    }
+                  : undefined
+              }
               points={full ? points : undefined}
               current={sel ? list.findIndex((p) => p.lat === sel.lat && p.lon === sel.lon && p.name === sel.name) : -1}
               onPoint={(i) => choose(list[i], false)}
@@ -172,6 +201,7 @@ export function Atlas({
               extra={pos ? km(pos, sel).toFixed(1) + " km" : ""}
             />
           )}
+          {full && per && <RateRanking list={rateList} pick={setRegion} />}
           {!full && (
             <div className="row mapActions">
               <span>OSM · {date}</span>

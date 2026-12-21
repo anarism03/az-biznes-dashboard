@@ -544,5 +544,12 @@
  "İş saatı": "Часы работы",
  "Şarj məntəqələri": "Зарядные станции",
  "Şəlalələr": "Водопады",
- "Əyləncə və istirahət": "Досуг и развлечения"
+ "Əyləncə və istirahət": "Досуг и развлечения",
+ "10 min nəfərə": "на 10 тыс. человек",
+ "Göstərmə rejimi": "Режим отображения",
+ "Rayonlar üzrə reytinq": "Рейтинг районов",
+ "Əhali: DSK, 1 yanvar {year}": "Население: Госкомстат, 1 января {year}",
+ "Əhalisi {n} nəfərdən az olan rayonlar reytinqə daxil edilmir: bir neçə obyekt belə nisbəti kəskin artırır. Xəritədə onlar göstərilir.": "Районы с населением менее {n} человек не входят в рейтинг: даже несколько объектов резко завышают показатель. На карте они отображаются.",
+ "Ən aşağı 10 rayon": "10 районов с наименьшим показателем",
+ "Ən yüksək 10 rayon": "10 районов с наибольшим показателем"
 }

@@ -41,3 +41,20 @@ describe("km", () => {
   });
   it("is zero for the same point", () => expect(km({ lat: 40, lon: 49 }, { lat: 40, lon: 49 })).toBe(0));
 });
+
+describe("rates", async () => {
+  const { rates, national, people, PER } = await import("../src/map/ratio");
+  const join = (n: string) => (["Şəki", "Yevlax", "Lənkəran"].includes(n) ? n + " rayonu" : n);
+  it("joins cities with their district and divides by population", () => {
+    const list = rates({ Şəki: 3, "Şəki rayonu": 7, Bakı: 10 }, join);
+    const sheki = list.find((r) => r.unit === "Şəki rayonu")!;
+    expect(sheki.zones.sort()).toEqual(["Şəki", "Şəki rayonu"]);
+    expect(sheki.count).toBe(10);
+    expect(sheki.rate).toBeCloseTo((10 * PER) / people("Şəki rayonu"));
+    expect(list.find((r) => r.unit === "Xankəndi")!.small).toBe(true);
+    expect(list.every((r) => r.people > 0)).toBe(true);
+  });
+  it("computes the national rate", () => {
+    expect(national({ a: 1, b: 2 })).toBeCloseTo((3 * PER) / people("Azərbaycan"));
+  });
+});
