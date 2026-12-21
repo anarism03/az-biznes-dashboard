@@ -43,7 +43,7 @@ export function SearchDialog({
   onResource,
   onClose,
 }: {
-  dialog: RefObject<HTMLDialogElement | null>;
+  dialog: RefObject<HTMLDialogElement>;
   data: Metric[];
   open: boolean;
   query: string;

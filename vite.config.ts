@@ -4,14 +4,15 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Pages are split with React.lazy; only the chart library gets its own long-cached chunk.
-        manualChunks: {
-          charts: ["recharts"],
+        // Pages are split with React.lazy; the chart library gets its own long-cached chunk.
+        codeSplitting: {
+          groups: [{ name: "charts", test: /node_modules[\\/](recharts|d3-|victory-vendor)/ }],
         },
       },
     },
+    chunkSizeWarningLimit: 700,
   },
   server: {
     proxy: {
