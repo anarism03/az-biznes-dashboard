@@ -9,6 +9,7 @@ import economic from "./data/economic.json";
 import data from "./data/map.json";
 import { cluster, projectX, projectY } from "./map/geo";
 import { StreetGround } from "./map/street/StreetGround";
+import type { Obstacle } from "./map/street/labels";
 import { StreetLabels } from "./map/street/StreetLabels";
 import { useStreet } from "./map/street/useStreet";
 
@@ -94,13 +95,19 @@ export function GeoView({
   onPoint,
   current,
   target,
+  overlay,
+  overlayObstacles,
+  readout,
   thresholds: scale,
   unit: unitName,
 }: {
+  overlay?: (scale: number, zoom: number, camera: ReturnType<typeof useMapCamera>, close: () => void) => React.ReactNode;
+  overlayObstacles?: (step: number, scale: number) => Obstacle[];
+  readout?: React.ReactNode;
   points?: Point[];
   onPoint?: (i: number) => void;
   current?: number;
-  target?: { x: number; y: number } | null;
+  target?: { x: number; y: number; width?: number } | null;
   thresholds?: number[];
   unit?: string;
   thematic?: {
@@ -150,7 +157,7 @@ export function GeoView({
   const groups = showPoints ? cluster(projected, cam.box, 34 * s) : [];
   useEffect(() => {
     if (!target) return;
-    const w = Math.min(cam.box.w, 442 / 9);
+    const w = target.width ?? Math.min(cam.box.w, 442 / 9);
     cam.fly([projectX(target.x) - w / 2, projectY(target.y) - w * 0.4, w, w * 0.8].join(" "));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
@@ -169,15 +176,17 @@ export function GeoView({
     [tintKey],
   );
   const obstacles = useMemo(() => {
-    if (!street || !points) return [];
+    if (!street) return [];
     const step = street.box.w / 442;
+    if (overlayObstacles) return overlayObstacles(step, street.scale);
+    if (!points) return [];
     return cluster(projected, street.box, 34 * step).map((g) => ({
       x: g.x,
       y: g.y,
       r: (g.items.length > 1 ? 14 : 8) * step * street.scale,
       text: g.items.length > 1 ? undefined : points[g.items[0]].name,
     }));
-  }, [street, points, projected]);
+  }, [street, points, projected, overlayObstacles]);
   const choose = (name: string) => {
     pick(name === selected ? "" : name);
     setHover("");
@@ -189,7 +198,7 @@ export function GeoView({
   return (
     <>
       <div className={expanded ? "carto mapExpanded" : "carto"}>
-        <button
+        {!overlay && <button
           className="zoom"
           aria-label={zoomed ? t("Bütün ölkəyə qayıt") : t("Seçilən bölgəni böyüt")}
           onClick={() => {
@@ -204,7 +213,7 @@ export function GeoView({
         >
           {zoomed ? <ZoomOut /> : <ZoomIn />}
           {zoomed ? t("Geri") : active ? t("Böyüt") : "Bakı"}
-        </button>
+        </button>}
         <div className="mapctl" role="group" aria-label={t("Xəritəni idarə et")}>
           <button aria-label={expanded ? t("Tam ekrandan çıx") : t("Tam ekran")} aria-pressed={expanded} onClick={()=>expand(!expanded)}>
             {expanded ? <Shrink/> : <Expand/>}
@@ -233,7 +242,7 @@ export function GeoView({
           className={"countryMap" + (cam.zoomed ? " panning" : "")}
           viewBox={cam.view}
           tabIndex={0}
-          role="img"
+          role={overlay ? "group" : "img"}
           aria-label={t("Azərbaycan xəritəsi. Yaxınlaşdırmaq üçün + və −, gəzmək üçün ox düymələri")}
           onMouseLeave={() => setHover("")}
           {...cam.handlers}
@@ -246,6 +255,7 @@ export function GeoView({
           {zones.map((z) => (
             <g
               key={z.name}
+              pointerEvents={overlay ? "none" : undefined}
               onMouseEnter={() => {
                 if (!zoomed && !street) setHover(z.name);
               }}
@@ -255,14 +265,14 @@ export function GeoView({
               onClick={() => {
                 if (!street) choose(z.name);
               }}
-              fill={
+              fill={overlay ? "var(--overlay-land)" :
                 z === focus
                   ? "#04966e"
                   : Number.isFinite(z.value)
                     ? color(z.value)
                     : "#aab4c1"
               }
-              stroke="#ffffff"
+              stroke={overlay ? "var(--card)" : "#ffffff"}
               strokeWidth={vehicle ? ".55" : "1.05"}
               strokeLinejoin="round"
             >
@@ -409,7 +419,7 @@ export function GeoView({
             </g>
           )}
           {street && <StreetLabels street={street} points={obstacles} unit={cam.box.w / street.pixels} />}
-          {!zoomed && !street && (
+          {!overlay && !zoomed && !street && (
             <>
               {cities.map(([label, x, y]) => (
                 <g
@@ -501,13 +511,14 @@ export function GeoView({
               </text>
             </>
           )}
+          {overlay?.(s, cam.zoom, cam, () => expand(false))}
         </svg>
         {street && (
           <a className="tileCredit" href="https://www.openstreetmap.org/copyright">
             © OpenStreetMap · OpenMapTiles
           </a>
         )}
-        <div className="mapread">
+        {readout ?? <div className="mapread">
           <small>{focus?.name || thematic?.name || t("Azərbaycan")}</small>
           <strong>
             {focus && !Number.isFinite(focus.value)
@@ -520,9 +531,9 @@ export function GeoView({
             ) : (
               <small>{vehicle ? t("avtomobil") : unitName ?? t("obyekt")}</small>
             ))}
-        </div>
+        </div>}
       </div>
-      <div className="scale">
+      {!overlay && <div className="scale">
         {colors.map((c, i) => (
           <span key={i}>
             <i style={{ background: c }} />
@@ -533,7 +544,7 @@ export function GeoView({
               : "0"}
           </span>
         ))}
-      </div>
+      </div>}
       <div className="geofooter">
         <a href="https://www.openstreetmap.org/copyright">
           © OpenStreetMap · Natural Earth

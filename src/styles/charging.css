@@ -1,0 +1,402 @@
+.evLayer {
+  --overlay-land: #c9e0fa;
+  --fast: #008662;
+  --slow: #dd3654;
+  --group: #115ad7;
+  margin: 14px 0 0;
+  color: var(--text);
+}
+.dark .evLayer {
+  --overlay-land: #324d6c;
+}
+.evTools,
+.evFilters,
+.evActions,
+.evHead,
+.evSort,
+.evFoot,
+.evChips,
+.evLegend,
+.evRead,
+.evRead b,
+.evLegend span,
+.evItem span,
+.evTools label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.evTools,
+.evFilters,
+.evFoot,
+.evLegend,
+.evChips,
+.evActions {
+  flex-wrap: wrap;
+}
+.evTools,
+.evFilters {
+  margin: 0 0 14px;
+}
+.evTools label {
+  flex: 1 1 245px;
+  position: relative;
+}
+.evTools input,
+.evFilters select,
+.evTools button {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  height: 40px;
+  padding: 0 13px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.evTools input {
+  padding-left: 40px;
+  width: 100%;
+  cursor: text;
+}
+.evTools label svg {
+  position: absolute;
+  left: 13px;
+  color: var(--muted);
+}
+.evTools button:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+  color: var(--blue);
+  background: var(--light);
+  border-color: var(--light);
+}
+.evTools .locateMsg {
+  flex-basis: 100%;
+}
+.evFilters select {
+  flex: 1 1 130px;
+}
+.evGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.evMap,
+.evSide {
+  min-width: 0;
+}
+.evMap {
+  scroll-margin: 90px;
+}
+.app article .evGrid .carto:not(.mapExpanded) {
+  height: clamp(400px, 40vw, 560px);
+  margin: 0;
+}
+.evMap .carto .countryMap {
+  height: calc(100% - 62px);
+  width: calc(100% - 42px);
+  left: 4px;
+  top: 42px;
+}
+.evMap .carto .maphint {
+  display: none;
+}
+.evRead {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 10px;
+  font-size: 13px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.evRead b {
+  color: var(--blue);
+  gap: 5px;
+}
+.evRead span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.evPin {
+  cursor: pointer;
+  outline: none;
+}
+.evPin circle {
+  fill: var(--group);
+  stroke: white;
+  stroke-width: 1.9;
+  filter: drop-shadow(0 1px 1px #10345c45);
+}
+.evFast circle {
+  fill: var(--fast);
+}
+.evSlow circle {
+  fill: var(--slow);
+}
+.evOff circle {
+  fill: #58657a;
+}
+.evPin:is(:hover, :focus-visible, .evSelected) circle {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.evPin text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 750;
+}
+.evPin :is(text, path) {
+  pointer-events: none;
+}
+.evLegend {
+  justify-content: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.evLegend span {
+  gap: 6px;
+}
+.evLegend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 100%;
+  background: var(--group);
+}
+.evLegend span:nth-child(2) i {
+  background: var(--fast);
+}
+.evLegend span:nth-child(3) i {
+  background: var(--slow);
+}
+.evLegend span:nth-child(4) i {
+  background: #58657a;
+}
+.evStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--light);
+  padding: 15px 0;
+  border-radius: 14px;
+  text-align: center;
+}
+.evStats strong {
+  display: block;
+  color: var(--blue);
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+.evLayer small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.evSort,
+.evFoot {
+  justify-content: space-between;
+}
+.evSort {
+  padding: 16px 4px 10px;
+  font-size: 13px;
+}
+.evSort button,
+.evFoot a,
+.evDetail a {
+  color: var(--blue);
+}
+.evList {
+  overflow: auto;
+  max-height: clamp(335px, 35vw, 500px);
+  scrollbar-width: thin;
+  margin: 0;
+}
+.evList .entry {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 4px;
+  padding: 0 6px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.evList .entry:is(:hover, [data-selected="true"]) {
+  background: var(--bg);
+  border-radius: 10px;
+}
+.evItem {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 12px 0;
+}
+.evItem b {
+  font-size: 14px;
+  font-weight: 650;
+  color: inherit;
+}
+.evItem span {
+  color: var(--muted);
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.evItem em,
+.evChips span {
+  font-size: 12px;
+  font-weight: 650;
+  background: var(--light);
+  color: var(--blue);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-style: normal;
+}
+.evHeart,
+.evHead button {
+  color: var(--muted);
+  width: 34px;
+  height: 36px;
+  justify-content: center;
+  flex: none;
+}
+.evHeart[aria-pressed="true"],
+.evHeart:hover {
+  color: #e13f5a;
+}
+.evDetail {
+  margin: 12px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 14px 14px;
+  display: grid;
+  gap: 6px;
+}
+.evHead strong {
+  flex: 1;
+  font-size: 16px;
+}
+.evChips,
+.evActions {
+  margin-top: 5px;
+}
+.evActions a {
+  background: var(--light);
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.evActions a[href^="https"] {
+  background: var(--group);
+  color: white;
+}
+.evFoot {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 13px;
+  font-size: 13px;
+}
+.evFoot small a {
+  color: inherit;
+}
+.evFoot a:hover,
+.evDetail small a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1050px) {
+  .evGrid {
+    grid-template-columns: 1fr;
+  }
+  .evList {
+    max-height: 420px;
+  }
+}
+@media (max-width: 580px) {
+  .evTools label {
+    flex-basis: 100%;
+  }
+  .evTools button {
+    padding: 0 9px;
+    gap: 5px;
+    flex: auto;
+    justify-content: center;
+  }
+  .evFilters select {
+    flex-basis: 42%;
+  }
+  .evLegend {
+    font-size: 11px;
+    gap: 9px;
+  }
+  .app article .evGrid .carto:not(.mapExpanded) {
+    height: 350px;
+  }
+  .evMap .carto:not(.mapExpanded) .mapctl {
+    flex-direction: row;
+    right: 6px;
+    bottom: 6px;
+  }
+  .evMap .carto:not(.mapExpanded) .countryMap {
+    height: calc(100% - 88px);
+    width: 100%;
+    left: 0;
+  }
+  .evRead {
+    left: 10px;
+    font-size: 12px;
+  }
+  .evRead span {
+    font-size: 11px;
+  }
+  .evMap .carto .tileCredit {
+    font-size: 9px;
+    max-width: 42%;
+  }
+  .evItem {
+    padding: 13px 0;
+  }
+}
+.evItem b {
+  margin-left: 0;
+}
+.evCity {
+  font-size: 14px;
+  fill: #15386a;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.4px;
+  stroke-linejoin: round;
+  font-weight: 700;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.dark .evCity {
+  fill: #eaf4ff;
+  stroke: #182e4a;
+}
+.evMap .evPin circle {
+  transition: none;
+}
+.evPin .evHit {
+  fill: transparent;
+  stroke: none;
+  filter: none;
+}
+.evPin:is(:hover, :focus-visible, .evSelected) .evHit {
+  stroke: none;
+}
+.evFoot a {
+  min-height: 22px;
+}
+
+.evList .entry a.evRoute {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--light);
+}

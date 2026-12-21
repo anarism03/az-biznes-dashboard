@@ -45,6 +45,8 @@ export function Sources() {
       <p>
         {t("Əhali xəritəsində 1 yanvar vəziyyətinə dəqiq say, ölkə icmalında isə DSK-nın 1.4–1.6 cədvəllərindən min nəfərlə göstərici verilir. Ərazilərin sahəsi DSK-nın 1.15 cədvəlindəndir. Təbii sərvətlər kataloqu hər qeyd üçün istinad verir, lakin dövlət balansının tam siyahısı deyil.")}
       </p>
+      {link("https://github.com/openchargemap/ocm-export/tree/main/data/AZ", "© Open Charge Map Contributors · CC BY 4.0")}
+      <p>{t("Şarj məntəqələrinin koordinatları, konnektorları və gücü Open Charge Map məlumatlarından götürülüb. Rayonlar xəritə üzrə təxmini hesablanıb. Xankəndidəki Şah Əsəri Hotel üçün operatorun koordinatı və gücü əsas götürülüb.")} <a href="https://charge.az/stations/xankendi">Charge.az ↗</a></p>
       {link("https://www.openstreetmap.org/copyright", t("© OpenStreetMap iştirakçıları · ODbL"))}
       <p>
         {t("Geofabrik-in Azərbaycan çıxarışı. Sahil xətti Natural Earth məlumatı ilə dəqiqləşdirilib, Bakının konturu ətraf rayonlarla tamamlanıb. Sadələşdirilmiş sərhədlər bütün illər üçün eyni saxlanılır. Obyektlərin rayonlara bölgüsü ilk koordinata görə aparılır və təxminidir.")}{" "}

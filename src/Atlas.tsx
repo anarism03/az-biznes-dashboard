@@ -10,6 +10,7 @@ import { usePoi, usePoiIndex, type Poi } from "./map/poi";
 import { isLayer, layerById } from "./map/layers";
 import { LayerTabs } from "./map/LayerTabs";
 import { PoiCard } from "./map/PoiCard";
+import { ChargingLayer, availableCount } from "./map/ChargingLayer";
 import { PoiList } from "./map/PoiList";
 import { bakuNow, isOpen } from "./map/hours";
 
@@ -54,6 +55,8 @@ export function Atlas({
   const [openNow, setOpenNow] = useState(() => full && new URLSearchParams(location.search).get("open") === "1");
   const map = useRef<HTMLDivElement>(null);
   const meta = layerById.get(layer)!;
+  const [osmCharging, setOsmCharging] = useState(() => full && initial === "charging_station" && new URLSearchParams(location.search).get("evsrc") === "osm");
+  const charging = layer === "charging_station" && !osmCharging;
   const regional = layer === "resources" || layer === "population";
   const vehicle = layer === "cars" || layer === "passenger";
   function switchLayer(next: string, place?: string) {
@@ -66,6 +69,7 @@ export function Atlas({
           : ""),
     );
     setLayer(next);
+    setOsmCharging(false);
     setQ("");
     setOpenNow(false);
     setSel(null);
@@ -83,14 +87,17 @@ export function Atlas({
         url.searchParams.delete(key);
     if (region) url.searchParams.set("r", region);
     else url.searchParams.delete("r");
-    if (per && meta.file) url.searchParams.set("per", "1");
+    if (per && meta.file && !charging) url.searchParams.set("per", "1");
     else url.searchParams.delete("per");
     if (meta.file && q) url.searchParams.set("q",q);
     else url.searchParams.delete("q");
-    if (meta.file && openNow) url.searchParams.set("open","1");
+    if (meta.file && openNow && !charging) url.searchParams.set("open","1");
     else url.searchParams.delete("open");
+    if (layer === "charging_station" && osmCharging) url.searchParams.set("evsrc","osm");
+    else url.searchParams.delete("evsrc");
+    if (!charging) for (const k of ["plug","kw","network","station","status"]) url.searchParams.delete(k);
     replaceFilters(url);
-  }, [layer, region, full, year, vehicle, per, meta.file, q, openNow]);
+  }, [layer, region, full, year, vehicle, per, meta.file, q, openNow, charging]);
   const index = usePoiIndex();
   const counts = useMemo(
     () =>
@@ -98,7 +105,7 @@ export function Atlas({
       Object.fromEntries(Object.entries(index.data.layers).map(([k, v]) => [k, v.total])),
     [index.data],
   );
-  const poi = usePoi(meta.file ?? null);
+  const poi = usePoi(charging ? null : meta.file ?? null);
   const all = useMemo(
     () =>
       (poi.data ?? [])
@@ -145,11 +152,21 @@ export function Atlas({
       <div className="row">
         <h2>{full ? t("Azərbaycan xəritəsi") : t("Bölgələr üzrə")}</h2>
       </div>
-      <LayerTabs layer={layer} change={switchLayer} counts={counts} />
+      <LayerTabs layer={layer} change={switchLayer} counts={osmCharging ? counts : {...counts, charging_station: availableCount}} />
+      {layer === "charging_station" && full && <div className="modeSwitch" role="group" aria-label={t("Mənbə")}>
+        {["Open Charge Map", "OpenStreetMap"].map((name, i) =>
+          <button key={name} aria-pressed={osmCharging === !!i} onClick={() => {
+            if (osmCharging === !!i) return;
+            setOsmCharging(!!i); setSel(null); setRegion(""); setQ(""); setTarget(null); setOpenNow(false);
+          }}>{name}</button>)}
+      </div>}
       {vehicle && end < 2014 && !full && (
         <small>{t("Bölgələr üzrə müqayisə 2014-cü ildən mövcuddur.")}</small>
       )}
-      {regional ? (
+      {charging ? (
+        <ChargingLayer full={full} region={region} setRegion={setRegion} q={q} setQ={setQ}
+          open={() => open(layer, region)} locate={(found) => <LocateButton found={found} />} />
+      ) : regional ? (
         <Regional
           key={layer}
           mode={layer}

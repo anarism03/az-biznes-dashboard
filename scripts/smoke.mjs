@@ -171,6 +171,29 @@ try {
       /NaN|undefined|Infinity/,
     );
   }
+  for (const prefix of ["", "/en", "/ru"]) {
+    await page.goto(base + prefix + "/xerite?l=charging_station");
+    const ev = page.locator(".evLayer");
+    await ev.locator(".evGroup").first().waitFor();
+    await ev.locator("input").fill("charge.az xankendi");
+    await ev.locator(".evItem").first().click();
+    const detail = ev.locator(".evDetail");
+    await detail.waitFor();
+    assert.match(await detail.innerText(), /Şah Əsəri Hotel/);
+    assert.match(await detail.locator(".evActions a").first().getAttribute("href"),
+      /google.com\/maps\/dir\/.*destination=39.802165,46.756897/);
+    assert.equal(new URL(page.url()).searchParams.get("station"), "474535");
+    await detail.locator(".evHeart").click();
+    await page.reload();
+    await ev.locator(".evDetail").waitFor();
+    assert.equal(await ev.locator(".evDetail .evHeart").getAttribute("aria-pressed"), "true");
+    await ev.locator(".evDetail .evHeart").click();
+    await ev.locator("input").fill("gofar");
+    await ev.locator(".evTools button").first().click();
+    await ev.locator(".evFilters select").nth(3).selectOption("100");
+    assert.ok(await ev.locator(".evItem").count() > 0);
+    assert.equal(await ev.locator(".evDetail").count(), 0);
+  }
   await page.goto(base + "/en/sahe/ehali");
   assert.match(await page.locator(".kpi").first().innerText(), /\d,\d{3}/);
   await page.locator('.langs a', { hasText: "AZ" }).click();
