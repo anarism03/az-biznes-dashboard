@@ -231,7 +231,7 @@ export function Status({
     ? !feed.failed && !!feed.checked
     : done === total && done > 0;
   const status = !online
-    ? t("İnternet bağlantısı yoxdur")
+    ? t("Oflayn — son nüsxə")
     : busy
       ? t("Yoxlanılır…")
       : feed

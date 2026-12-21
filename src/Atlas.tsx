@@ -1,29 +1,23 @@
-import { t, td, place } from "./i18n";
-import { useState, useEffect } from "react";
-import { ArrowUpRight, Navigation, LocateFixed, MapPin } from "lucide-react";
-import { Regional, districts, sea } from "./Regional";
+import { t } from "./i18n";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { ArrowUpRight, LocateFixed } from "lucide-react";
+import { Regional, districts, sea, join } from "./Regional";
 import data from "./data/map.json";
 import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
-export const layers: Record<string, string> = {
-  population: "Əhali və demoqrafiya",
-  resources: "Təbii sərvətlər",
-  cars: "Avtomobillər",
-  passenger: "Minik avtomobilləri",
-  school: "Məktəblər",
-  charging_station: "Şarj məntəqələri",
-  hospital: "Xəstəxanalar",
-  pharmacy: "Apteklər",
-  university: "Universitetlər",
-  fuel: "Yanacaqdoldurma",
-  bank: "Banklar",
-  post_office: "Poçt şöbələri",
-  library: "Kitabxanalar",
-  theatre: "Teatrlar",
-  cinema: "Kinoteatrlar",
-  police: "Polis",
-  fire_station: "Yanğınsöndürmə",
-};
+import { usePoi, usePoiIndex, type Poi } from "./map/poi";
+import { isLayer, layerById } from "./map/layers";
+import { LayerTabs } from "./map/LayerTabs";
+import { PoiCard } from "./map/PoiCard";
+import { PoiList } from "./map/PoiList";
+import { bakuNow, isOpen } from "./map/hours";
+
+const NEAREST = 20;
+import { breaks, km } from "./map/geo";
+import { motionAllowed } from "./shared/motion";
+import { rates, national, POP_YEAR } from "./map/ratio";
+import { RateRanking } from "./map/RateRanking";
+
 export function Atlas({
   end,
   full,
@@ -37,14 +31,12 @@ export function Atlas({
   initial: string;
   start: string;
 }) {
-  const [layer, setLayer] = useState(
-      Object.hasOwn(layers, initial) ? initial : "population",
-    ),
+  const [layer, setLayer] = useState(isLayer(initial) ? initial : "population"),
     [region, setRegion] = useState(
       (
         initial === "cars" || initial === "passenger"
           ? Object.hasOwn(economic[0], start)
-          : initial === "resources" || initial === "population" || !initial
+          : initial === "resources" || initial === "population" || !isLayer(initial)
             ? districts.includes(start) ||
               (initial === "resources" && start === sea)
             : data.regions.some((r) => r.name === start)
@@ -53,11 +45,15 @@ export function Atlas({
         : "",
     ),
     [year, setYear] = useState(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))),
+    [pos, locate] = useState<{ lat: number; lon: number }>(),
+    [sel, setSel] = useState<Poi | null>(null),
+    [target, setTarget] = useState<{ x: number; y: number } | null>(null),
     [q, setQ] = useState(""),
-    [limit, more] = useState(12),
-    [pos, locate] = useState<number[]>(),
-    [msg, status] = useState("");
+    [per, setPer] = useState(() => full && new URLSearchParams(location.search).get("per") === "1");
+  const map = useRef<HTMLDivElement>(null);
+  const meta = layerById.get(layer)!;
   const regional = layer === "resources" || layer === "population";
+  const vehicle = layer === "cars" || layer === "passenger";
   function switchLayer(next: string, place?: string) {
     setRegion(
       place ??
@@ -69,9 +65,9 @@ export function Atlas({
     );
     setLayer(next);
     setQ("");
-    more(12);
+    setSel(null);
+    setTarget(null);
   }
-  const vehicle = layer === "cars" || layer === "passenger";
   useEffect(() => setYear(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))), [end]);
   useEffect(() => {
     if (!full) return;
@@ -84,72 +80,60 @@ export function Atlas({
         url.searchParams.delete(key);
     if (region) url.searchParams.set("r", region);
     else url.searchParams.delete("r");
+    if (per && meta.file) url.searchParams.set("per", "1");
+    else url.searchParams.delete("per");
     history.replaceState(null, "", url);
-  }, [layer, region, full, year, vehicle]);
-  const regions = data.regions.map((r) => ({
-    ...r,
-    items: r.items.filter((p) => p[0] === layer),
-  }));
-  const all = regions.flatMap((r) =>
-    r.items.map(([, name, x, y]) => ({
-      region: r.name,
-      name: String(name),
-      x: +x,
-      y: +y,
-      d: pos
-        ? 111 * Math.hypot(pos[0] - Number(y), 0.76 * (pos[1] - Number(x)))
-        : 0,
-    })),
+  }, [layer, region, full, year, vehicle, per, meta.file]);
+  const index = usePoiIndex();
+  const counts = useMemo(
+    () =>
+      index.data &&
+      Object.fromEntries(Object.entries(index.data.layers).map(([k, v]) => [k, v.total])),
+    [index.data],
   );
-  const list = all
-    .filter(
+  const poi = usePoi(meta.file ?? null);
+  const all = useMemo(
+    () =>
+      (poi.data ?? [])
+        .map((p) => ({ ...p, d: pos ? km(pos, p) : 0 }))
+        .sort((a, b) => a.d - b.d || +!a.name - +!b.name),
+    [poi.data, pos],
+  );
+  const [openNow, setOpenNow] = useState(false);
+  const list = useMemo(() => {
+    const needle = q.toLocaleLowerCase("az");
+    const now = bakuNow();
+    const found = all.filter(
       (i) =>
         (!region || region === i.region) &&
-        (i.name + i.region)
-          .toLocaleLowerCase("az")
-          .includes(q.toLocaleLowerCase("az")),
-    )
-    .sort((a, b) => a.d - b.d);
+        (!openNow || isOpen(i.hours, now) === true) &&
+        (!needle || (i.name + " " + i.region + " " + i.street).toLocaleLowerCase("az").includes(needle)),
+    );
+    return pos ? found.slice(0, NEAREST) : found;
+  }, [all, region, q, openNow, pos]);
+  const byRegion = index.data?.layers[layer]?.regions ?? {};
+  const scale = useMemo(() => breaks(Object.values(byRegion)), [byRegion]);
+  const rateList = useMemo(() => rates(byRegion, join), [byRegion]);
+  const rateOf = useMemo(() => new Map(rateList.flatMap((r) => r.zones.map((z) => [z, r.rate] as const))), [rateList]);
+  const rateScale = useMemo(() => breaks(rateList.map((r) => r.rate)), [rateList]);
+  const points = useMemo(
+    () => list.map((p) => ({ x: p.lon, y: p.lat, label: p.name || t(meta.name) })),
+    [list, meta.name],
+  );
+  const date = index.data?.date ?? data.date;
+  function choose(p: Poi, fly: boolean) {
+    setSel(p);
+    if (fly) {
+      setTarget({ x: p.lon, y: p.lat });
+      map.current?.scrollIntoView({ block: "center", behavior: motionAllowed() ? "smooth" : "auto" });
+    }
+  }
   return (
     <section className="panel atlas">
       <div className="row">
         <h2>{full ? t("Azərbaycan xəritəsi") : t("Bölgələr üzrə")}</h2>
-        <select
-          aria-label={t("Xəritə qatı")}
-          value={layer}
-          onChange={(e) => {
-            switchLayer(e.target.value);
-          }}
-        >
-          {Object.entries(layers).map(([v, l]) => (
-            <option key={v} value={v}>
-              {td(l)}
-            </option>
-          ))}
-        </select>
       </div>
-      {(full || regional) && (
-        <div className="atlasNav">
-          {[
-            "population",
-            "resources",
-            "cars",
-            ...(full ? ["charging_station", "school", "hospital"] : []),
-          ].map((k) => (
-            <button
-              className={"chip " + (layer === k ? "on" : "")}
-              key={k}
-              onClick={() => switchLayer(k)}
-            >
-              {k === "population"
-                ? td("Əhali")
-                : k === "cars"
-                  ? td("Avtomobillər")
-                  : td(layers[k])}
-            </button>
-          ))}
-        </div>
-      )}
+      <LayerTabs layer={layer} change={switchLayer} counts={counts} />
       {vehicle && end < 2014 && !full && (
         <small>{t("Bölgələr üzrə müqayisə 2014-cü ildən mövcuddur.")}</small>
       )}
@@ -176,21 +160,58 @@ export function Atlas({
         />
       ) : (
         <>
-          <GeoView
-            full={false}
-            vehicle={false}
-            zones={regions.map((r) => ({
-              name: r.name,
-              paths: [r.path],
-              value: r.items.length,
-              markers: r.name === region ? list : [],
-            }))}
-            selected={region}
-            pick={setRegion}
-          />
+          {full && (
+            <div className="modeSwitch" role="group" aria-label={t("Göstərmə rejimi")}>
+              <button aria-pressed={!per} onClick={() => setPer(false)}>
+                {t("Say")}
+              </button>
+              <button aria-pressed={per} onClick={() => setPer(true)}>
+                {t("10 min nəfərə")}
+              </button>
+            </div>
+          )}
+          <div ref={map}>
+            <GeoView
+              full={false}
+              vehicle={false}
+              zones={data.regions.map((r) => ({
+                name: r.name,
+                paths: [r.path],
+                value: per ? (rateOf.get(r.name) ?? NaN) : (byRegion[r.name] ?? 0),
+              }))}
+              thresholds={scale}
+              thematic={
+                per
+                  ? {
+                      total: national(byRegion),
+                      thresholds: rateScale,
+                      unit: t("10 min nəfərə"),
+                      caption: t("Əhali: DSK, 1 yanvar {year}", { year: POP_YEAR }),
+                      name: t("Azərbaycan"),
+                    }
+                  : undefined
+              }
+              points={full ? points : undefined}
+              current={sel ? list.findIndex((p) => p.lat === sel.lat && p.lon === sel.lon && p.name === sel.name) : -1}
+              onPoint={(i) => choose(list[i], false)}
+              target={target}
+              selected={region}
+              pick={setRegion}
+            />
+          </div>
+          {poi.error && <p role="alert">{t("Məlumat yüklənmədi. Bir az sonra yenidən cəhd edin.")}</p>}
+          {sel && full && (
+            <PoiCard
+              poi={sel}
+              layer={meta}
+              close={() => setSel(null)}
+              extra={pos ? km(pos, sel).toFixed(1) + " km" : ""}
+            />
+          )}
+          {full && per && <RateRanking list={rateList} pick={setRegion} />}
           {!full && (
             <div className="row mapActions">
-              <span>OSM · {data.date}</span>
+              <span>OSM · {date}</span>
               <button className="link" onClick={() => open(layer, region)}>
                 {t("Xəritəni aç")} <ArrowUpRight />
               </button>
@@ -198,95 +219,63 @@ export function Atlas({
           )}
           {full && (
             <>
-              <p>
+              <p className="osmNote">
                 ©{" "}
                 <a href="https://www.openstreetmap.org/copyright">
                   {t("OpenStreetMap iştirakçıları")}
                 </a>{" "}
-                · {data.date} · ODbL.{" "}
+                · {date} · ODbL.{" "}
                 {t("Yalnız OpenStreetMap-də qeyd olunmuş obyektlər göstərilir. Təkrar və çatışmayan qeydlər ola bilər. İş saatları və obyektin hazırda fəaliyyət göstərib-göstərmədiyi yoxlanılmır.")}
               </p>
-              <div className="tools">
-                <select
-                  aria-label={t("Rayon")}
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                >
-                  <option value="">{t("Bütün bölgələr")}</option>
-                  {regions.map((r) => (
-                    <option value={r.name} key={r.name}>
-                      {place(r.name)} ({r.items.length})
-                    </option>
-                  ))}
-                </select>
-                <input
-                  placeholder={t("Ad və ya rayon axtarın")}
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                />
-                <button
-                  onClick={() => {
-                    status(t("Yeriniz müəyyən edilir…"));
-                    navigator.geolocation.getCurrentPosition(
-                      ({ coords: c }) => {
-                        locate([c.latitude, c.longitude]);
-                        status(t("Məsafə düz xətlə, təxmini hesablanır"));
-                      },
-                      () => status(t("Yerinizi müəyyən etmək mümkün olmadı")),
-                      { timeout: 10000 },
-                    );
-                  }}
-                >
-                  <LocateFixed />
-                  {t("Yaxınımda")}
-                </button>
-                <a
-                  href={
-                    "https://www.google.com/maps/search/?api=1&query=" +
-                    encodeURIComponent(
-                      td(layers[layer]) + " " + (region || t("Azərbaycan")),
-                    )
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Google Maps ↗
-                </a>
-              </div>
-              <p>
-                {t("{n} nəticə", { n: list.length })}{msg && " · " + msg}
-              </p>
-              {list.slice(0, limit).map((i, j) => (
-                <div key={j} className="entry">
-                  <MapPin />
-                  <div>
-                    {i.name || td(layers[layer])}
-                    <small>
-                      {i.region} · {i.y}, {i.x}{" "}
-                      {pos && " · " + i.d.toFixed(1) + " km"}
-                    </small>
-                  </div>
-                  <a
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={
-                      "https://www.google.com/maps/dir/?api=1&destination=" +
-                      i.y +
-                      "," +
-                      i.x
-                    }
-                  >
-                    <Navigation /> {t("Marşrut")}
-                  </a>
-                </div>
-              ))}
-              {list.length > limit && (
-                <button onClick={() => more(limit + 24)}>{t("Daha çox")}</button>
-              )}
+              <PoiList
+                key={layer}
+                list={list}
+                q={q}
+                setQ={setQ}
+                layer={meta}
+                loading={!poi.data && !poi.error}
+                region={region}
+                setRegion={setRegion}
+                counts={byRegion}
+                distance={!!pos}
+                open={openNow}
+                setOpen={setOpenNow}
+                choose={(p) => choose(p, true)}
+                locate={
+                  <LocateButton
+                    found={(p) => locate(p)}
+                  />
+                }
+              />
             </>
           )}
         </>
       )}
     </section>
+  );
+}
+
+function LocateButton({ found }: { found: (p: { lat: number; lon: number }) => void }) {
+  const [msg, status] = useState("");
+  return (
+    <>
+      <button
+        onClick={() => {
+          status(t("Yeriniz müəyyən edilir…"));
+          navigator.geolocation.getCurrentPosition(
+            ({ coords: c }) => {
+              found({ lat: c.latitude, lon: c.longitude });
+              status(t("Məsafə düz xətlə, təxmini hesablanır"));
+            },
+            () => status(t("Yerinizi müəyyən etmək mümkün olmadı")),
+            { timeout: 10000 },
+          );
+        }}
+      >
+        <LocateFixed />
+        {t("Yaxınımda")}
+      </button>
+      {msg && <small className="locateMsg" role="status">{msg}</small>}
+    </>
   );
 }

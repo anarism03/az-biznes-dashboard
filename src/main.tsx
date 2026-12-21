@@ -11,6 +11,7 @@ import "./current.css";
 import "./illustrations.css";
 import "./styles/forms.css";
 import "./styles/motion.css";
+import "./styles/layers.css";
 import { finishIntro, startReveal } from "./shared/motion";
 
 function Root() {
@@ -23,6 +24,8 @@ function Root() {
 }
 
 upgradeLegacyUrl();
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 applyDocumentLanguage();
 // Azerbaijani renders at once; English and Russian wait for their dictionary chunk.
 loadLanguage()

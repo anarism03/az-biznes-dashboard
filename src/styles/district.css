@@ -1,0 +1,258 @@
+.districtHead {
+  display: grid;
+  grid-template-columns: 1fr minmax(200px, 300px);
+  gap: 12px 24px;
+  align-items: start;
+}
+.districtHead > div:first-child {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.districtHead h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.districtActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.districtActions button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.districtActions svg {
+  width: 15px;
+  height: 15px;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.kpis div {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.kpis dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.kpis dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.miniMap {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  border-radius: 12px;
+  background: var(--light);
+}
+.miniMap path {
+  fill: var(--card);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.miniMap path.own {
+  fill: var(--blue);
+  stroke: white;
+}
+.district .panel h3 {
+  margin-top: 0;
+}
+.district .note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.deposits {
+  margin: 0;
+  padding-left: 18px;
+}
+.deposits li {
+  padding: 3px 0;
+}
+.osmGroup h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.osmGroup h4 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--blue);
+}
+.osmGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.osmGrid a {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.osmGrid a:hover {
+  border-color: var(--blue);
+}
+.osmGrid a.zero {
+  opacity: 0.55;
+}
+.osmGrid svg {
+  grid-row: 1 / 3;
+  width: 16px;
+  height: 16px;
+  color: var(--blue);
+}
+.osmGrid b {
+  font-variant-numeric: tabular-nums;
+}
+.osmGrid small {
+  grid-column: 2 / 4;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.neighbors {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.neighbors th,
+.neighbors td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.neighbors th:first-child {
+  text-align: left;
+}
+.neighbors tr.self {
+  background: var(--light);
+}
+.neighbors .link {
+  padding: 0;
+  font: inherit;
+}
+.districtIndex ul {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.districtIndex a {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.districtIndex a:hover {
+  border-color: var(--blue);
+}
+.districtIndex small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.districtIndex input {
+  width: min(100%, 320px);
+}
+@media (max-width: 720px) {
+  .districtHead {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .districtActions,
+  .status,
+  .crumbs {
+    display: none !important;
+  }
+  .district .panel {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+  .osmGrid a.zero {
+    display: none;
+  }
+}
+.comparePick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.comparePick select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.compareTable {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.compareTable th,
+.compareTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.compareTable th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.compareTable thead th {
+  white-space: nowrap;
+}
+.compareTable small {
+  color: var(--muted);
+}
+.compareTable td.lead {
+  background: rgba(21, 91, 217, 0.1);
+  font-weight: 700;
+}
+.compareTable td.plus {
+  color: #0d7a3e;
+}
+.compareTable td.minus {
+  color: #b42318;
+}
+.dark .compareTable td.plus {
+  color: #4ade80;
+}
+.dark .compareTable td.minus {
+  color: #f87171;
+}
+.compareTable .link {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+}

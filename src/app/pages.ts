@@ -5,6 +5,8 @@ import {
   ChartScatter,
   Layers,
   Map,
+  MapPinned,
+  ArrowLeftRight,
   Bookmark,
   Coins,
   Calculator,
@@ -53,6 +55,8 @@ export const PAGES = {
   lab: { label: tk("Təhlil"), slug: "tehlil", icon: ChartScatter },
   catalog: { label: tk("Göstəricilər"), slug: "gostericiler", icon: Layers },
   map: { label: tk("Xəritə"), slug: "xerite", icon: Map },
+  districts: { label: tk("Rayonlar"), slug: "rayon", icon: MapPinned },
+  compare: { label: tk("Rayon müqayisəsi"), slug: "muqayise", icon: ArrowLeftRight },
   saved: { label: tk("Seçilmişlər"), slug: "secilmisler", icon: Bookmark },
   rates: { label: tk("Məzənnələr"), slug: "mezenneler", icon: Coins },
   tools: { label: tk("Kalkulyatorlar"), slug: "kalkulyatorlar", icon: Calculator },
@@ -145,12 +149,16 @@ export const groupSlug = (group: string) => slugify(group);
 const bySlug = new globalThis.Map(groups.map((g) => [groupSlug(g), g]));
 
 /** A route is either a fixed page or a statistics group ("sahə"). */
-export type Route = { page: PageId } | { page: "group"; group: string };
+export type Route = { page: PageId } | { page: "group"; group: string } | { page: "district"; slug: string };
+
+/** District pages use the name without the "rayonu" suffix: /rayon/abseron. */
+export const districtSlug = (name: string) => slugify(name.replace(/ rayonu$/, ""));
 
 /** Public URL of a route in the current language (/en/… and /ru/… carry a prefix). */
 export function pathFor(route: Route) {
   const prefix = langPrefix();
   if (route.page === "group") return prefix + "/sahe/" + groupSlug(route.group);
+  if (route.page === "district") return prefix + "/rayon/" + route.slug;
   const slug = PAGES[route.page].slug;
   return slug ? prefix + "/" + slug : prefix || "/";
 }
@@ -160,6 +168,7 @@ export function parseRoute(pathname: string): Route {
   if (parts[0] === "en" || parts[0] === "ru") parts.shift();
   if (parts[0] === "sahe" && parts[1] && bySlug.has(parts[1]))
     return { page: "group", group: bySlug.get(parts[1])! };
+  if (parts[0] === "rayon" && parts[1]) return { page: "district", slug: slugify(parts[1]) };
   const hit = (Object.keys(PAGES) as PageId[]).find(
     (id) => PAGES[id].slug === (parts[0] ?? ""),
   );
@@ -179,7 +188,7 @@ export function legacyRoute(label: string | null): Route | null {
 
 /** Canonical (Azerbaijani) title: the key used by data filters and the live loader. */
 export const titleOf = (route: Route) =>
-  route.page === "group" ? route.group : PAGES[route.page].label;
+  route.page === "group" ? route.group : route.page === "district" ? PAGES.districts.label : PAGES[route.page].label;
 /** Title in the interface language. */
 export const labelOf = (route: Route) =>
-  route.page === "group" ? td(route.group) : t(PAGES[route.page].label);
+  route.page === "group" ? td(route.group) : t(PAGES[route.page === "district" ? "districts" : route.page].label);

@@ -55,3 +55,16 @@ describe("language prefixes", () => {
     }
   });
 });
+
+describe("district routes", async () => {
+  const { districtSlug } = await import("../src/app/pages");
+  const { districts } = await import("../src/Regional");
+  it("gives every district a unique slug that round-trips", () => {
+    const slugs = districts.map(districtSlug);
+    expect(new Set(slugs).size).toBe(districts.length);
+    expect(districtSlug("Abşeron rayonu")).toBe("abseron");
+    for (const slug of slugs) expect(parseRoute(pathFor({ page: "district", slug }))).toEqual({ page: "district", slug });
+    expect(parseRoute("/en/rayon/seki")).toEqual({ page: "district", slug: "seki" });
+    expect(parseRoute("/rayon")).toEqual({ page: "districts" });
+  });
+});
