@@ -1,0 +1,479 @@
+import { useState } from "react";
+import { ArrowUpRight, ZoomIn, ZoomOut, Download } from "lucide-react";
+import { fmt, download } from "./model";
+import economic from "./data/economic.json";
+import data from "./data/map.json";
+
+type Area = { members: string[]; values: Record<number, number> };
+type Zone = {
+  name: string;
+  paths: string[];
+  value: number;
+  markers?: { x: number; y: number; name: string }[];
+};
+const colors = [
+  "#d2e6ff",
+  "#a6ccff",
+  "#70a9fb",
+  "#397fe6",
+  "#1654b8",
+  "#103981",
+];
+const cities = [
+  ["Gəncə", 119.5, 124.1],
+  ["Şəki", 178.6, 74.9],
+  ["Naxçıvan", 50.9, 261.6],
+  ["Lənkəran", 299.1, 305.1],
+  ["Şuşa", 147.7, 210.3],
+  ["Quba", 274.6, 60],
+] as const;
+function bounds(zone: Zone) {
+  const coords = zone.paths
+    .join("")
+    .match(/[\d.]+,[\d.]+/g)!
+    .map((p) => p.split(",").map(Number));
+  const xs = coords.map((c) => c[0]),
+    ys = coords.map((c) => c[1]);
+  const x = Math.min(...xs),
+    y = Math.min(...ys),
+    w = Math.max(...xs) - x,
+    h = Math.max(...ys) - y;
+  const size = Math.max(w, h * 1.25, 22) * 1.35;
+  return [x + w / 2 - size / 2, y + h / 2 - size * 0.4, size, size * 0.8].join(
+    " ",
+  );
+}
+export function GeoView({
+  zones,
+  selected,
+  pick,
+  vehicle,
+  full,
+}: {
+  zones: Zone[];
+  selected: string;
+  pick: (v: string) => void;
+  vehicle: boolean;
+  full: boolean;
+}) {
+  const [hover, setHover] = useState(""),
+    [zoom, setZoom] = useState(false);
+  const active = zones.find((r) => r.name === selected),
+    focus = zones.find((r) => r.name === hover) || active;
+  const zoomed = !!(zoom && active);
+  const view = zoomed ? bounds(active) : "-10 -2 442 357";
+  const unit = Number(view.split(" ")[2]) / 440;
+  const markers = active?.markers || [];
+  const total = zones.reduce((s, r) => s + r.value, 0);
+  const thresholds = vehicle
+    ? [50000, 75000, 100000, 125000, 200000]
+    : [1, 5, 15, 35, 75];
+  const color = (value: number) =>
+    colors[thresholds.filter((t) => value >= t).length];
+  const choose = (name: string) => {
+    pick(name === selected ? "" : name);
+    setHover("");
+    setZoom(false);
+  };
+  return (
+    <>
+      <div className="carto">
+        <button
+          className="zoom"
+          aria-label={zoomed ? "Ölkə görünüşü" : "Seçilən bölgəni böyüt"}
+          onClick={() => {
+            if (!active) pick("Bakı");
+            setZoom(!zoomed);
+          }}
+        >
+          {zoomed ? <ZoomOut /> : <ZoomIn />}
+          {zoomed ? "Geri" : active ? "Böyüt" : "Bakı"}
+        </button>
+        <svg
+          className="countryMap"
+          viewBox={view}
+          aria-label="Azərbaycan xəritəsi"
+          onMouseLeave={() => setHover("")}
+          onPointerDown={() => setHover("")}
+        >
+          {zones.map((z) => (
+            <g
+              key={z.name}
+              onMouseEnter={() => {
+                if (!zoomed) setHover(z.name);
+              }}
+              opacity={zoomed && z !== active ? 0.32 : 1}
+              onClick={() => choose(z.name)}
+              fill={z === focus ? "#04966e" : color(z.value)}
+              stroke="#ffffff"
+              strokeWidth={vehicle ? ".55" : "1.05"}
+              strokeLinejoin="round"
+            >
+              <title>
+                {z.name} · {fmt(z.value)}
+              </title>
+              {z.paths.map((p, i) => (
+                <path
+                  key={i}
+                  d={p}
+                  fillRule="evenodd"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+          ))}
+          {zoomed && selected === "Bakı" && (
+            <g pointerEvents="none">
+              {(
+                [
+                  ["Bakı", 370, 153],
+                  ["Mərdəkan", 392.4, 141.6],
+                  ["Ələt", 338.9, 192.9],
+                  ["Sumqayıt", 357.8, 132],
+                ] as const
+              ).map(([name, x, y]) => (
+                <g
+                  key={name}
+                  transform={
+                    "translate(" + x + "," + y + ") scale(" + unit + ")"
+                  }
+                >
+                  <circle
+                    r={name === "Bakı" ? 8 : 4}
+                    fill={name === "Bakı" ? "#de244b" : "#133467"}
+                    stroke="white"
+                    strokeWidth="2"
+                  />
+                  <text
+                    y={name === "Bakı" ? 29 : -10}
+                    stroke="white"
+                    strokeWidth="4"
+                    paintOrder="stroke"
+                    textAnchor="middle"
+                    fontSize={name === "Bakı" ? 22 : 15}
+                    fill="#143468"
+                    fontWeight="700"
+                  >
+                    {name}
+                  </text>
+                </g>
+              ))}
+              <text
+                x="393"
+                y="194"
+                fill="#6185ae"
+                fontSize="5"
+                textAnchor="middle"
+              >
+                Xəzər dənizi
+              </text>
+            </g>
+          )}
+          {zoomed &&
+            markers.map((m, i) => (
+              <a
+                key={i}
+                target="_blank"
+                href={
+                  "https://www.google.com/maps/search/?api=1&query=" +
+                  m.y +
+                  "," +
+                  m.x
+                }
+                aria-label={m.name || "Google Maps"}
+              >
+                <circle
+                  cx={(m.x - 44.7) * 72}
+                  cy={(42 - m.y) * 94}
+                  r={(markers.length > 100 ? 2 : 5) * unit}
+                  stroke="white"
+                  strokeWidth={unit}
+                  fill="#df2853"
+                >
+                  <title>{m.name || m.y + ", " + m.x}</title>
+                </circle>
+              </a>
+            ))}
+          {!zoomed && (
+            <>
+              {cities.map(([label, x, y]) => (
+                <g
+                  key={label}
+                  transform={"translate(" + x + "," + y + ")"}
+                  pointerEvents="none"
+                >
+                  <circle r="4" fill="#15305a" stroke="white" strokeWidth="2" />
+                  <text
+                    y="-9"
+                    textAnchor="middle"
+                    fontWeight="650"
+                    fontSize="14"
+                    stroke="white"
+                    strokeWidth="3.5"
+                    paintOrder="stroke"
+                    fill="#12305b"
+                  >
+                    {label}
+                  </text>
+                </g>
+              ))}
+              <g
+                className="capital"
+                role="button"
+                tabIndex={0}
+                aria-label="Bakı"
+                onClick={() => choose("Bakı")}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") choose("Bakı");
+                }}
+                onMouseEnter={() => setHover("Bakı")}
+                onMouseLeave={() => setHover("")}
+              >
+                <path d="M370 153 L395 112" stroke="white" strokeWidth="5" />
+                <path d="M370 153 L395 112" stroke="#c92949" strokeWidth="2" />
+                <circle
+                  cx="370"
+                  cy="153"
+                  r="17"
+                  fill="#ec3150"
+                  fillOpacity=".19"
+                />
+                <circle
+                  cx="370"
+                  cy="153"
+                  r="11"
+                  fill="#e22b47"
+                  stroke="white"
+                  strokeWidth="3"
+                />
+                <path
+                  fill="white"
+                  d="M370 146l2 4.5 5 .6-3.8 3.3 1.2 4.9-4.4-2.6-4.4 2.6 1.2-4.9-3.8-3.3 5-.6z"
+                />
+                <rect
+                  x="353"
+                  y="79"
+                  width="76"
+                  height="36"
+                  rx="10"
+                  fill="#12366c"
+                  stroke="white"
+                  strokeWidth="2"
+                />
+                <text
+                  x="391"
+                  y="103"
+                  fontSize="21"
+                  textAnchor="middle"
+                  fill="white"
+                  fontWeight="700"
+                >
+                  Bakı
+                </text>
+              </g>
+              <text
+                x="390"
+                y="241"
+                transform="rotate(-72 390 241)"
+                textAnchor="middle"
+                fill="#6481a5"
+                fontSize="13"
+                letterSpacing="2"
+              >
+                Xəzər dənizi
+              </text>
+            </>
+          )}
+        </svg>
+        <div className="mapread">
+          <small>{focus?.name || "Azərbaycan"}</small>
+          <strong>{fmt(focus?.value ?? total)}</strong>
+          {focus && total > 0 ? (
+            <small>{fmt((focus.value * 100) / total, 1)}% pay</small>
+          ) : (
+            <small>{vehicle ? "avtomobil" : "obyekt"}</small>
+          )}
+        </div>
+      </div>
+      <div className="scale">
+        {colors.map((c, i) => (
+          <span key={i}>
+            <i style={{ background: c }} />
+            {i
+              ? fmt(thresholds[i - 1] / (vehicle ? 1000 : 1)) +
+                (vehicle ? " min" : "") +
+                "+"
+              : "0"}
+          </span>
+        ))}
+      </div>
+      <div className="geofooter">
+        <a href="https://www.openstreetmap.org/copyright">
+          © OpenStreetMap · Natural Earth
+        </a>
+        {vehicle ? <span>14 iqtisadi rayon</span> : <span>{data.date}</span>}
+      </div>
+      {full && (
+        <div className="tools geoSelectors">
+          <select
+            aria-label="Xəritə üzrə seçim"
+            value={selected}
+            onChange={(e) => {
+              pick(e.target.value);
+              setZoom(false);
+            }}
+          >
+            <option value="">Bütün bölgələr</option>
+            {zones.map((z) => (
+              <option key={z.name}>{z.name}</option>
+            ))}
+          </select>
+          {selected && (
+            <button className="link" onClick={() => choose(selected)}>
+              Seçimi sil
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+export function CarMap({
+  full,
+  layer,
+  year,
+  setYear,
+  region,
+  pick,
+  open,
+}: {
+  full: boolean;
+  layer: string;
+  year: number;
+  setYear: (v: number) => void;
+  region: string;
+  pick: (v: string) => void;
+  open: (l: string, r: string) => void;
+}) {
+  const index = layer === "cars" ? 0 : 1;
+  const areas = economic[index] as Record<string, Area>;
+  const zones = Object.entries(areas)
+    .map(([name, a]) => ({
+      name,
+      value: a.values[year],
+      paths: data.regions
+        .filter((r) => a.members.includes(r.name))
+        .map((r) => r.path),
+    }))
+    .sort((a, b) => b.value - a.value);
+  const chosen = zones.find((z) => z.name === region);
+  const title = index ? "Minik avtomobilləri" : "Bütün avtomobillər";
+  const values = chosen ? areas[chosen.name].values : undefined;
+  const last = zones[0].value;
+  const years = Array.from({ length: 12 }, (_, i) => 2025 - i);
+  const rows = years
+    .map((y) => [
+      y,
+      values
+        ? values[y]
+        : Object.values(areas).reduce((s, r) => s + r.values[y], 0),
+    ])
+    .reverse();
+  const max = Math.max(...rows.map((x) => x[1]));
+  return (
+    <>
+      <GeoView
+        vehicle
+        full={full}
+        zones={zones}
+        selected={region}
+        pick={pick}
+      />
+      <div className="row mapActions">
+        <a
+          target="_blank"
+          href={
+            "https://www.stat.gov.az/source/transport/az/030_" +
+            (index ? 3 : 0) +
+            ".xls"
+          }
+        >
+          DSK · {year} ↗
+        </a>
+        {!full ? (
+          <button className="link" onClick={() => open(layer, region)}>
+            Bölgələri müqayisə et <ArrowUpRight />
+          </button>
+        ) : (
+          <>
+            <select
+              aria-label="Xəritə ili"
+              value={year}
+              onChange={(e) => setYear(+e.target.value)}
+            >
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+            <button
+              onClick={() =>
+                download([
+                  ["İqtisadi rayon", "İl", title],
+                  ...zones.map((z) => [z.name, year, z.value]),
+                ])
+              }
+            >
+              <Download />
+              CSV
+            </button>
+          </>
+        )}
+      </div>
+      {full && (
+        <div className="grid ranks">
+          <div>
+            <h2>
+              {chosen?.name || "Azərbaycan"} · {title}
+            </h2>
+            <div className="snapshot">
+              <b>{fmt(rows.find((row) => row[0] === year)![1])}</b>
+              <small>ədəd · {year}</small>
+            </div>
+            <div className="history">
+              {rows.map(([y, value]) => (
+                <button
+                  className={year === y ? "now" : ""}
+                  title={y + " · " + fmt(value)}
+                  key={y}
+                  onClick={() => setYear(y)}
+                >
+                  <span style={{ height: (value / max) * 85 + "%" }} />
+                  {String(y).slice(-2)}
+                </button>
+              ))}
+            </div>
+            <p>
+              2014–2025 · İli seçmək üçün sütuna toxunun. Rəqəmlər ilin sonuna
+              olan avtomobil sayını göstərir. Bakı ayrıca iqtisadi rayondur.
+              Rayon sərhədləri təxminidir.
+            </p>
+          </div>
+          <div>
+            <h2>{year} · İqtisadi rayonlar</h2>
+            {zones.map((z) => (
+              <button
+                key={z.name}
+                className={"ranking " + (z === chosen ? "now" : "")}
+                onClick={() => pick(region === z.name ? "" : z.name)}
+              >
+                <span>{z.name}</span>
+                <b>{fmt(z.value)}</b>
+                <i style={{ width: (z.value / last) * 100 + "%" }} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,3 +1,7 @@
+import { Heatmap } from "./Heatmap";
+import { Mobility } from "./Mobility";
+import { Lab } from "./Lab";
+import { CarFront, ChartScatter } from "lucide-react";
 import { BrandLogo } from "./components/brand/BrandLogo";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
@@ -57,19 +61,23 @@ import { Weather, useWorld } from "./live";
 import { annualOfficialMacro } from "./data/local";
 import "@fontsource-variable/onest";
 import "./index.css";
-const rates = "Məzənnələr",
+const lab = "Təhlil",
+  cars = "Avtomobillər",
+  rates = "Məzənnələr",
   home = "Ümumi baxış",
   catalog = "Göstəricilər",
   map = "Xəritə",
   saved = "Seçilmişlər",
   sources = "Mənbələr";
-const nav = [home, catalog, map, saved, rates, ...groups, sources];
+const nav = [home, lab, catalog, map, saved, rates, ...groups, sources];
 const icons = [
   LayoutDashboard,
+  ChartScatter,
   Layers,
   Map,
   Bookmark,
   Coins,
+  CarFront,
   Users,
   ChartNoAxesCombined,
   BriefcaseBusiness,
@@ -139,7 +147,12 @@ function App() {
   }, []);
   const page = nav.find((x) => x === query.get("s")) || home;
   const isHome = page === home;
-  const { data, busy, done } = useWorld(page, stars);
+  const { data, busy, done } = useWorld(
+    page,
+    stars,
+    query.get("x") || "cars",
+    query.get("y") || "SP.POP.TOTL",
+  );
   const list =
     page === saved
       ? data.filter((m) => stars.includes(m.code))
@@ -148,12 +161,21 @@ function App() {
         : data;
   const cards = isHome
     ? primary.map((c) => data.find((m) => m.code === c)!)
-    : list.slice(0, 4);
+    : page === catalog
+      ? [...list.filter((m) => primary.includes(m.code))]
+      : list.slice(0, 4);
   const current = list.find((m) => m.code === query.get("id")) || cards[0];
   const latest = Math.max(
     ...data.flatMap((m) => Object.keys(m.values).map(Number)),
   );
-  const years = Array.from({ length: latest - 1999 }, (_, i) => latest - i);
+  const years = Array.from(
+    {
+      length:
+        latest -
+        (page === cars || page === catalog || page === saved ? 1989 : 1999),
+    },
+    (_, i) => latest - i,
+  );
   const year = years.find((y) => String(y) === query.get("il")),
     end = year || latest;
   const rows = isHome
@@ -176,7 +198,7 @@ function App() {
     return { m, y, v: m.values[y], b: base || y - 1 };
   });
   const open = (l: string, r = "") => go({ s: map, l, r }, true);
-  const exportRows = [
+  const exportRows = () => [
     ["Göstərici", "Sahə", "İl", "Dəyər", "Vahid", "Mənbə"],
     ...rows.flatMap((m) =>
       points(m, end)
@@ -210,9 +232,9 @@ function App() {
             const Icon = icons[i];
             return (
               <div key={n}>
-                {[0, 5, nav.length - 1].includes(i) && (
+                {[0, 6, nav.length - 1].includes(i) && (
                   <label>
-                    {i === 0 ? "Panel" : i === 5 ? "Sahələr" : "Layihə"}
+                    {i === 0 ? "Panel" : i === 6 ? "Sahələr" : "Layihə"}
                   </label>
                 )}
                 <button
@@ -275,59 +297,68 @@ function App() {
           <div className="title">
             <div>
               <div className="country">
-                <b className="mini"><BrandLogo size={34} />AzərDash · </b>🇦🇿 &nbsp; Azərbaycan{" "}
-                <ChevronRight />{" "}
+                <b className="mini">
+                  <BrandLogo size={34} />
+                  AzərDash ·{" "}
+                </b>
+                🇦🇿 &nbsp; Azərbaycan <ChevronRight />{" "}
                 {groups.includes(page) ? "Sahələr" : "Statistika"}
               </div>
               <h1>{page}</h1>
             </div>
             <div className="tools">
-              {page !== rates && page !== map && page !== sources && (
-                <>
-                  <div className="year">
-                    <CalendarDays />
-                    <select
-                      value={year || ""}
-                      aria-label="İl"
-                      onChange={(e) => go({ il: e.target.value, base: "" })}
-                    >
-                      <option value="">Son məlumat</option>
-                      {years.map((y) => (
-                        <option key={y}>{y}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <details>
-                    <summary>
-                      <Download />
-                      Yüklə
-                    </summary>
-                    <div
-                      className="popup"
-                      onClick={(e) =>
-                        e.currentTarget.parentElement?.removeAttribute("open")
-                      }
-                    >
-                      <button onClick={() => download(exportRows)}>
-                        CSV · Excel
-                      </button>
-                      <button onClick={() => download(exportRows, true)}>
-                        JSON
-                      </button>
-                      <button onClick={() => print()}>
-                        <Printer />
-                        PDF / Çap
-                      </button>
+              {page !== lab &&
+                page !== rates &&
+                page !== map &&
+                page !== sources && (
+                  <>
+                    <div className="year">
+                      <CalendarDays />
+                      <select
+                        value={year || ""}
+                        aria-label="İl"
+                        onChange={(e) => go({ il: e.target.value, base: "" })}
+                      >
+                        <option value="">Son məlumat</option>
+                        {years.map((y) => (
+                          <option key={y}>{y}</option>
+                        ))}
+                      </select>
                     </div>
-                  </details>
-                </>
-              )}
+                    <details>
+                      <summary>
+                        <Download />
+                        Yüklə
+                      </summary>
+                      <div
+                        className="popup"
+                        onClick={(e) =>
+                          e.currentTarget.parentElement?.removeAttribute("open")
+                        }
+                      >
+                        <button onClick={() => download(exportRows())}>
+                          CSV · Excel
+                        </button>
+                        <button onClick={() => download(exportRows(), true)}>
+                          JSON
+                        </button>
+                        <button onClick={() => print()}>
+                          <Printer />
+                          PDF / Çap
+                        </button>
+                      </div>
+                    </details>
+                  </>
+                )}
             </div>
           </div>
-          {page === rates ? (
+          {page === lab ? (
+            <Lab data={data} query={query} go={go} />
+          ) : page === rates ? (
             <Rates />
           ) : page === map ? (
             <Atlas
+              end={end}
               full
               initial={query.get("l") || ""}
               start={query.get("r") || ""}
@@ -349,6 +380,22 @@ function App() {
             </section>
           ) : (
             <>
+              {isHome && (
+                <div className="quick">
+                  <button onClick={() => go({ s: lab }, true)}>
+                    <ChartScatter />
+                    Təhlil
+                  </button>
+                  <button onClick={() => go({ s: cars }, true)}>
+                    <CarFront />
+                    Avtomobillər
+                  </button>
+                  <button onClick={() => open("cars")}>
+                    <Map />
+                    Xəritə
+                  </button>
+                </div>
+              )}
               <div className="cards">
                 {cards.map((m, i) => {
                   const y = year || +points(m, end).at(-1)?.year!,
@@ -406,9 +453,33 @@ function App() {
                 })}
               </div>
               <div className="grid">
-                <Trend m={current} end={end} />
-                {isHome ? (
-                  <Atlas full={false} open={open} initial="" start="" />
+                <Trend
+                  m={current}
+                  end={end}
+                  compare={() =>
+                    go(
+                      {
+                        s: lab,
+                        x: current.code,
+                        y:
+                          current.code === "SP.POP.TOTL"
+                            ? "cars"
+                            : "SP.POP.TOTL",
+                        from: String(Math.max(1990, end - 10)),
+                        to: String(end),
+                      },
+                      true,
+                    )
+                  }
+                />
+                {isHome || page === cars ? (
+                  <Atlas
+                    end={end}
+                    full={false}
+                    open={open}
+                    initial=""
+                    start=""
+                  />
                 ) : (
                   <section className="panel detail">
                     <h2>{current.name}</h2>
@@ -436,6 +507,29 @@ function App() {
                   </section>
                 )}
               </div>
+              {(isHome || page === cars) && (
+                <Mobility
+                  data={data}
+                  year={year || 2025}
+                  full={page === cars}
+                  jump={(id) => {
+                    if (page === cars) {
+                      go({ id });
+                      document.querySelector(".trend")?.scrollIntoView();
+                    } else go({ s: cars, id }, true);
+                  }}
+                />
+              )}
+              {page !== catalog && (
+                <Heatmap
+                  rows={rows}
+                  end={end}
+                  select={(m) => {
+                    go({ id: m.code });
+                    document.querySelector(".trend")?.scrollIntoView();
+                  }}
+                />
+              )}
               <div className={isHome ? "grid lower" : ""}>
                 <section className="panel records">
                   <div className="row">
@@ -497,7 +591,7 @@ function App() {
                                   <Star
                                     fill={
                                       stars.includes(m.code)
-                                        ? "#ffbe36"
+                                        ? "#2267eb"
                                         : "none"
                                     }
                                   />
@@ -527,7 +621,7 @@ function App() {
                     məlumat və ya uyğun müqayisə olmadığını bildirir.
                   </p>
                 </section>
-                {isHome && <Sectors />}
+                {isHome && <Sectors key={end} end={end} />}
               </div>
               {(isHome || page === "Milli hesablar") && (
                 <section className="panel">
@@ -595,6 +689,12 @@ function App() {
             Şarj məntəqələri
           </button>
         )}
+        {match("Avtomobillər maşın nəqliyyat", q) && q && (
+          <button onClick={() => go({ s: cars }, true)}>
+            <CarFront />
+            Avtomobillər
+          </button>
+        )}
         {data
           .filter((m) => match(m.name + " " + m.group + " " + m.code, q))
           .map((m) => (
@@ -616,8 +716,8 @@ function Sources() {
     <section className="panel sources">
       <h2>AzərDash haqqında</h2>
       <p>
-        Azərbaycan üzrə açıq məlumatları birləşdirən müstəqil layihədir. Dövlət
-        qurumunu təmsil etmir.
+        Data analitikası üzrə magistr dissertasiyası üçün hazırlanmış müstəqil
+        layihədir. Dövlət qurumunu təmsil etmir.
       </p>
       <a href="https://data.worldbank.org/country/azerbaijan">
         Dünya Bankı · WDI ↗
@@ -634,12 +734,22 @@ function Sources() {
         yanvar–aprel icmalı. Əl ilə yenilənir. Mənbələr arasında metodologiya və
         reviziya fərqləri mümkündür.
       </p>
+      <a href="https://www.stat.gov.az/source/transport/">
+        DSK · Azərbaycanda nəqliyyat ↗
+      </a>
+      <p>
+        Avtomobil parkı, ilkin qeydiyyat və daşınmalar 7, 24–28, 30.0 və 30.3
+        saylı cədvəllərdən götürülüb. Tarixli nüsxələr əl ilə yenilənir.
+        İqtisadi rayonların bölgüsü 2014-cü ildən ölkə cəmi ilə tutuşdurulub.
+      </p>
       <a href="https://www.openstreetmap.org/copyright">
         © OpenStreetMap iştirakçıları · ODbL ↗
       </a>
       <p>
-        Geofabrik Azərbaycan çıxarışı. Rayon sərhədləri sadələşdirilib. Obyektin
-        ilk koordinatı üzrə bölgü təxminidir.{" "}
+        Geofabrik Azərbaycan çıxarışı. Sahil xətti Natural Earth məlumatı ilə
+        dəqiqləşdirilib. Bakı konturu ətraf rayonlarla tamamlanıb.
+        Sadələşdirilmiş sərhədlər illər üzrə sabit saxlanılır. Obyektin ilk
+        koordinatı üzrə bölgü təxminidir.{" "}
         <a href="/map.json">Törəmə baza (ODbL)</a>
       </p>
       <a href="https://www.cbar.az/">Mərkəzi Bank ↗</a>
