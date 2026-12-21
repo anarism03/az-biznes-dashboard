@@ -21,6 +21,7 @@ import economic from "./data/economic.json";
 import { download, fmt } from "./model";
 import { label, useFeed } from "./feeds";
 import "./regions.css";
+import { match } from "./shared/search";
 
 export const sea = "Xəzər dənizi";
 const country = "Azərbaycan";
@@ -79,19 +80,6 @@ type Props = {
   open: (layer: string, place: string) => void;
   end: number;
 };
-function match(str: string, q: string) {
-  const norm = (v: string) =>
-    v
-      .toLocaleLowerCase("az")
-      .replaceAll("ı", "i")
-      .replaceAll("ə", "e")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-  return norm(q)
-    .trim()
-    .split(/\s+/)
-    .every((w) => norm(str).includes(w));
-}
 function Compact({ mode, selected, open }: Props) {
   return (
     <div className="row mapActions">

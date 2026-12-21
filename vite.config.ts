@@ -6,10 +6,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Pages are split with React.lazy; only the chart library gets its own long-cached chunk.
         manualChunks: {
-          atlas: ["./src/data/map.json"],
           charts: ["recharts"],
-          react: ["react", "react-dom"],
         },
       },
     },

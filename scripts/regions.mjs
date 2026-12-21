@@ -100,8 +100,12 @@ try {
   for (let i = 0; i < 5; i++) {
     await page.clock.fastForward(2000);
     await button.click();
-    await page.waitForFunction(() =>
-      document.querySelector(".signal").innerText.includes("Serverə qoşulub"),
+    // Wait for this click to be counted, not just for the old "connected" state.
+    await page.waitForFunction(
+      (left) =>
+        document.querySelector(".refresh").innerText.includes(left) &&
+        document.querySelector(".signal").innerText.includes("Serverə qoşulub"),
+      i < 4 ? 4 - i + "/5" : "Gözləyin",
     );
     assert.match(
       await content(".syncTime"),

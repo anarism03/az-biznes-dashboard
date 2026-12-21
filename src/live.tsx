@@ -68,6 +68,7 @@ export function useWorld(page: string, stars: string[], x: string, y: string) {
       (page === "Seçilmişlər" && stars.includes(m.code)) ||
       (page === "Ümumi baxış" &&
         (home.includes(m.code) || m.group === "Avtomobillər")) ||
+      (page === "Kalkulyatorlar" && m.code === "FP.CPI.TOTL.ZG") ||
       (page === "Canlı məlumat" &&
         home.includes(m.code) &&
         m.updated === "DSK"),

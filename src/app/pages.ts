@@ -1,0 +1,142 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  Radio,
+  ChartScatter,
+  Layers,
+  Map,
+  Bookmark,
+  Coins,
+  Calculator,
+  CarFront,
+  Users,
+  ChartNoAxesCombined,
+  BriefcaseBusiness,
+  HeartPulse,
+  GraduationCap,
+  Zap,
+  Leaf,
+  Wheat,
+  Wifi,
+  Truck,
+  Wallet,
+  HandHeart,
+  FlaskConical,
+  Factory,
+  Baby,
+  Banknote,
+  HardHat,
+  Wrench,
+  UsersRound,
+  PiggyBank,
+  Ship,
+  Train,
+  Plane,
+  Fuel,
+  TrafficCone,
+  Landmark,
+  Database,
+  Pickaxe,
+  UtensilsCrossed,
+  Cog,
+} from "lucide-react";
+import { groups } from "../model";
+import { slugify } from "../shared/search";
+
+/** Fixed pages. Labels are shown in the UI; slugs are the stable public URLs. */
+export const PAGES = {
+  home: { label: "Ümumi baxış", slug: "", icon: LayoutDashboard },
+  live: { label: "Canlı məlumat", slug: "canli", icon: Radio },
+  lab: { label: "Təhlil", slug: "tehlil", icon: ChartScatter },
+  catalog: { label: "Göstəricilər", slug: "gostericiler", icon: Layers },
+  map: { label: "Xəritə", slug: "xerite", icon: Map },
+  saved: { label: "Seçilmişlər", slug: "secilmisler", icon: Bookmark },
+  rates: { label: "Məzənnələr", slug: "mezenneler", icon: Coins },
+  tools: { label: "Kalkulyatorlar", slug: "kalkulyatorlar", icon: Calculator },
+  sources: { label: "Mənbələr", slug: "menbeler", icon: Database },
+} as const satisfies Record<
+  string,
+  { label: string; slug: string; icon: LucideIcon }
+>;
+export type PageId = keyof typeof PAGES;
+
+/**
+ * Icons are looked up by group name, not by position, so adding or reordering
+ * groups in the data files can never shift icons or leave one undefined.
+ */
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  Avtomobillər: CarFront,
+  Əhali: Users,
+  İqtisadiyyat: ChartNoAxesCombined,
+  "Əmək bazarı": BriefcaseBusiness,
+  Səhiyyə: HeartPulse,
+  Təhsil: GraduationCap,
+  Enerji: Zap,
+  Ekologiya: Leaf,
+  "Kənd təsərrüfatı": Wheat,
+  Rəqəmsallaşma: Wifi,
+  Nəqliyyat: Truck,
+  Maliyyə: Wallet,
+  "Sosial rifah": HandHeart,
+  "Elm və innovasiya": FlaskConical,
+  "Sənaye və ticarət": Factory,
+  "Ailə və sağlamlıq": Baby,
+  Əməkhaqqı: Banknote,
+  Məşğulluq: HardHat,
+  "Zavod və müəssisələr": Factory,
+  "Sənayedə maaş": Wrench,
+  "Sənayedə işçilər": UsersRound,
+  İnvestisiyalar: PiggyBank,
+  Gəmiçilik: Ship,
+  "Metro və dəmir yolu": Train,
+  Aviasiya: Plane,
+  "Boru kəmərləri": Fuel,
+  "Yol təhlükəsizliyi": TrafficCone,
+  "Sənaye məhsulu": Pickaxe,
+  "Xammal və enerji": Zap,
+  "Qida və içki istehsalı": UtensilsCrossed,
+  "Avadanlıq və məhsullar": Cog,
+  "Milli hesablar": Landmark,
+};
+export const groupIcon = (group: string): LucideIcon =>
+  GROUP_ICONS[group] ?? Database;
+
+/** Vehicle statistics live under "Avtomobillər"; it is listed with the fixed pages. */
+export const CARS = "Avtomobillər";
+
+export const groupSlug = (group: string) => slugify(group);
+const bySlug = new globalThis.Map(groups.map((g) => [groupSlug(g), g]));
+
+/** A route is either a fixed page or a statistics group ("sahə"). */
+export type Route = { page: PageId } | { page: "group"; group: string };
+
+export function pathFor(route: Route) {
+  if (route.page === "group") return "/sahe/" + groupSlug(route.group);
+  const slug = PAGES[route.page].slug;
+  return slug ? "/" + slug : "/";
+}
+
+export function parseRoute(pathname: string): Route {
+  const parts = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === "sahe" && parts[1] && bySlug.has(parts[1]))
+    return { page: "group", group: bySlug.get(parts[1])! };
+  const hit = (Object.keys(PAGES) as PageId[]).find(
+    (id) => PAGES[id].slug === (parts[0] ?? ""),
+  );
+  return { page: hit ?? "home" };
+}
+
+/** Old links used ?s=<Azerbaijani label>. Map them to the new paths. */
+export function legacyRoute(label: string | null): Route | null {
+  if (!label) return null;
+  const hit = (Object.keys(PAGES) as PageId[]).find(
+    (id) => PAGES[id].label === label,
+  );
+  if (hit) return { page: hit };
+  if (groups.includes(label)) return { page: "group", group: label };
+  return null;
+}
+
+/** The title shown in the page header and the value used across the UI. */
+export const titleOf = (route: Route) =>
+  route.page === "group" ? route.group : PAGES[route.page].label;

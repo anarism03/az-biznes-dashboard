@@ -150,7 +150,7 @@ export function Trend({
   const Chart = mode === 0 ? AreaChart : BarChart;
   const scale = scaleFor(Math.max(...values.map(Math.abs)), m.unit);
   return (
-    <section className="panel trend">
+    <section className="panel trend" id="trend" tabIndex={-1}>
       <div className="row">
         <h2>{m.name}</h2>
         <div className="tabs">

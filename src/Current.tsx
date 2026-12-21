@@ -8,7 +8,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { clock, label, useFeed } from "./feeds";
-import { useRates } from "./Rates";
+import { useRates } from "./ratesFeed";
 import { fmt } from "./model";
 
 const cities: Record<string, number[]> = {
@@ -135,7 +135,7 @@ export function useConditions() {
     coast,
   };
 }
-type Conditions = ReturnType<typeof useConditions>;
+export type Conditions = ReturnType<typeof useConditions>;
 function cityPicker(c: Conditions) {
   return (
     <select

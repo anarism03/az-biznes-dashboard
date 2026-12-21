@@ -51,7 +51,7 @@ try {
   const event = page.waitForEvent("download");
   await click(".popup button");
   assert.equal((await event).suggestedFilename(), "Azerdash.csv");
-  for (const nav of await page.locator("nav button").all()) {
+  for (const nav of await page.locator("nav a").all()) {
     await nav.click();
     const section = await page.locator("h1").textContent();
     console.log(section);
@@ -88,7 +88,7 @@ try {
       assert.ok((await page.locator(".records tbody tr").count()) > 0);
   }
   await page
-    .getByRole("button", { name: "Təhlil", exact: true })
+    .getByRole("link", { name: "Təhlil", exact: true })
     .first()
     .click();
   assert.equal(
@@ -98,7 +98,7 @@ try {
   await page.selectOption('[aria-label="Korrelyasiya üsulu"]', "delta");
   assert.equal(await page.locator(".lab tbody tr").count(), 10);
   await page
-    .getByRole("button", { name: "Əməkhaqqı", exact: true })
+    .getByRole("link", { name: "Əməkhaqqı", exact: true })
     .first()
     .click();
   await page.locator('[aria-label="Aylıq maaş"]').fill("1250");
@@ -118,7 +118,7 @@ try {
   await click("dialog>button");
   assert.match(await page.locator(".trend h2").textContent(), /Gənclər/);
   await page.setViewportSize({ width: 375, height: 820 });
-  for (const nav of await page.locator("nav button").all()) {
+  for (const nav of await page.locator("nav a").all()) {
     await click(".mobile");
     await nav.click();
     assert.ok(
@@ -137,7 +137,7 @@ try {
     });
   });
   await click(".mobile");
-  await page.locator("nav button").filter({ hasText: "Məzənnələr" }).click();
+  await page.locator("nav a").filter({ hasText: "Məzənnələr" }).click();
   await page.fill('[aria-label="Tarix"]', "2024-01-02");
   await page.fill('[aria-label="Müqayisə tarixi"]', "2024-01-01");
   await page.selectOption('[aria-label="İlkin valyuta"]', "EUR");
