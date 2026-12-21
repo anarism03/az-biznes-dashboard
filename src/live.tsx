@@ -75,7 +75,7 @@ export function Weather() {
     </div>
   );
 }
-export function useWorld(page: string, stars: string[]) {
+export function useWorld(page: string, stars: string[], x: string, y: string) {
   const [data, set] = useState(metrics),
     [done, count] = useState(0),
     [busy, loading] = useState(true);
@@ -87,7 +87,8 @@ export function useWorld(page: string, stars: string[]) {
       const queue = metrics.filter(
         (m) =>
           m.updated !== "DSK" &&
-          (page === m.group ||
+          ((page === "Təhlil" && [x, y].includes(m.code)) ||
+            page === m.group ||
             page === "Göstəricilər" ||
             (page === "Seçilmişlər" && stars.includes(m.code)) ||
             (page === "Ümumi baxış" &&
@@ -163,6 +164,6 @@ export function useWorld(page: string, stars: string[]) {
       controller.abort();
       clearInterval(t);
     };
-  }, [page, page === "Seçilmişlər" ? stars : null]);
+  }, [page, x, y, page === "Seçilmişlər" ? stars : null]);
   return { data, done, busy };
 }

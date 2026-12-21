@@ -1,6 +1,8 @@
+import transport from "./data/transport.json";
 import world from "./data/world.json";
 import { annualOfficialMacro as local } from "./data/local";
 export type Metric = {
+  file?: string;
   code: string;
   name: string;
   group: string;
@@ -21,6 +23,7 @@ const fields = {
   growth: "ÜDM artımı (DSK)",
 };
 export const metrics: Metric[] = [
+  ...(transport as Metric[]),
   ...(world as Metric[]),
   ...Object.entries(fields).map(([code, name]) => ({
     code,
@@ -99,9 +102,11 @@ export function download(rows: (string | number)[][], json = false) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export const source = (m: Metric, y: number) =>
-  m.updated === "DSK"
-    ? y >= 2024
-      ? "https://www.stat.gov.az/news/index.php?id=" +
-        (y === 2024 ? 6156 : 6590)
-      : "https://www.stat.gov.az/"
-    : "https://data.worldbank.org/indicator/" + m.code + "?locations=AZ";
+  m.file
+    ? "https://www.stat.gov.az/source/transport/az/" + m.file + ".xls"
+    : m.updated === "DSK"
+      ? y >= 2024
+        ? "https://www.stat.gov.az/news/index.php?id=" +
+          (y === 2024 ? 6156 : 6590)
+        : "https://www.stat.gov.az/"
+      : "https://data.worldbank.org/indicator/" + m.code + "?locations=AZ";

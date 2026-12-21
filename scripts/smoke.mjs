@@ -14,6 +14,24 @@ try {
   await page.locator("h1").waitFor();
   const click = (s) => page.locator(s).first().click();
   assert.equal(await page.locator(".kpi").count(), 4);
+  const svgDownload = page.waitForEvent("download");
+  await click('[aria-label="Qrafiki SVG kimi yüklə"]');
+  const file = await svgDownload;
+  assert.match(file.suggestedFilename(), /\.svg$/);
+  const svg = (await import("node:fs")).readFileSync(await file.path(), "utf8");
+  assert.ok(svg.includes("Dünya Bankı") && svg.includes("SP.POP.TOTL"));
+  assert.ok(
+    await page.evaluate(
+      (text) =>
+        !new DOMParser()
+          .parseFromString(text, "image/svg+xml")
+          .querySelector("parsererror"),
+      svg,
+    ),
+  );
+  await click(".zoom");
+  assert.match(await page.locator(".mapread").textContent(), /806 188/);
+  await click(".zoom");
   await click('[aria-label="Sütun"]');
   await page.locator(".recharts-bar").waitFor();
   await click('[aria-label="Cədvəl"]');
@@ -30,6 +48,16 @@ try {
     if (await page.locator(".cards").count())
       assert.ok((await page.locator(".records tbody tr").count()) > 0);
   }
+  await page
+    .getByRole("button", { name: "Təhlil", exact: true })
+    .first()
+    .click();
+  assert.equal(
+    await page.locator(".labfields select").nth(1).inputValue(),
+    "SP.POP.TOTL",
+  );
+  await page.selectOption('[aria-label="Korrelyasiya üsulu"]', "delta");
+  assert.equal(await page.locator(".lab tbody tr").count(), 10);
   await click(".ev");
   await page.locator(".entry a").first().waitFor();
   assert.match(

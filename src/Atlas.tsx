@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
 import { ArrowUpRight, Navigation, LocateFixed, MapPin } from "lucide-react";
 import data from "./data/map.json";
+import { GeoView, CarMap } from "./GeoView";
+import economic from "./data/economic.json";
 export const layers: Record<string, string> = {
+  cars: "Avtomobillər",
+  passenger: "Minik avtomobilləri",
   school: "Məktəblər",
   charging_station: "Şarj məntəqələri",
   hospital: "Xəstəxanalar",
@@ -16,44 +20,47 @@ export const layers: Record<string, string> = {
   police: "Polis",
   fire_station: "Yanğınsöndürmə",
 };
-const palette = [
-  "#e1ebff",
-  "#c0d6ff",
-  "#8cb5ff",
-  "#508cff",
-  "#225cdc",
-  "#173d9e",
-];
 export function Atlas({
+  end,
   full,
   open,
   initial,
   start,
 }: {
+  end: number;
   full: boolean;
   open: (l: string, r: string) => void;
   initial: string;
   start: string;
 }) {
   const [layer, setLayer] = useState(
-      Object.hasOwn(layers, initial) ? initial : "school",
+      Object.hasOwn(layers, initial) ? initial : "cars",
     ),
     [region, setRegion] = useState(
-      data.regions.some((r) => r.name === start) ? start : "",
+      (
+        initial === "cars" || initial === "passenger"
+          ? Object.hasOwn(economic[0], start)
+          : data.regions.some((r) => r.name === start)
+      )
+        ? start
+        : "",
     ),
-    [hover, setHover] = useState(""),
+    [year, setYear] = useState(Math.max(2014, Math.min(end, 2025))),
     [q, setQ] = useState(""),
     [limit, more] = useState(12),
     [pos, locate] = useState<number[]>(),
     [msg, status] = useState("");
+  const vehicle = layer === "cars" || layer === "passenger";
+  useEffect(() => setYear(Math.max(2014, Math.min(end, 2025))), [end]);
   useEffect(() => {
     if (!full) return;
     const url = new URL(location.href);
     url.searchParams.set("l", layer);
+    if (vehicle) url.searchParams.set("il", String(year));
     if (region) url.searchParams.set("r", region);
     else url.searchParams.delete("r");
     history.replaceState(null, "", url);
-  }, [layer, region, full]);
+  }, [layer, region, full, year, vehicle]);
   const regions = data.regions.map((r) => ({
     ...r,
     items: r.items.filter((p) => p[0] === layer),
@@ -78,11 +85,10 @@ export function Atlas({
           .includes(q.toLocaleLowerCase("az")),
     )
     .sort((a, b) => a.d - b.d);
-  const active = regions.find((r) => r.name === (hover || region));
   return (
     <section className="panel atlas">
       <div className="row">
-        <h2>{full ? "İnfrastruktur xəritəsi" : "Regionlar üzrə"}</h2>
+        <h2>{full ? "Azərbaycan xəritəsi" : "Bölgələr üzrə"}</h2>
         <select
           aria-label="Obyekt"
           value={layer}
@@ -99,173 +105,128 @@ export function Atlas({
           ))}
         </select>
       </div>
-      <div className="map">
-        <svg
-          viewBox="0 0 430 344"
-          aria-label="Azərbaycan rayonları"
-          onMouseLeave={() => setHover("")}
-        >
-          {regions.map((r) => (
-            <path
-              key={r.name}
-              d={r.path}
-              fillRule="evenodd"
-              stroke="var(--card)"
-              strokeWidth="1.1"
-              fill={
-                r === active
-                  ? "#f29538"
-                  : palette[
-                      [1, 5, 15, 35, 75].filter((n) => r.items.length >= n)
-                        .length
-                    ]
-              }
-              onMouseEnter={() => setHover(r.name)}
-              onClick={() => {
-                setRegion(region === r.name ? "" : r.name);
-                setHover("");
-              }}
-            >
-              <title>
-                {r.name} · {r.items.length}
-              </title>
-            </path>
-          ))}
-          {[
-            ["Bakı", 369, 151],
-            ["Gəncə", 119, 125],
-            ["Naxçıvan", 49, 265],
-            ["Lənkəran", 294, 309],
-            ["Şəki", 181, 78],
-          ].map(([label, x, y]) => (
-            <g
-              key={label}
-              transform={"translate(" + x + "," + y + ")"}
-              pointerEvents="none"
-            >
-              <circle r="4" fill="#142c55" stroke="white" strokeWidth="2" />
-              <text
-                y="-9"
-                textAnchor="middle"
-                fontWeight="650"
-                fontSize="13"
-                stroke="white"
-                strokeWidth="3"
-                paintOrder="stroke"
-                fill="#142c55"
-              >
-                {label}
-              </text>
-            </g>
-          ))}
-        </svg>
-        <a className="credit" href="https://www.openstreetmap.org/copyright">
-          © OpenStreetMap · {data.date}
-        </a>
-        <div className="mapkey">
-          0{" "}
-          {palette.map((c, i) => (
-            <i key={i} style={{ background: c }} />
-          ))}{" "}
-          75+
-        </div>
-      </div>
-      <div className="row">
-        <span>
-          {active?.name || "Azərbaycan"} ·{" "}
-          <b>{active?.items.length ?? all.length}</b> obyekt
-        </span>
-        {!full && (
-          <button className="link" onClick={() => open(layer, region)}>
-            Xəritəni aç <ArrowUpRight />
-          </button>
-        )}
-      </div>
-      {full && (
+      {vehicle && end < 2014 && !full && (
+        <small>Regional müqayisə 2014-cü ildən mövcuddur.</small>
+      )}
+      {vehicle ? (
+        <CarMap
+          full={full}
+          layer={layer}
+          year={year}
+          setYear={setYear}
+          region={region}
+          pick={setRegion}
+          open={open}
+        />
+      ) : (
         <>
-          <p>
-            ©{" "}
-            <a href="https://www.openstreetmap.org/copyright">
-              OpenStreetMap iştirakçıları
-            </a>{" "}
-            · {data.date} · ODbL. Yalnız xəritəyə daxil edilmiş nöqtələr və
-            qapalı konturlar. Təkrar və çatışmayan qeydlər mümkündür. İş rejimi
-            və mövcudluq yoxlanılmır.
-          </p>
-          <div className="tools">
-            <select
-              aria-label="Rayon"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-            >
-              <option value="">Bütün bölgələr</option>
-              {regions.map((r) => (
-                <option value={r.name} key={r.name}>
-                  {r.name} ({r.items.length})
-                </option>
-              ))}
-            </select>
-            <input
-              placeholder="Ad və ya rayon axtar"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            <button
-              onClick={() => {
-                status("Məkan axtarılır…");
-                navigator.geolocation.getCurrentPosition(
-                  ({ coords: c }) => {
-                    locate([c.latitude, c.longitude]);
-                    status("Təxmini düz xətt məsafəsi");
-                  },
-                  () => status("Məkan alınmadı"),
-                  { timeout: 10000 },
-                );
-              }}
-            >
-              <LocateFixed />
-              Yaxınımda
-            </button>
-            <a
-              href={
-                "https://www.google.com/maps/search/?api=1&query=" +
-                encodeURIComponent(
-                  layers[layer] + " " + (region || "Azərbaycan"),
-                )
-              }
-              target="_blank"
-            >
-              Google Maps ↗
-            </a>
-          </div>
-          <p>
-            {list.length} nəticə · {msg}
-          </p>
-          {list.slice(0, limit).map((i, j) => (
-            <div key={j} className="entry">
-              <MapPin />
-              <div>
-                {i.name || layers[layer]}
-                <small>
-                  {i.region} · {i.y}, {i.x}{" "}
-                  {pos && " · " + i.d.toFixed(1) + " km"}
-                </small>
-              </div>
-              <a
-                target="_blank"
-                href={
-                  "https://www.google.com/maps/dir/?api=1&destination=" +
-                  i.y +
-                  "," +
-                  i.x
-                }
-              >
-                <Navigation /> Marşrut
-              </a>
+          <GeoView
+            full={false}
+            vehicle={false}
+            zones={regions.map((r) => ({
+              name: r.name,
+              paths: [r.path],
+              value: r.items.length,
+              markers: r.name === region ? list : [],
+            }))}
+            selected={region}
+            pick={setRegion}
+          />
+          {!full && (
+            <div className="row mapActions">
+              <span>OSM · {data.date}</span>
+              <button className="link" onClick={() => open(layer, region)}>
+                Xəritəni aç <ArrowUpRight />
+              </button>
             </div>
-          ))}
-          {list.length > limit && (
-            <button onClick={() => more(limit + 24)}>Daha çox</button>
+          )}
+          {full && (
+            <>
+              <p>
+                ©{" "}
+                <a href="https://www.openstreetmap.org/copyright">
+                  OpenStreetMap iştirakçıları
+                </a>{" "}
+                · {data.date} · ODbL. Yalnız xəritəyə daxil edilmiş nöqtələr və
+                qapalı konturlar. Təkrar və çatışmayan qeydlər mümkündür. İş
+                rejimi və mövcudluq yoxlanılmır.
+              </p>
+              <div className="tools">
+                <select
+                  aria-label="Rayon"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                >
+                  <option value="">Bütün bölgələr</option>
+                  {regions.map((r) => (
+                    <option value={r.name} key={r.name}>
+                      {r.name} ({r.items.length})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  placeholder="Ad və ya rayon axtar"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+                <button
+                  onClick={() => {
+                    status("Məkan axtarılır…");
+                    navigator.geolocation.getCurrentPosition(
+                      ({ coords: c }) => {
+                        locate([c.latitude, c.longitude]);
+                        status("Təxmini düz xətt məsafəsi");
+                      },
+                      () => status("Məkan alınmadı"),
+                      { timeout: 10000 },
+                    );
+                  }}
+                >
+                  <LocateFixed />
+                  Yaxınımda
+                </button>
+                <a
+                  href={
+                    "https://www.google.com/maps/search/?api=1&query=" +
+                    encodeURIComponent(
+                      layers[layer] + " " + (region || "Azərbaycan"),
+                    )
+                  }
+                  target="_blank"
+                >
+                  Google Maps ↗
+                </a>
+              </div>
+              <p>
+                {list.length} nəticə · {msg}
+              </p>
+              {list.slice(0, limit).map((i, j) => (
+                <div key={j} className="entry">
+                  <MapPin />
+                  <div>
+                    {i.name || layers[layer]}
+                    <small>
+                      {i.region} · {i.y}, {i.x}{" "}
+                      {pos && " · " + i.d.toFixed(1) + " km"}
+                    </small>
+                  </div>
+                  <a
+                    target="_blank"
+                    href={
+                      "https://www.google.com/maps/dir/?api=1&destination=" +
+                      i.y +
+                      "," +
+                      i.x
+                    }
+                  >
+                    <Navigation /> Marşrut
+                  </a>
+                </div>
+              ))}
+              {list.length > limit && (
+                <button onClick={() => more(limit + 24)}>Daha çox</button>
+              )}
+            </>
           )}
         </>
       )}

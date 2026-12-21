@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { growth, paired, pearson } from "../src/analysis.ts";
+const read = (file) =>
+  JSON.parse(readFileSync("src/data/" + file + ".json", "utf8"));
+const car = Object.fromEntries(read("transport").map((m) => [m.code, m]));
+const areas = read("economic"),
+  map = read("map");
+assert.equal(
+  pearson([
+    { x: 1, y: 3 },
+    { x: 2, y: 2 },
+    { x: 3, y: 1 },
+  ]),
+  -1,
+);
+assert.equal(
+  pearson([
+    { x: 2, y: 3 },
+    { x: 2, y: 2 },
+    { x: 2, y: 1 },
+  ]),
+  null,
+);
+assert.equal(pearson([{ x: 1, y: 2 }]), null);
+assert.equal(growth(100, 400, 2), 100);
+assert.equal(growth(0, 400, 2), null);
+const sparse = { values: { 2018: 1, 2019: 4, 2022: 7 } };
+assert.deepEqual(paired(sparse, sparse, 2018, 2022, true), [
+  { year: 2019, x: 3, y: 3 },
+]);
+assert.equal(car.cars.values[2025], 1934598);
+for (const [i, m] of [car.cars, car.passenger].entries()) {
+  const regions = Object.values(areas[i]);
+  assert.equal(regions.length, 14);
+  for (let year = 2014; year <= 2025; year++)
+    assert.equal(
+      regions.reduce((s, r) => s + r.values[year], 0),
+      m.values[year],
+    );
+  const keys = regions.flatMap((z) => z.members);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.deepEqual(keys.sort(), map.regions.map((r) => r.name).sort());
+}
+for (const m of Object.values(car))
+  assert.ok(Object.values(m.values).every(Number.isFinite));
+for (const codes of [
+  ["petrol", "diesel", "gas", "hybrid", "ev"],
+  ["new", "recent", "old10", "old20"],
+]) {
+  for (let year = 2022; year <= 2025; year++)
+    assert.equal(
+      codes.reduce((s, k) => s + car[k].values[year], 0),
+      car.passenger.values[year],
+    );
+}
+console.log(
+  "Regional totals, map coverage, fleet composition and statistical checks passed.",
+);

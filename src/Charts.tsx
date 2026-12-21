@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   ResponsiveContainer,
   Area,
@@ -18,6 +18,7 @@ import {
   ChartSpline,
   Table2,
   Database,
+  ImageDown,
   ExternalLink,
 } from "lucide-react";
 import { points, fmt, amount, Metric, source, diff } from "./model";
@@ -25,12 +26,12 @@ import { officialSectorSharesByYear as shares } from "./data/local";
 export const colors = [
   "#2864f6",
   "#05a887",
-  "#8857e9",
-  "#f18233",
+  "#df3658",
+  "#177fbc",
   "#4bbdeb",
   "#ee6082",
   "#224a98",
-  "#ecc145",
+  "#51c49e",
   "#a4b2c9",
 ];
 export function Spark({
@@ -67,16 +68,89 @@ export function Spark({
     </svg>
   );
 }
-export function Trend({ m, end }: { m: Metric; end: number }) {
+export function Trend({
+  m,
+  end,
+  compare,
+}: {
+  m: Metric;
+  end: number;
+  compare: () => void;
+}) {
   const [mode, chart] = useState(0),
     [length, span] = useState(10);
+  const plot = useRef<HTMLDivElement>(null);
+  function exportPlot() {
+    const svg = plot.current?.querySelector("svg");
+    if (!svg || !last) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    const w = svg.getBoundingClientRect().width,
+      h = svg.getBoundingClientRect().height;
+    clone.setAttribute("y", "65");
+    const ns = "http://www.w3.org/2000/svg";
+    const root = document.createElementNS(ns, "svg");
+    root.setAttribute("viewBox", "0 0 " + w + " " + (h + 130));
+    root.setAttribute("width", String(w * 2));
+    root.setAttribute("height", String((h + 130) * 2));
+    root.setAttribute("font-family", "sans-serif");
+    const bg = document.createElementNS(ns, "rect");
+    bg.setAttribute("width", "100%");
+    bg.setAttribute("height", "100%");
+    bg.setAttribute("fill", "white");
+    root.append(bg, clone);
+    const label = (str: string, y: number, size = 12) => {
+      const t = document.createElementNS(ns, "text");
+      t.textContent = str;
+      t.setAttribute("x", "8");
+      t.setAttribute("y", String(y));
+      t.setAttribute("font-size", String(size));
+      t.setAttribute("fill", "#132a4c");
+      if (str.length * size * 0.6 > w - 12) {
+        t.setAttribute("textLength", String(w - 16));
+        t.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+      root.append(t);
+    };
+    label(m.name, 25, 16);
+    label(
+      first.year +
+        "–" +
+        last.year +
+        " · " +
+        (scale === 1e9 ? "mlrd " : scale === 1e6 ? "mln " : "") +
+        m.unit,
+      48,
+    );
+    label(
+      "AzərDash · " +
+        (m.updated === "DSK"
+          ? "Dövlət Statistika Komitəsi"
+          : "Dünya Bankı · " + m.updated),
+      h + 92,
+    );
+    label(source(m, +last.year), h + 112, 10);
+    const result = new XMLSerializer()
+      .serializeToString(root)
+      .replaceAll("var(--muted)", "#536781")
+      .replaceAll("var(--line)", "#d7e3f3")
+      .replaceAll("var(--card)", "white");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([result], { type: "image/svg+xml;charset=utf-8" }),
+    );
+    a.download = m.code + ".svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
   const data = points(m, end).slice(-length),
     last = data.at(-1);
+  const first = data[0],
+    values = data.map((p) => p.value);
   const Chart = mode === 0 ? AreaChart : BarChart;
   const scale =
-    Math.max(...data.map((p) => p.value)) >= 1e9
+    Math.max(...values.map(Math.abs)) >= 1e9
       ? 1e9
-      : Math.max(...data.map((p) => p.value)) >= 1e6
+      : Math.max(...values.map(Math.abs)) >= 1e6
         ? 1e6
         : 1;
   return (
@@ -84,6 +158,15 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
       <div className="row">
         <h2>{m.name}</h2>
         <div className="tabs">
+          {mode !== 2 && last && (
+            <button
+              aria-label="Qrafiki SVG kimi yüklə"
+              title="SVG"
+              onClick={exportPlot}
+            >
+              <ImageDown />
+            </button>
+          )}
           {[ChartSpline, ChartColumn, Table2].map((Icon, i) => (
             <button
               aria-label={["Xətt", "Sütun", "Cədvəl"][i]}
@@ -112,7 +195,29 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
           <option value="100">Bütün dövr</option>
         </select>
       </div>
-      <div className="plot">
+      {last && (
+        <div className="insights">
+          <div>
+            <small>Minimum</small>
+            <b>{fmt(Math.min(...values) / scale)}</b>
+          </div>
+          <div>
+            <small>Orta</small>
+            <b>
+              {fmt(values.reduce((s, v) => s + v, 0) / values.length / scale)}
+            </b>
+          </div>
+          <div>
+            <small>Maksimum</small>
+            <b>{fmt(Math.max(...values) / scale)}</b>
+          </div>
+          <div>
+            <small>Dəyişmə</small>
+            <b>{diff(m, +last.year, +first.year)}</b>
+          </div>
+        </div>
+      )}
+      <div className="plot" ref={plot}>
         {!last ? (
           "Məlumat yoxdur"
         ) : mode === 2 ? (
@@ -140,7 +245,7 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
         ) : (
           <ResponsiveContainer>
             <Chart
-              data={data}
+              data={data.map((p) => ({ ...p, year: +p.year }))}
               margin={{ left: 0, right: 18, top: 12, bottom: 0 }}
             >
               <CartesianGrid
@@ -150,6 +255,10 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
               />
               <XAxis
                 dataKey="year"
+                type={mode === 0 && data.length > 1 ? "number" : "category"}
+                domain={["dataMin", "dataMax"]}
+                allowDecimals={false}
+                padding={{ left: 12, right: 12 }}
                 tickLine={false}
                 axisLine={false}
                 dy={7}
@@ -179,7 +288,11 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
                   stroke={colors[0]}
                   fill={colors[0]}
                   fillOpacity={0.085}
-                  dot={{ r: 4, fill: "var(--card)", strokeWidth: 2 }}
+                  dot={{
+                    r: data.length > 18 ? 2 : 3,
+                    fill: "var(--card)",
+                    strokeWidth: 2,
+                  }}
                   isAnimationActive={false}
                 />
               ) : (
@@ -195,18 +308,23 @@ export function Trend({ m, end }: { m: Metric; end: number }) {
           </ResponsiveContainer>
         )}
       </div>
-      <a className="foot" href={source(m, +last?.year!)} target="_blank">
-        <Database />
-        {m.updated === "DSK"
-          ? "Dövlət Statistika Komitəsi"
-          : "Dünya Bankı · " + m.updated}
-        <ExternalLink />
-      </a>
+      <div className="row trendActions">
+        <a className="foot" href={source(m, +last?.year!)} target="_blank">
+          <Database />
+          {m.updated === "DSK"
+            ? "Dövlət Statistika Komitəsi"
+            : "Dünya Bankı · " + m.updated}
+          <ExternalLink />
+        </a>
+        <button className="link" onClick={compare}>
+          Müqayisə et ↗
+        </button>
+      </div>
     </section>
   );
 }
-export function Sectors() {
-  const [year, set] = useState("2025");
+export function Sectors({ end }: { end: number }) {
+  const [year, set] = useState(shares[end] ? String(end) : "2025");
   const data = shares[year];
   return (
     <section className="panel">
