@@ -9,6 +9,9 @@ import "@fontsource-variable/onest";
 import "./index.css";
 import "./current.css";
 import "./illustrations.css";
+import "./styles/forms.css";
+import "./styles/motion.css";
+import { finishIntro, startReveal } from "./shared/motion";
 
 function Root() {
   const [reload, set] = useState(0);
@@ -26,9 +29,12 @@ loadLanguage()
   .catch(() => {}) // without a dictionary the interface falls back to Azerbaijani
   .then(() => {
     localizeMetrics();
-    createRoot(document.getElementById("root")!).render(
+    const root = document.getElementById("root")!;
+    createRoot(root).render(
       <StrictMode>
         <Root />
       </StrictMode>,
     );
+    startReveal(root);
+    requestAnimationFrame(() => requestAnimationFrame(finishIntro));
   });

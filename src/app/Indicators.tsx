@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { CountUp } from "../shared/CountUp";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -132,9 +133,13 @@ export function Indicators(props: IndicatorView) {
                             : m.name}
                       </div>
                       <strong>
-                        {m.code === "pop2"
-                          ? fmt(v, 1) + " " + td("min nəfər")
-                          : amount(v, m.unit)}
+                        <CountUp
+                          value={
+                            m.code === "pop2"
+                              ? fmt(v, 1) + " " + td("min nəfər")
+                              : amount(v, m.unit)
+                          }
+                        />
                       </strong>
                       <div className="bottom">
                         {d !== "—" && (

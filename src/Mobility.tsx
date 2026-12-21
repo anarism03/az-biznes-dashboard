@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CountUp } from "./shared/CountUp";
 import { ArrowUpRight, CarFront } from "lucide-react";
 import { Metric, fmt, diff, download } from "./model";
 import { label, useSheet } from "./feeds";
@@ -96,7 +97,9 @@ export function Mobility({
             ))}
         </div>
         <div className="snapshot">
-          <b>{fmt(v)}</b>
+          <b>
+            <CountUp value={fmt(v)} />
+          </b>
           <small>
             {td(m.unit)} · {year}
           </small>

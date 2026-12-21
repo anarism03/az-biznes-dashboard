@@ -1,0 +1,126 @@
+/* Scroll reveal: content fades up as it enters the screen (see shared/motion.ts). */
+.rv {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+}
+.rv.rv-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-delay, 0ms),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rv-delay, 0ms);
+}
+
+/* First visit: sidebar and header slide in after the intro screen. */
+body.intro .app > aside {
+  animation: intro-side 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+body.intro .app header {
+  animation: intro-down 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+body.intro .app aside nav a {
+  animation: intro-item 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+body.intro .app aside nav a:nth-of-type(1) {
+  animation-delay: 0.18s;
+}
+body.intro .app aside nav a:nth-of-type(2) {
+  animation-delay: 0.21s;
+}
+body.intro .app aside nav a:nth-of-type(3) {
+  animation-delay: 0.24s;
+}
+body.intro .app aside nav a:nth-of-type(4) {
+  animation-delay: 0.27s;
+}
+body.intro .app aside nav a:nth-of-type(5) {
+  animation-delay: 0.30s;
+}
+body.intro .app aside nav a:nth-of-type(6) {
+  animation-delay: 0.33s;
+}
+body.intro .app aside nav a:nth-of-type(7) {
+  animation-delay: 0.36s;
+}
+body.intro .app aside nav a:nth-of-type(8) {
+  animation-delay: 0.39s;
+}
+body.intro .app aside nav a:nth-of-type(9) {
+  animation-delay: 0.42s;
+}
+body.intro .app aside nav a:nth-of-type(10) {
+  animation-delay: 0.45s;
+}
+body.intro .app aside nav a:nth-of-type(11) {
+  animation-delay: 0.48s;
+}
+body.intro .app aside nav a:nth-of-type(12) {
+  animation-delay: 0.51s;
+}
+body.intro .app aside nav a:nth-of-type(13) {
+  animation-delay: 0.54s;
+}
+body.intro .app aside nav a:nth-of-type(14) {
+  animation-delay: 0.57s;
+}
+body.intro .app aside nav a:nth-of-type(15) {
+  animation-delay: 0.60s;
+}
+body.intro .app aside nav a:nth-of-type(16) {
+  animation-delay: 0.63s;
+}
+body.intro .app aside nav a:nth-of-type(17) {
+  animation-delay: 0.66s;
+}
+body.intro .app aside nav a:nth-of-type(18) {
+  animation-delay: 0.69s;
+}
+body.intro .app aside nav a:nth-of-type(19) {
+  animation-delay: 0.72s;
+}
+body.intro .app aside nav a:nth-of-type(20) {
+  animation-delay: 0.75s;
+}
+@keyframes intro-side {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes intro-down {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+@keyframes intro-item {
+  from {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+}
+
+/* Counters keep their width while digits change. */
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards lift slightly on hover. */
+.app .panel.kpi,
+.app .panel.instant {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.app .panel.kpi:hover,
+.app .panel.instant:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px #1f46731a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv {
+    opacity: 1;
+    transform: none;
+  }
+}
