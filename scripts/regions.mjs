@@ -133,9 +133,34 @@ try {
   await page.waitForTimeout(300);
   assert.equal((await page.locator("header").boundingBox()).y, 0);
   await fits();
+  const layerParam = () => new URL(page.url()).searchParams.get("l");
+  for (const id of ["school", "charging_station", "hospital"]) {
+    await page.goto(url + "&l=" + id);
+    await page.locator('.subTabs [aria-selected="true"] small').waitFor();
+    await page.locator(".poiList .entry").first().waitFor();
+    assert.equal(layerParam(), id);
+  }
+  await page.getByRole("tab", { name: "Nəqliyyat" }).click();
+  assert.equal(layerParam(), "fuel");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(layerParam(), "bank");
+  await page.getByRole("tab", { name: "Statistika" }).click();
+  assert.equal(layerParam(), "population");
+  assert.ok(await page.locator('.subTabs [role="tab"]', { hasText: "Elektrik stansiyaları" }).isDisabled());
+  await page.goto(url + "&l=museum");
+  await page.locator(".poiList .entry").first().waitFor();
+  for (let i = 0; i < 3; i++) {
+    await page.getByLabel("Yaxınlaşdır", { exact: true }).click();
+    await page.waitForTimeout(500);
+  }
+  assert.ok((await page.locator(".poiPoint, .poiCluster").count()) > 0);
+  await page.locator(".poiList .entry .link").first().click();
+  await page.locator(".poiCard").waitFor();
+  assert.match(await content(".poiCard"), /Yol göstər[\s\S]*Google Maps[\s\S]*Apple Maps[\s\S]*Yandex Maps/);
+  await fits();
   assert.deepEqual(errors, []);
   console.log(
-    "Verified population totals, deposits, comparison, layout, sticky header, timestamps, five-request quota and expiry.",
+    "Verified population totals, deposits, comparison, layout, sticky header, timestamps, five-request quota, expiry and map layers.",
   );
 } finally {
   await browser.close();

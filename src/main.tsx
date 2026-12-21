@@ -11,6 +11,7 @@ import "./current.css";
 import "./illustrations.css";
 import "./styles/forms.css";
 import "./styles/motion.css";
+import "./styles/layers.css";
 import { finishIntro, startReveal } from "./shared/motion";
 
 function Root() {

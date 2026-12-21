@@ -7,14 +7,15 @@ import { fmt, download } from "./model";
 import { useSheet, label } from "./feeds";
 import economic from "./data/economic.json";
 import data from "./data/map.json";
+import { cluster, projectX, projectY } from "./map/geo";
 
 type Area = { members: string[]; values: Record<number, number> };
 type Zone = {
   name: string;
   paths: string[];
   value: number;
-  markers?: { x: number; y: number; name: string }[];
 };
+type Point = { x: number; y: number; label: string };
 /** Regional vehicle breakdown: DSK publishes economic-region totals from 2014. */
 export const REGIONAL_FIRST = 2014;
 export const REGIONAL_LAST = Math.max(
@@ -85,7 +86,19 @@ export function GeoView({
   vehicle,
   full,
   thematic,
+  points,
+  onPoint,
+  current,
+  target,
+  thresholds: scale,
+  unit: unitName,
 }: {
+  points?: Point[];
+  onPoint?: (i: number) => void;
+  current?: number;
+  target?: { x: number; y: number } | null;
+  thresholds?: number[];
+  unit?: string;
   thematic?: {
     total: number;
     thresholds: number[];
@@ -117,10 +130,22 @@ export function GeoView({
     () => zones.map((z) => ({ name: z.name, ...extent(z)! })).filter((l) => l.size),
     [zones],
   );
-  const markers = active?.markers || [];
+  const projected = useMemo(
+    () => (points ?? []).map((p) => ({ x: projectX(p.x), y: projectY(p.y) })),
+    [points],
+  );
+  const showPoints = !!points && cam.zoom >= 2.5;
+  const groups = showPoints ? cluster(projected, cam.box, 34 * s) : [];
+  useEffect(() => {
+    if (!target) return;
+    const w = 442 / 9;
+    cam.fly([projectX(target.x) - w / 2, projectY(target.y) - w * 0.4, w, w * 0.8].join(" "));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
   const total = thematic?.total ?? zones.reduce((s, r) => s + r.value, 0);
   const thresholds =
     thematic?.thresholds ??
+    scale ??
     (vehicle ? [50000, 75000, 100000, 125000, 200000] : [1, 5, 15, 35, 75]);
   const compact = vehicle || thematic?.compact;
   const color = (value: number) =>
@@ -291,31 +316,60 @@ export function GeoView({
               </text>
             </g>
           )}
-          {zoomed &&
-            markers.map((m, i) => (
-              <a
-                key={i}
-                target="_blank"
-                href={
-                  "https://www.google.com/maps/search/?api=1&query=" +
-                  m.y +
-                  "," +
-                  m.x
-                }
-                aria-label={m.name || "Google Maps"}
-              >
-                <circle
-                  cx={(m.x - 44.7) * 72}
-                  cy={(42 - m.y) * 94}
-                  r={(markers.length > 100 ? 2 : 5) * unit}
-                  stroke="white"
-                  strokeWidth={unit}
-                  fill="#df2853"
-                >
-                  <title>{m.name || m.y + ", " + m.x}</title>
-                </circle>
-              </a>
-            ))}
+          {showPoints && (
+            <g className="poiPoints">
+              {groups.map((g) =>
+                g.items.length > 1 ? (
+                  <g
+                    key={"c" + g.items[0]}
+                    className="poiCluster"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t("{n} obyekt", { n: g.items.length })}
+                    transform={"translate(" + g.x + "," + g.y + ") scale(" + s + ")"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const w = Math.max((g.x1 - g.x0) * 1.6, (g.y1 - g.y0) * 2, 3);
+                      cam.fly([g.x - w / 2, g.y - w * 0.4, Math.min(w, cam.box.w / 2.5), Math.min(w, cam.box.w / 2.5) * 0.8].join(" "));
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        (e.currentTarget as SVGGElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+                      }
+                    }}
+                  >
+                    <circle r={g.items.length >= 100 ? 13 : g.items.length >= 10 ? 11 : 9} />
+                    <text textAnchor="middle" dominantBaseline="central">
+                      {g.items.length >= 1000 ? Math.round(g.items.length / 100) / 10 + "k" : g.items.length}
+                    </text>
+                  </g>
+                ) : (
+                  <g
+                    key={"p" + g.items[0]}
+                    className={"poiPoint" + (g.items[0] === current ? " on" : "")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={points![g.items[0]].label}
+                    transform={"translate(" + g.x + "," + g.y + ") scale(" + s + ")"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPoint?.(g.items[0]);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onPoint?.(g.items[0]);
+                      }
+                    }}
+                  >
+                    <circle r={g.items[0] === current ? 7 : 5} />
+                    <title>{points![g.items[0]].label}</title>
+                  </g>
+                ),
+              )}
+            </g>
+          )}
           {!zoomed && (
             <>
               {cities.map(([label, x, y]) => (
@@ -420,7 +474,7 @@ export function GeoView({
             (focus && total > 0 ? (
               <small>{t("{share}% pay", { share: fmt((focus.value * 100) / total, 1) })}</small>
             ) : (
-              <small>{vehicle ? t("avtomobil") : t("obyekt")}</small>
+              <small>{vehicle ? t("avtomobil") : unitName ?? t("obyekt")}</small>
             ))}
         </div>
       </div>

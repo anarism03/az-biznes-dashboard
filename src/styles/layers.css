@@ -1,0 +1,210 @@
+.layerTabs {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 4px;
+  min-width: 0;
+}
+.groupTabs,
+.atlasNav.subTabs {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+  margin: 0;
+  scroll-snap-type: x proximity;
+}
+.groupTabs button,
+.subTabs button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.groupTabs button {
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.groupTabs button[aria-selected="true"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.dark .groupTabs button[aria-selected="true"] {
+  color: #0f1725;
+}
+.subTabs button {
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+}
+.subTabs button[aria-selected="true"],
+.subTabs button:not(:disabled):hover {
+  background: var(--light);
+  color: var(--blue);
+}
+.subTabs button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.groupTabs svg,
+.subTabs svg {
+  width: 15px;
+  height: 15px;
+}
+.subTabs small {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--card);
+  color: inherit;
+}
+.groupTabs button:focus-visible,
+.subTabs button:focus-visible,
+.poiPoint:focus-visible,
+.poiCluster:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.poiPoint,
+.poiCluster {
+  cursor: pointer;
+}
+.poiPoint circle {
+  fill: #df2853;
+  stroke: white;
+  stroke-width: 1.6;
+}
+.poiPoint.on circle {
+  fill: #ff9f1c;
+  stroke: #12366c;
+  stroke-width: 2;
+}
+.poiCluster circle {
+  fill: #12366c;
+  fill-opacity: 0.88;
+  stroke: white;
+  stroke-width: 2;
+}
+.poiCluster text {
+  fill: white;
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.poiCluster:hover circle {
+  fill: var(--blue);
+}
+.poiCard {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  display: grid;
+  gap: 10px;
+}
+.poiCard .poiHead {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.poiCard .poiHead > svg {
+  flex: none;
+  color: var(--blue);
+  margin-top: 3px;
+}
+.poiCard .poiHead div {
+  flex: 1;
+  min-width: 0;
+}
+.poiCard h3 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.poiCard .poiHead small {
+  color: var(--muted);
+}
+.poiCard dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.poiCard dt {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--muted);
+}
+.poiCard dt svg {
+  width: 14px;
+  height: 14px;
+}
+.poiCard dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.poiCard a {
+  color: var(--blue);
+}
+.directions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.directions span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-weight: 600;
+}
+.directions span svg {
+  width: 15px;
+  height: 15px;
+}
+.directions a {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--light);
+  text-decoration: none;
+  font-size: 12px;
+}
+.poiList .entry .link {
+  display: block;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: inherit;
+  background: none;
+}
+.locateMsg {
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .poiCard dl {
+    grid-template-columns: 1fr;
+  }
+  .poiCard dt {
+    margin-top: 4px;
+  }
+}

@@ -7,7 +7,6 @@ import dataRu from "../src/i18n/data.ru.json";
 import { loadLanguage, setLang, t, td } from "../src/i18n";
 import { metrics, groups, fmt, amount } from "../src/model";
 import resources from "../src/data/resources.json";
-import { layers } from "../src/Atlas";
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 const dicts = { en: uiEn as Record<string, string>, ru: uiRu as Record<string, string> };
@@ -40,7 +39,6 @@ describe("data vocabulary", () => {
     ...metrics.map((m) => m.name),
     ...groups,
     ...metrics.map((m) => m.unit).filter((u) => /[a-zəğıöşüç]/i.test(u) && !/^[$%₼‰]/.test(u)),
-    ...Object.values(layers),
     ...resources.flatMap((r) => [r.group, r.kind, r.material]),
   ];
   for (const lang of ["en", "ru"] as const)
