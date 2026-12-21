@@ -1,3 +1,4 @@
+import { Illustration } from "./Illustration";
 import { useState } from "react";
 import { fmt, Metric, source } from "./model";
 import { clock } from "./feeds";
@@ -65,14 +66,15 @@ export function Explore({
         <h2>Mənim sahəm</h2>
         <small>Son mövcud il</small>
       </div>
-      <div className="tools">
+      <div
+        className="illustrated professions"
+        role="group"
+        aria-label="Peşə seçimi"
+      >
         {themes.map(([name], i) => (
-          <button
-            key={name}
-            className={"chip " + (i === tab ? "on" : "")}
-            onClick={() => set(i)}
-          >
-            {name}
+          <button key={name} aria-pressed={i === tab} onClick={() => set(i)}>
+            <Illustration index={i} />
+            <span>{name}</span>
           </button>
         ))}
       </div>

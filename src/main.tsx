@@ -81,6 +81,8 @@ import { annualOfficialMacro } from "./data/local";
 import "@fontsource-variable/onest";
 import "./index.css";
 import "./current.css";
+import "./illustrations.css";
+import panorama from "./art/baku.webp";
 const live = "Canlı məlumat",
   lab = "Təhlil",
   cars = "Avtomobillər",
@@ -391,18 +393,30 @@ function App({ refresh }: { refresh: () => void }) {
           </button>
         </header>
         <article>
-          <div className="title">
+          <div className={isHome ? "title homeTitle" : "title"}>
             <div>
               <div className="country">
                 <b className="mini">
                   <BrandLogo size={34} />
-                  AzərDash ·{" "}
+                  AzərDash
                 </b>
-                🇦🇿 &nbsp; Azərbaycan <ChevronRight />{" "}
-                {groups.includes(page) ? "Sahələr" : "Statistika"}
+                <span className="crumbs">
+                  🇦🇿 &nbsp; Azərbaycan <ChevronRight />
+                  {groups.includes(page) ? "Sahələr" : "Statistika"}
+                </span>
               </div>
               <h1>{page}</h1>
             </div>
+            {isHome && (
+              <img
+                className="skyline"
+                src={panorama}
+                width={810}
+                height={270}
+                alt=""
+                decoding="async"
+              />
+            )}
             <div className="tools">
               {page !== live &&
                 page !== lab &&

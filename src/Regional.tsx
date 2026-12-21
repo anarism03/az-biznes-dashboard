@@ -1,3 +1,4 @@
+import { Illustration } from "./Illustration";
 import { useReportFeed } from "./feeds";
 import { useState, useEffect } from "react";
 import {
@@ -553,7 +554,16 @@ function People(props: Props) {
     </>
   );
 }
-const types = ["Hamısı", ...new Set(resources.map((r) => r.group))];
+const types = [
+  "Hamısı",
+  "Qızıl",
+  "Filiz",
+  "Qeyri-filiz",
+  "Enerji",
+  "Sular",
+  "Təbiət",
+  "Vulkanlar",
+];
 const icons = [
   Mountain,
   Gem,
@@ -634,9 +644,12 @@ function Nature(props: Props) {
   };
   return (
     <>
-      <div className="resourceTabs">
+      <div
+        className="resourceTabs illustrated"
+        role="group"
+        aria-label="Sərvət növü"
+      >
         {types.map((g, i) => {
-          const Icon = icons[i];
           return (
             <button
               aria-pressed={g === group}
@@ -647,8 +660,8 @@ function Nature(props: Props) {
                 only(false);
               }}
             >
-              <Icon />
-              {g}
+              <Illustration index={i} />
+              <span>{g}</span>
               <small>
                 {g === "Hamısı"
                   ? resources.length
