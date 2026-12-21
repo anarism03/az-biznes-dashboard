@@ -63,6 +63,30 @@ Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki i
 - Əl ilə yeniləmə bütün bölmələr üzrə eyni brauzerdə son 10 dəqiqə ərzində 5 dəfə mümkündür. Tarixçə localStorage-da saxlanır. Avtomatik yoxlamalar bu limitə daxil edilmir. Sorğu və uğurlu cavabın alınması Bakı vaxtı ilə göstərilir. Mənbənin yoxlanma tarixi keşə görə fərqlənə bilər.
 - `node scripts/regions.mjs` ilə rayon cəmlərini, axtarışı, müqayisəni, mobil tərtibatı və yeniləmə limitini yoxlayın. CHROME və URL dəyişənləri brauzer testindəki qaydada seçilir.
 
+## Data pipeline (OpenStreetMap)
+
+- Mənbə: [Geofabrik](https://download.geofabrik.de/asia/azerbaijan.html) `azerbaijan-latest.osm.pbf` və Natural Earth ölkə sərhədləri. Lisenziya: © OpenStreetMap iştirakçıları, [ODbL](https://www.openstreetmap.org/copyright).
+- `python -m pip install -r scripts/requirements-data.txt`, sonra `python scripts/map.py <pbf> <countries.geojson>` (`src/data/map.json`: yalnız rayon konturları və qonşular) və `python scripts/poi.py <pbf> <countries.geojson>` (`public/poi/<qat>.json` + `public/poi/index.json`: rayonlar üzrə saylar, OSM tarixi).
+- `.github/workflows/data.yml` hər ayın 3-ü (və əl ilə `workflow_dispatch`) faylları yenidən qurur, `npm run test:data` işlədir və dəyişiklik varsa `data/osm` budağından PR açır.
+- `scripts/verify.mjs` hər qat üçün sətir sayının, rayon cəmlərinin və koordinatların düzgünlüyünü yoxlayır.
+
+## Xəritə qatları
+
+- Qatlar `src/map/layers.ts` reyestrindədir: qrup (Statistika, Əyləncə, İdman, Mədəniyyət, Yemək, Səhiyyə, Təhsil, Nəqliyyat, Xidmətlər, Təbiət) → alt qat. Yeni qat üçün `poi.py`-da `LAYERS`-ə tag, `layers.ts`-ə ad və ikon əlavə edin. Köhnə `?l=` keçidləri işləyir.
+- Qat faylları yalnız seçiləndə yüklənir. Rayonlar sayla və ya "10 min nəfərə" nisbətlə rənglənir (əhali: DSK, 20 min nəfərdən az rayonlar reytinqə düşmür). 2.5x yaxınlaşdırmadan sonra nöqtələr və klasterlər görünür.
+- "Yaxınımda" yeri yalnız brauzerdə istifadə edir, koordinat serverə göndərilmir. İş saatları sadə `opening_hours` formatlarından Bakı vaxtı ilə oxunur, qalanları "naməlum" sayılır.
+- Yalnız OpenStreetMap-də qeyd olunanlar göstərilir: təkrar və çatışmayan qeydlər ola bilər.
+
+## Rayon səhifələri
+
+- `/rayon` siyahı, `/rayon/<slug>` (məs. `/rayon/seki`, `/en/rayon/seki`): əhali dinamikası, ərazi və sıxlıq, təbii sərvətlər, bütün OSM kateqoriyaları üzrə say və nisbət, kiçik xəritə, qonşu rayonlarla müqayisə, "Çap et / PDF".
+- `/muqayise?a=<slug>&b=<slug>` iki rayonu yan-yana göstərir.
+- Səhifə başlığı və `description`/`og:*` meta rayona görə yenilənir.
+
+## Oflayn
+
+- `public/sw.js` tətbiq qabığını, `/assets/` və `/poi/` fayllarını keşləyir; `/api/` və `/rates/` keşlənmir. İnternet olmadıqda son nüsxə açılır, status sətrində "Oflayn — son nüsxə" yazılır.
+
 ## Dillər (az · en · ru)
 
 - Ünvan dili seçir: `/xerite` Azərbaycanca, `/en/xerite` English, `/ru/xerite` Русский.

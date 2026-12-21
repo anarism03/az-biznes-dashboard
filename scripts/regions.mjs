@@ -211,6 +211,18 @@ try {
   await page.locator(".districtIndex a").first().click();
   await page.waitForURL(/\/en\/rayon\/quba$/);
   await fits();
+  const catalog = page.locator("nav a small").first();
+  assert.match(await catalog.getAttribute("aria-label"), /^\d+ statistical indicators$/);
+  await page.goto(base + "/rayon/seki");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.locator(".kpis").waitFor();
+  await ctx.setOffline(true);
+  await page.goto(base + "/rayon/quba");
+  await page.locator(".kpis").waitFor();
+  await page.goto(base + "/");
+  await page.waitForFunction(() => /Oflayn — son nüsxə|Offline — last copy/.test(document.querySelector(".syncbar")?.textContent ?? ""));
+  await ctx.setOffline(false);
   assert.deepEqual(errors, []);
   console.log(
     "Verified population totals, deposits, comparison, layout, sticky header, timestamps, five-request quota, expiry and map layers.",

@@ -408,7 +408,6 @@
  "İnflyasiya kalkulyatoru": "Inflation calculator",
  "İnformasiya və rabitə": "Information and communication",
  "İnterfeys və göstərici adları Azərbaycan, ingilis və rus dillərindədir. Yer adları, mənbə qeydləri və təbii sərvət təsvirləri mənbədə olduğu kimi Azərbaycan dilində saxlanılır.": "The interface and indicator names are available in Azerbaijani, English and Russian. Place names, source notes and natural-resource descriptions stay in Azerbaijani as published by the source.",
- "İnternet bağlantısı yoxdur": "No internet connection",
  "İnvestisiya": "Investment",
  "İnvestisiyalar": "Investment",
  "İqtisadi artım və işsizlik": "Economic growth and unemployment",
@@ -582,5 +581,7 @@
  "Birinci rayon": "First district",
  "İkinci rayon": "Second district",
  "Yerlərini dəyiş": "Swap",
- "OpenStreetMap-də qeyd olunanlar: 10 min nəfərə düşən say (mötərizədə ümumi say).": "Mapped in OpenStreetMap: count per 10,000 people (total in brackets)."
+ "OpenStreetMap-də qeyd olunanlar: 10 min nəfərə düşən say (mötərizədə ümumi say).": "Mapped in OpenStreetMap: count per 10,000 people (total in brackets).",
+ "{n} statistik göstərici": "{n} statistical indicators",
+ "Oflayn — son nüsxə": "Offline — last copy"
 }

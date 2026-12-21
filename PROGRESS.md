@@ -41,8 +41,10 @@
 - Cədvəl: əhali, ərazi, sıxlıq və hər OSM kateqoriyası üzrə 10 min nəfərə düşən say (ümumi say mötərizədə); böyük dəyər vurğulanır, fərq % yaşıl/qırmızı.
 - Rayon səhifəsində "Müqayisə et" düyməsi (ilk qonşu ilə açılır).
 
-## Növbəti addım
-Mərhələ 7 — sidebar sayğacı üçün `title`/`aria-label`, PWA oflayn (CSP ilə uyğun), "Oflayn — son nüsxə", README bölmələri.
+## Mərhələ 7 — Əlçatanlıq, PWA, README ✅
+- Sidebar-da "Göstəricilər" sayğacına `title` və `aria-label` ("{n} statistik göstərici").
+- `public/sw.js` (asılılıqsız, CSP ilə uyğun, inline script yoxdur): shell + `/assets/` (cache-first) + `/poi/` və digər statik fayllar (network-first). `/api/`, `/rates/` keşlənmir. Status: "Oflayn — son nüsxə".
+- README: data pipeline, xəritə qatları, rayon səhifələri, oflayn.
 
-## Qeyd
-`scripts/i18n-keys.mjs` Windows-da `new URL().pathname` səbəbindən yıxılır (köhnə problem, CI Linux-da keçir). Lokal yoxlamada müvəqqəti patch işlədilir, commit edilmir.
+## Növbəti addım
+Mərhələ 8 — bütün testlər, PR (istifadəçinin icazəsi ilə), hesabat.

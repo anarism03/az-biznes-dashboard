@@ -226,7 +226,11 @@ export function App({ refresh }: { refresh: () => void }) {
       >
         <Icon aria-hidden />
         {label}
-        {count != null && <small>{count}</small>}
+        {count != null && (
+          <small title={t("{n} statistik göstərici", { n: count })} aria-label={t("{n} statistik göstərici", { n: count })}>
+            {count}
+          </small>
+        )}
       </a>
     );
   };
