@@ -13,6 +13,7 @@ import {
   Sun,
 } from "lucide-react";
 import { BrandLogo } from "../components/brand/BrandLogo";
+import panorama from "../art/baku.webp";
 import { metrics, groups, points, download, source, type Metric } from "../model";
 import { Status, useWorld } from "../live";
 import { Weather, Current, useConditions, Releases } from "../Current";
@@ -328,18 +329,30 @@ export function App({ refresh }: { refresh: () => void }) {
           </button>
         </header>
         <article>
-          <div className="title">
+          <div className={isHome ? "title homeTitle" : "title"}>
             <div>
               <div className="country">
                 <b className="mini">
                   <BrandLogo size={34} />
-                  AzərDash ·{" "}
+                  AzərDash
                 </b>
-                🇦🇿 &nbsp; Azərbaycan <ChevronRight aria-hidden />{" "}
-                {id === "group" ? "Sahələr" : "Statistika"}
+                <span className="crumbs">
+                  🇦🇿 &nbsp; Azərbaycan <ChevronRight aria-hidden />
+                  {id === "group" ? "Sahələr" : "Statistika"}
+                </span>
               </div>
               <h1>{page}</h1>
             </div>
+            {isHome && (
+              <img
+                className="skyline"
+                src={panorama}
+                width={810}
+                height={270}
+                alt=""
+                decoding="async"
+              />
+            )}
             <div className="tools">
               {!NO_TOOLS.includes(id) && (
                 <>

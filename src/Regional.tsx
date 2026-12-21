@@ -1,3 +1,4 @@
+import { Illustration } from "./Illustration";
 import { useReportFeed } from "./feeds";
 import { useState, useEffect } from "react";
 import {
@@ -548,7 +549,17 @@ function People(props: Props) {
     </>
   );
 }
-const types = ["Hamısı", ...new Set(resources.map((r) => r.group))];
+/** Fixed order: position i is the i-th picture in src/art/resources.webp. */
+const types = [
+  "Hamısı",
+  "Qızıl",
+  "Filiz",
+  "Qeyri-filiz",
+  "Enerji",
+  "Sular",
+  "Təbiət",
+  "Vulkanlar",
+];
 /** Looked up by group name so a new group in resources.json cannot break the list. */
 const groupIcons: Record<string, typeof Mountain> = {
   Hamısı: Mountain,
@@ -561,6 +572,9 @@ const groupIcons: Record<string, typeof Mountain> = {
   Vulkanlar: Waves,
 };
 const iconFor = (group: string) => groupIcons[group] ?? Mountain;
+// A group added to resources.json without artwork still gets a tab (without a picture).
+for (const g of new Set(resources.map((r) => r.group)))
+  if (!types.includes(g)) types.push(g);
 /** State bodies and the state gold company count as official; other sites are media or reference. */
 const OFFICIAL = ["gov.az", "azergold.az"];
 export const sourceKind = (url: string) => {
@@ -639,9 +653,12 @@ function Nature(props: Props) {
   };
   return (
     <>
-      <div className="resourceTabs">
-        {types.map((g) => {
-          const Icon = iconFor(g);
+      <div
+        className="resourceTabs illustrated"
+        role="group"
+        aria-label="Sərvət növü"
+      >
+        {types.map((g, i) => {
           return (
             <button
               aria-pressed={g === group}
@@ -652,8 +669,8 @@ function Nature(props: Props) {
                 only(false);
               }}
             >
-              <Icon />
-              {g}
+              {i < 8 && <Illustration index={i} />}
+              <span>{g}</span>
               <small>
                 {g === "Hamısı"
                   ? resources.length

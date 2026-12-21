@@ -16,6 +16,7 @@ test-results/
 *.jpg
 *.jpeg
 *.webp
+!src/art/*.webp
 *.gif
 
 # Dissertasiya qaralamaları açıq repoya düşməsin

@@ -6,6 +6,7 @@ import { upgradeLegacyUrl } from "./app/navigation";
 import "@fontsource-variable/onest";
 import "./index.css";
 import "./current.css";
+import "./illustrations.css";
 
 function Root() {
   const [reload, set] = useState(0);
