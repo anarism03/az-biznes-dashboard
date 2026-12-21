@@ -34,10 +34,13 @@ def project(coords):
 if __name__=='__main__':
     regions,mask=load_regions(sys.argv[1],sys.argv[2])
     result=[]
+    names=list(regions)
+    tree=shapely.STRtree(list(regions.values()))
     for name,s in regions.items():
+        near=sorted(names[i] for i in tree.query(s.buffer(.005)) if names[i]!=name and regions[names[i]].distance(s)<.005)
         if name in CLIPPED:
             s=s.intersection(mask)
         path=''.join(project(r.coords) for poly in shapely.get_parts(s.simplify(.006)) if poly.area>.0001 for r in [poly.exterior,*poly.interiors])
-        result.append(dict(name=name,path=path))
+        result.append(dict(name=name,path=path,neighbors=near))
     json.dump(dict(date=osm_date(sys.argv[1]),regions=result),open('src/data/map.json','w',encoding='utf-8'),ensure_ascii=False)
     print(len(result),'regions')

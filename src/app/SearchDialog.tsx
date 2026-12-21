@@ -3,6 +3,7 @@ import { CarFront, MapPinned, X } from "lucide-react";
 import type { Metric } from "../model";
 import { match } from "../shared/search";
 import { t, td } from "../i18n";
+import { districtSlug } from "./pages";
 
 /** Extra words people type for a topic (job titles, everyday names). */
 const synonyms: Record<string, string> = {
@@ -42,6 +43,7 @@ export function SearchDialog({
   onMetric,
   onPlace,
   onResource,
+  onDistrict,
   onClose,
 }: {
   dialog: RefObject<HTMLDialogElement>;
@@ -54,6 +56,7 @@ export function SearchDialog({
   onMetric: (m: Metric) => void;
   onPlace: (layer: string, place?: string) => void;
   onResource: (group: string, name: string) => void;
+  onDistrict: (slug: string) => void;
   onClose: () => void;
 }) {
   // District and deposit search needs the map module; load it only when the dialog opens.
@@ -85,13 +88,18 @@ export function SearchDialog({
         regional?.districts
           .filter((n) => match(n + " əhali rayon " + t("əhali rayon"), q))
           .slice(0, 5)
-          .map((n) => (
+          .flatMap((n) => [
+            <button key={"d" + n} onClick={() => onDistrict(districtSlug(n))}>
+              <MapPinned />
+              {n}
+              <small>{t("Rayon səhifəsi")}</small>
+            </button>,
             <button key={n} onClick={() => onPlace("population", n)}>
               <MapPinned />
               {n}
               <small>{td("Əhali")}</small>
-            </button>
-          ))}
+            </button>,
+          ])}
       {open &&
         q.trim() &&
         regional

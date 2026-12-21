@@ -23,8 +23,15 @@
 - Əhalisi 20 000-dən az rayonlar (Xankəndi, Naftalan, Ağdərə, Xocavənd, Xocalı, Xızı) reytinqdən çıxarılır, qeyd göstərilir.
 - Telefonda siyahı sətirlərinin sınması düzəldildi.
 
+## Mərhələ 4 — Rayon səhifələri ✅
+- Route: `/rayon` (siyahı, sidebar "Panel"-də "Rayonlar") və `/rayon/<slug>` (+ /en, /ru); `districtSlug` ("abseron", "seki").
+- `src/pages/District.tsx`: KPI (CountUp), əhali dinamikası, təbii sərvətlər, 57 OSM qatı üzrə say + 10 min nəfərə nisbət, `MiniMap`, qonşularla müqayisə cədvəli.
+- `scripts/map.py` → `map.json`-da hər rayonun `neighbors` siyahısı (shapely, 0.005° tolerans).
+- "Çap et / PDF" (print CSS `src/styles/district.css`), `document.title` + `description`/`og:*` meta.
+- SearchDialog: rayon nəticələrində "Rayon səhifəsi".
+
 ## Növbəti addım
-Mərhələ 4 — `/rayon/<slug>` səhifələri (+ /en, /ru), sidebar linki, SearchDialog-da rayonlar, çap CSS, OG meta.
+Mərhələ 5 — "Yaxınımda" (ən yaxın 20) və opening_hours parser + "İndi açıqdır" (Asia/Baku), unit testlər.
 
 ## Qeyd
 `scripts/i18n-keys.mjs` Windows-da `new URL().pathname` səbəbindən yıxılır (köhnə problem, CI Linux-da keçir). Lokal yoxlamada müvəqqəti patch işlədilir, commit edilmir.

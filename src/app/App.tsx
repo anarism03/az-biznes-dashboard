@@ -48,10 +48,12 @@ const Lab = lazy(() => import("../Lab").then((m) => ({ default: m.Lab })));
 const Rates = lazy(() => import("../Rates").then((m) => ({ default: m.Rates })));
 const Atlas = lazy(() => import("../Atlas").then((m) => ({ default: m.Atlas })));
 const Tools = lazy(() => import("../pages/Tools").then((m) => ({ default: m.Tools })));
+const District = lazy(() => import("../pages/District").then((m) => ({ default: m.District })));
+const Districts = lazy(() => import("../pages/District").then((m) => ({ default: m.Districts })));
 
 /** Sidebar order. "Sahələr" (statistics groups) sit between the panel pages and "Mənbələr". */
 const PANEL: PageId[] = [
-  "home", "live", "lab", "catalog", "map", "saved", "rates", "tools",
+  "home", "live", "lab", "catalog", "map", "districts", "saved", "rates", "tools",
 ];
 const PRIMARY = ["pop2", "NY.GDP.MKTP.CD", "SL.UEM.TOTL.ZS", "FP.CPI.TOTL.ZG"];
 const HOME_CODES = [
@@ -70,7 +72,7 @@ const PRIORITY: Record<string, string[]> = {
   Əhali: ["pop2", "pop5", "pop6", "SP.POP.TOTL"],
 };
 /** Pages without the year picker and export menu. */
-const NO_TOOLS: (PageId | "group")[] = ["live", "lab", "rates", "map", "sources", "tools"];
+const NO_TOOLS: (PageId | "group" | "district")[] = ["live", "lab", "rates", "map", "districts", "district", "sources", "tools"];
 
 type Theme = "light" | "dark";
 function initialTheme(): Theme {
@@ -151,8 +153,9 @@ export function App({ refresh }: { refresh: () => void }) {
   const label = labelOf(route);
   const isHome = id === "home";
   useEffect(() => {
+    if (id === "district") return;
     document.title = isHome ? t("AzərDash · Azərbaycan statistikası") : label + " · AzərDash";
-  }, [label, isHome]);
+  }, [label, isHome, id]);
 
   const state = useWorld(
     page,
@@ -207,7 +210,7 @@ export function App({ refresh }: { refresh: () => void }) {
     write("stars", next.join(","));
   };
   const navItem = (r: Route, label: string, Icon: typeof Search, count?: number) => {
-    const active = pathFor(r) === pathFor(route);
+    const active = pathFor(r) === pathFor(route) || (r.page === "districts" && route.page === "district");
     return (
       <a
         key={label}
@@ -251,6 +254,10 @@ export function App({ refresh }: { refresh: () => void }) {
           open={open}
         />
       </ReportFeed.Provider>
+    ) : id === "districts" ? (
+      <Districts go={toRoute} />
+    ) : route.page === "district" ? (
+      <District slug={route.slug} go={toRoute} />
     ) : id === "sources" ? (
       <Sources />
     ) : id === "tools" ? (
@@ -467,6 +474,7 @@ export function App({ refresh }: { refresh: () => void }) {
         onCars={() => toGroup(CARS)}
         onMetric={jump}
         onPlace={(layer, place) => open(layer, place)}
+        onDistrict={(slug) => toRoute({ page: "district", slug })}
         onResource={(group, name) =>
           toRoute({ page: "map" }, { l: "resources", res: group, find: name })
         }

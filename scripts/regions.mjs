@@ -165,6 +165,23 @@ try {
   await page.locator(".poiCard").waitFor();
   assert.match(await content(".poiCard"), /Yol göstər[\s\S]*Google Maps[\s\S]*Apple Maps[\s\S]*Yandex Maps/);
   await fits();
+  const base = process.env.URL || "http://localhost:5173";
+  await page.goto(base + "/rayon/seki");
+  await page.locator(".kpis").waitFor();
+  assert.match(await content(".districtHead h2"), /Şəki rayonu/);
+  assert.match(await page.title(), /Şəki rayonu/);
+  assert.match(await page.locator('meta[property="og:description"]').getAttribute("content"), /185 204/);
+  assert.equal(await page.locator(".neighbors tbody tr").count(), 6);
+  await page.locator(".neighbors .link", { hasText: "Qax rayonu" }).click();
+  await page.waitForURL(/\/rayon\/qax$/);
+  await fits();
+  await page.goto(base + "/en/rayon");
+  await page.locator(".districtIndex li").first().waitFor();
+  assert.equal(await page.locator(".districtIndex li").count(), 75);
+  await page.getByLabel("Search districts").fill("quba");
+  await page.locator(".districtIndex a").first().click();
+  await page.waitForURL(/\/en\/rayon\/quba$/);
+  await fits();
   assert.deepEqual(errors, []);
   console.log(
     "Verified population totals, deposits, comparison, layout, sticky header, timestamps, five-request quota, expiry and map layers.",
