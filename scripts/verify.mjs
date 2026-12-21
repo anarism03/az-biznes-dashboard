@@ -6,6 +6,20 @@ const read = (file) =>
 const car = Object.fromEntries(read("transport").map((m) => [m.code, m]));
 const areas = read("economic"),
   map = read("map");
+const poi = JSON.parse(readFileSync("public/poi/index.json", "utf8"));
+const names = new Set(map.regions.map((r) => r.name));
+assert.ok(map.regions.every((r) => !("items" in r)));
+assert.ok(Object.keys(poi.layers).length >= 50);
+for (const [id, { total, regions }] of Object.entries(poi.layers)) {
+  const rows = JSON.parse(readFileSync("public/poi/" + id + ".json", "utf8"));
+  assert.equal(rows.length, total);
+  assert.equal(Object.values(regions).reduce((s, n) => s + n, 0), total);
+  for (const [name, lon, lat, region] of rows) {
+    assert.equal(typeof name, "string");
+    assert.ok(lon > 44 && lon < 51 && lat > 38 && lat < 42.2);
+    assert.ok(names.has(region));
+  }
+}
 assert.equal(
   pearson([
     { x: 1, y: 3 },

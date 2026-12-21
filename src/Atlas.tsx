@@ -5,6 +5,7 @@ import { Regional, districts, sea } from "./Regional";
 import data from "./data/map.json";
 import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
+import { usePoi } from "./map/poi";
 export const layers: Record<string, string> = {
   population: "Əhali və demoqrafiya",
   resources: "Təbii sərvətlər",
@@ -86,21 +87,18 @@ export function Atlas({
     else url.searchParams.delete("r");
     history.replaceState(null, "", url);
   }, [layer, region, full, year, vehicle]);
+  const poi = usePoi(regional || vehicle ? null : layer);
+  const all = (poi.data ?? []).map((p) => ({
+    region: p.region,
+    name: p.name,
+    x: p.lon,
+    y: p.lat,
+    d: pos ? 111 * Math.hypot(pos[0] - p.lat, 0.76 * (pos[1] - p.lon)) : 0,
+  }));
   const regions = data.regions.map((r) => ({
     ...r,
-    items: r.items.filter((p) => p[0] === layer),
+    items: all.filter((i) => i.region === r.name),
   }));
-  const all = regions.flatMap((r) =>
-    r.items.map(([, name, x, y]) => ({
-      region: r.name,
-      name: String(name),
-      x: +x,
-      y: +y,
-      d: pos
-        ? 111 * Math.hypot(pos[0] - Number(y), 0.76 * (pos[1] - Number(x)))
-        : 0,
-    })),
-  );
   const list = all
     .filter(
       (i) =>
