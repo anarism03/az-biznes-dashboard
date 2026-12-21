@@ -147,7 +147,7 @@ try {
   await page.getByRole("tab", { name: "Statistika" }).click();
   assert.equal(layerParam(), "population");
   await page.getByRole("tab", {name:"Elektrik stansiyaları"}).click();
-  await page.locator(".poiList .entry").first().waitFor();
+  await page.locator(".plantPin").first().waitFor();
   assert.equal(layerParam(), "power");
   await page.goto(url + "&l=pharmacy");
   await page.getByRole("button", { name: "10 min nəfərə" }).click();
