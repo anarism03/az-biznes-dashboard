@@ -8,6 +8,8 @@ import { useSheet, label } from "./feeds";
 import economic from "./data/economic.json";
 import data from "./data/map.json";
 import { cluster, projectX, projectY } from "./map/geo";
+import { Metro } from "./map/Metro";
+import { useStreetTiles } from "./map/useStreetTiles";
 
 type Area = { members: string[]; values: Record<number, number> };
 type Zone = {
@@ -63,6 +65,8 @@ function extent(zone: Zone) {
   };
 }
 const BASE_VIEW = "-10 -2 442 357";
+const STREET_ZOOM = 7;
+const METRO_NAMES_ZOOM = 40;
 function bounds(zone: Zone) {
   const coords = zone.paths
     .join("")
@@ -120,6 +124,10 @@ export function GeoView({
     focus = zones.find((r) => r.name === hover) || active;
   const zoomed = !!(zoom && active);
   const cam = useMapCamera(BASE_VIEW);
+  const [tilesReady, setTilesReady] = useState(false);
+  const near = cam.zoom >= STREET_ZOOM;
+  const tiles = useStreetTiles(cam.svg, cam.box, near);
+  const street = near && tilesReady && tiles.length > 0;
   useEffect(() => {
     if (!expanded) return;
     const close = (e:KeyboardEvent) => { if (e.key === "Escape") expand(false); };
@@ -145,7 +153,7 @@ export function GeoView({
   const groups = showPoints ? cluster(projected, cam.box, 34 * s) : [];
   useEffect(() => {
     if (!target) return;
-    const w = 442 / 9;
+    const w = Math.min(cam.box.w, 442 / 9);
     cam.fly([projectX(target.x) - w / 2, projectY(target.y) - w * 0.4, w, w * 0.8].join(" "));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
@@ -221,14 +229,33 @@ export function GeoView({
             cam.handlers.onPointerDown(e);
           }}
         >
+          <g className="streetTiles">
+            {tiles.map((tile) => (
+              <image
+                key={tile.key}
+                href={tile.href}
+                x={tile.x}
+                y={tile.y}
+                width={tile.w * 1.003}
+                height={tile.h * 1.003}
+                preserveAspectRatio="none"
+                onLoad={() => setTilesReady(true)}
+                onError={(e) => e.currentTarget.setAttribute("visibility", "hidden")}
+              />
+            ))}
+          </g>
           {zones.map((z) => (
             <g
               key={z.name}
               onMouseEnter={() => {
-                if (!zoomed) setHover(z.name);
+                if (!zoomed && !street) setHover(z.name);
               }}
-              opacity={zoomed && z !== active ? 0.32 : 1}
-              onClick={() => choose(z.name)}
+              opacity={zoomed && z !== active && !street ? 0.32 : 1}
+              fillOpacity={street ? 0 : 1}
+              strokeOpacity={street ? 0 : 1}
+              onClick={() => {
+                if (!street) choose(z.name);
+              }}
               fill={
                 z === focus
                   ? "#04966e"
@@ -240,12 +267,14 @@ export function GeoView({
               strokeWidth={vehicle ? ".55" : "1.05"}
               strokeLinejoin="round"
             >
-              <title>
-                {place(z.name)} ·{" "}
-                {Number.isFinite(z.value)
-                  ? fmt(z.value) + " " + (thematic?.unit || "")
-                  : t("Ayrıca göstərilmir")}
-              </title>
+              {!street && (
+                <title>
+                  {place(z.name)} ·{" "}
+                  {Number.isFinite(z.value)
+                    ? fmt(z.value) + " " + (thematic?.unit || "")
+                    : t("Ayrıca göstərilmir")}
+                </title>
+              )}
               {z.paths.map((p, i) => (
                 <path
                   key={i}
@@ -256,7 +285,7 @@ export function GeoView({
               ))}
             </g>
           ))}
-          {cam.zoom >= 1.8 && (
+          {cam.zoom >= 1.8 && !street && (
             <g className="arealabels" pointerEvents="none">
               {labels
                 .filter((l) => l.size * cam.zoom > 34 && !(zoomed && selected === "Bakı" && l.name === "Bakı"))
@@ -279,7 +308,7 @@ export function GeoView({
                 ))}
             </g>
           )}
-          {zoomed && selected === "Bakı" && (
+          {zoomed && selected === "Bakı" && !street && (
             <g pointerEvents="none">
               {(
                 [
@@ -326,6 +355,7 @@ export function GeoView({
               </text>
             </g>
           )}
+          {street && <Metro scale={s} names={cam.zoom >= METRO_NAMES_ZOOM} />}
           {showPoints && (
             <g className="poiPoints">
               {groups.map((g) =>
@@ -380,7 +410,7 @@ export function GeoView({
               )}
             </g>
           )}
-          {!zoomed && (
+          {!zoomed && !street && (
             <>
               {cities.map(([label, x, y]) => (
                 <g
@@ -473,6 +503,11 @@ export function GeoView({
             </>
           )}
         </svg>
+        {street && (
+          <a className="tileCredit" href="https://www.openstreetmap.org/copyright">
+            © OpenStreetMap
+          </a>
+        )}
         <div className="mapread">
           <small>{focus?.name || thematic?.name || t("Azərbaycan")}</small>
           <strong>

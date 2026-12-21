@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breaks, cluster, km } from "../src/map/geo";
+import { breaks, cluster, km, projectX, projectY, tileLevel, tilesIn } from "../src/map/geo";
 import { GROUPS, LAYERS, isLayer } from "../src/map/layers";
 import index from "../public/poi/index.json";
 
@@ -56,5 +56,20 @@ describe("rates", async () => {
   });
   it("computes the national rate", () => {
     expect(national({ a: 1, b: 2 })).toBeCloseTo((3 * PER) / people("Azərbaycan"));
+  });
+});
+
+describe("street tiles", () => {
+  it("covers a place in central Baku with one correctly placed tile", () => {
+    const x = projectX(49.8486),
+      y = projectY(40.3799);
+    const [tile, ...rest] = tilesIn({ x, y, w: 0, h: 0 }, 15);
+    expect(rest).toEqual([]);
+    expect(tile.key).toBe("15/20921/12360");
+    expect(tile.x <= x && x <= tile.x + tile.w && tile.y <= y && y <= tile.y + tile.h).toBe(true);
+  });
+  it("keeps the tile level within what the server offers", () => {
+    expect(tileLevel(0.1)).toBe(9);
+    expect(tileLevel(1e6)).toBe(19);
   });
 });

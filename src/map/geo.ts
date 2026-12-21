@@ -53,3 +53,40 @@ export function km(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
+
+export type Tile = { key: string; href: string; x: number; y: number; w: number; h: number };
+
+const TILE_MIN = 9;
+const TILE_MAX = 19;
+const tileX = (lon: number, z: number) => ((lon + 180) / 360) * 2 ** z;
+const tileY = (lat: number, z: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z;
+const tileLat = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+
+export function tileLevel(pixelsPerUnit: number) {
+  const z = Math.round(Math.log2((360 * 72 * pixelsPerUnit) / 256));
+  return Math.min(TILE_MAX, Math.max(TILE_MIN, z));
+}
+
+export function tilesIn(view: Box, z: number): Tile[] {
+  const x0 = Math.floor(tileX(view.x / 72 + 44.7, z)),
+    x1 = Math.floor(tileX((view.x + view.w) / 72 + 44.7, z)),
+    y0 = Math.floor(tileY(42 - view.y / 94, z)),
+    y1 = Math.floor(tileY(42 - (view.y + view.h) / 94, z));
+  const out: Tile[] = [];
+  for (let ty = y0; ty <= y1; ty++) {
+    const top = projectY(tileLat(ty, z)),
+      bottom = projectY(tileLat(ty + 1, z));
+    for (let tx = x0; tx <= x1; tx++) {
+      const key = z + "/" + tx + "/" + ty;
+      out.push({
+        key,
+        href: "https://tile.openstreetmap.org/" + key + ".png",
+        x: projectX((tx / 2 ** z) * 360 - 180),
+        y: top,
+        w: (360 / 2 ** z) * 72,
+        h: bottom - top,
+      });
+    }
+  }
+  return out;
+}

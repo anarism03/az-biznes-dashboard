@@ -315,3 +315,35 @@
 .dark .openBadge.off {
   color: #f87171;
 }
+.streetTiles {
+  pointer-events: none;
+}
+.metro rect {
+  fill: #c8102e;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.metroIcon {
+  fill: white;
+  font-size: 10px;
+  font-weight: 800;
+}
+.metroName {
+  fill: #a00d25;
+  font-size: 11px;
+  font-weight: 700;
+  stroke: white;
+  stroke-width: 3;
+  paint-order: stroke;
+}
+.carto .tileCredit {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 0 7px 0 0;
+  background: #ffffffd9;
+  color: #24415f;
+  font-size: 10px;
+}
