@@ -83,10 +83,12 @@ export function Trend({
   m,
   end,
   compare,
+  forecast,
 }: {
   m: Metric;
   end: number;
   compare: () => void;
+  forecast: () => void;
 }) {
   const [mode, chart] = useState(0),
     [length, span] = useState(10);
@@ -354,6 +356,7 @@ export function Trend({
             : t("Dünya Bankı") + " · " + m.updated}
           <ExternalLink />
         </a>
+        {points(m,end).length>=5 && <button className="link" onClick={forecast}>{t("Proqnoz")} ↗</button>}
         <button className="link" onClick={compare}>
           {t("Başqa göstərici ilə müqayisə et")} ↗
         </button>

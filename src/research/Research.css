@@ -1,0 +1,197 @@
+.studyTabs,
+.modelKey,
+.studyLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.studyTabs button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--card);
+  color: var(--muted);
+}
+.studyTabs button[aria-pressed="true"] {
+  color: white;
+  background: #165bd9;
+  border-color: #165bd9;
+}
+.studyTabs button svg {
+  width: 17px;
+  height: 17px;
+}
+.researchStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.researchStats div {
+  padding: 14px;
+  background: var(--bg);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.researchStats strong {
+  display: block;
+  color: var(--text);
+  font-size: clamp(16px, 1.6vw, 22px);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.modelKey {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 14px;
+}
+.modelKey span::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  border-top: 3px solid var(--series, var(--blue));
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.projectionPanel .modelKey span:nth-child(2)::before {
+  border-color: #099778;
+  border-top-style: dashed;
+}
+.projectionPanel .modelKey span:nth-child(3)::before {
+  border-top: 10px solid #07967845;
+}
+.lab .panel .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab .panel .row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.lab .panel select {
+  max-width: 100%;
+  min-width: 0;
+}
+.lab details {
+  margin-top: 16px;
+}
+.lab details summary {
+  color: var(--blue);
+  cursor: pointer;
+  font-weight: 600;
+}
+.lab .singleMetric {
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(94px, 130px));
+}
+.lab .singleMetric select {
+  width: 100%;
+}
+.studyLinks {
+  margin-top: 12px;
+}
+.studyLinks a {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .studyTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .studyTabs button {
+    font-size: 12px;
+    padding: 10px 4px;
+    justify-content: center;
+  }
+  .lab .singleMetric {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lab .singleMetric label:first-child {
+    grid-column: 1/-1;
+  }
+  .researchStats div {
+    padding: 10px;
+  }
+}
+@media print {
+  .studyTabs,
+  .studyLinks button {
+    display: none;
+  }
+}
+.profileGroup {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  break-inside: avoid;
+}
+.profileGroup a.chip {
+  padding: 6px 10px;
+  color: var(--text);
+  font-size: 12px;
+  background: var(--bg);
+  border-radius: 7px;
+}
+.profileGroup a.chip:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+/* Keep both bounds visible next to each estimate on a phone. */
+@media screen and (max-width: 640px) {
+  .projectionPanel table,
+  .projectionPanel tbody {
+    display: block;
+    min-width: 0;
+  }
+  .projectionPanel thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .projectionPanel tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .projectionPanel td {
+    text-align: left;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .projectionPanel td:nth-child(even) {
+    text-align: right;
+  }
+  .projectionPanel td:first-child {
+    font-weight: 650;
+  }
+  .projectionPanel td:nth-child(2) {
+    color: var(--blue);
+    font-size: 15px;
+  }
+  .projectionPanel td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .projectionPanel .researchStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .projectionPanel .researchStats div {
+    padding: 9px 6px;
+    font-size: 11px;
+  }
+  .projectionPanel .researchStats strong {
+    font-size: 13px;
+  }
+}

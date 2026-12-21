@@ -1,3 +1,4 @@
+import { Board } from "./Board";
 import { lazy, Suspense } from "react";
 import { CountUp } from "../shared/CountUp";
 import {
@@ -87,6 +88,7 @@ export function Indicators(props: IndicatorView) {
                   </button>
                 </div>
               )}
+              {page===PAGES.saved.label && <Board data={data} active={current} stars={stars} save={setStars} navigate={navigate}/>}
               <div className="asof">
                 {year
                   ? t("{year} il · yalnız həmin il üçün məlumatı olan göstəricilər", { year })
@@ -160,6 +162,7 @@ export function Indicators(props: IndicatorView) {
                 <Trend
                   m={current}
                   end={end}
+                  forecast={()=>navigate({view:"forecast",x:current.code,from:String(Math.max(1990,end-11)),to:String(end)},{route:{page:"lab"},top:true})}
                   compare={() =>
                     navigate(
                       {

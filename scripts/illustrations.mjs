@@ -64,7 +64,7 @@ try {
   await page.locator("img.skyline").evaluate((img) => img.decode());
   await check(".professions");
   await page.setViewportSize({ width: 375, height: 780 });
-  await page.locator('[aria-label="Tema"]').click();
+  await page.locator('[aria-label="Tünd tema"]').click();
   await page.locator(".explore").screenshot({ path: "/tmp/az-jobs-dark.png" });
   await page.goto(
     base + "/?s=" + encodeURIComponent("Xəritə") + "&l=resources",
@@ -74,10 +74,13 @@ try {
   await page
     .locator(".resourceTabs")
     .screenshot({ path: "/tmp/az-res-dark.png" });
-  assert.deepEqual(loaded, new Set(["baku", "professions", "resources"]));
+  await page.goto(base + "/sahe/enerji");
+  await page.locator(".topicArt").waitFor();
+  await page.waitForLoadState("load");
+  assert.deepEqual(loaded, new Set(["baku", "professions", "resources", "topics"]));
   assert.deepEqual(errors, []);
   console.log(
-    "All three illustrations loaded. Checked 16 buttons and seven viewport sizes.",
+    "All illustration sheets loaded. Checked 16 buttons and seven viewport sizes.",
   );
 } finally {
   await browser.close();

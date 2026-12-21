@@ -1,3 +1,4 @@
+import { decimal } from "./shared/decimal";
 import { t } from "./i18n";
 import { useReportFeed } from "./feeds";
 import { currency } from "./currency";
@@ -35,8 +36,9 @@ export function Rates({
       {info(code).label}
     </option>
   ));
-  const valid = !!value && +value >= 0 && +value <= 1e12;
-  const convert = (code: string, r = rates) => (+value * r[from]) / r[code];
+  const amount = decimal(value);
+  const valid = amount >= 0 && amount <= 1e12;
+  const convert = (code: string, r = rates) => (amount * r[from]) / r[code];
   const result = convert(to);
   const prior = other.value && convert(to, other.value.rates);
   const filtered = entries.filter(([c]) =>
@@ -77,10 +79,7 @@ export function Rates({
             {t("Məbləğ")}
             <input
               aria-label={t("Məbləğ")}
-              type="number"
-              min="0"
-              max="1000000000000"
-              step="any"
+              inputMode="decimal"
               value={value}
               onChange={(e) => type(e.target.value)}
             />
@@ -186,7 +185,7 @@ export function Rates({
         <div className="row">
           <h2>
             {valid
-              ? t("{amount} {code} digər valyutalarda", { amount: fmt(+value, 6), code: from })
+              ? t("{amount} {code} digər valyutalarda", { amount: fmt(amount, 6), code: from })
               : t("Rəsmi məzənnələr")}
           </h2>
           <input
@@ -274,7 +273,7 @@ export function Rates({
                   info(c).name,
                   r,
                   1 / r,
-                  +value,
+                  amount,
                   from,
                   convert(c),
                 ]),

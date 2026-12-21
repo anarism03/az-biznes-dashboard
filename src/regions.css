@@ -354,3 +354,27 @@ article > .atlas .regionGrid .carto {
   color: #0a8a46;
   font-weight: 650;
 }
+.pyramid { margin-block: 20px; padding-block: 20px; border-block: 1px solid var(--line); break-inside: avoid; }
+.pyramid .row, .pyramid .modeSwitch {flex-wrap:wrap;gap:6px}
+.pyramid p { margin: 5px 0 0; }
+.pyramidRow,.ageLegend {display:grid; align-items:center; gap:6px; margin: 0 auto; max-width:800px; font-variant-numeric:tabular-nums}
+.ageLegend { grid-template-columns: 1fr 1fr; font-size:13px; text-align:center; margin:16px auto 10px; }
+.ageLegend b:first-child { color:var(--blue) }
+.ageLegend b:last-child { color:#00866d }
+.dark .ageLegend b:last-child { color:#67dbc2 }
+.pyramidRow { grid-template-columns: 7ch 1fr 5ch 1fr 7ch; padding:3px 0; text-align:center; font-size:12px; }
+.pyramidRow:hover { background:var(--light) }
+.pyramidRow i {display:block; height:13px; background:#1862df; margin-left:auto; border-radius:4px 0 0 4px; print-color-adjust:exact}
+.pyramidRow div:last-of-type i { background:#079678; margin-left:0; border-radius:0 4px 4px 0}
+.pyramidRow span:first-child {text-align:right}
+.pyramidRow span:last-child {text-align:left}
+.pyramid small {display:block; margin-top:12px}
+@media(max-width:580px){.pyramidRow{gap:3px;font-size:11px}.ageLegend{font-size:11px}}
+.bakuPane {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:18px;margin-top:15px}
+.bakuPane .row {flex-wrap:wrap; gap:6px}
+.bakuPane svg {display:block; width:100%;height:clamp(255px,32vw,390px); background:var(--bg); border-radius:14px;margin-block:10px;}
+.bakuPane path {cursor:pointer}
+.bakuPane path:is(:hover,:focus-visible){fill:#008366;fill-opacity:1}
+.bakuPane .bakuList {grid-template-columns:repeat(2,minmax(0,1fr))}
+.bakuList button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue);background:var(--light)}
+@media(max-width:850px){.bakuPane{grid-template-columns:1fr}}

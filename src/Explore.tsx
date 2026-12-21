@@ -1,3 +1,4 @@
+import { decimal } from "./shared/decimal";
 import { Illustration } from "./Illustration";
 import { useState } from "react";
 import { fmt, Metric, source } from "./model";
@@ -160,7 +161,7 @@ export function Salary({ rows, end }: { rows: Metric[]; end: number }) {
   const m = ordered.find((m) => m.code === id) || ordered[0];
   if (!m) return null;
   const base = m.values[year],
-    delta = 100 * (Number(amount) / base - 1);
+    delta = 100 * (decimal(amount) / base - 1);
   return (
     <section className="panel salaries">
       <h2>{t("Əməkhaqqı müqayisəsi")} · {year}</h2>
@@ -180,8 +181,7 @@ export function Salary({ rows, end }: { rows: Metric[]; end: number }) {
           ))}
         </select>
         <input
-          type="number"
-          min="0"
+          inputMode="decimal"
           placeholder={t("Aylıq maaş, ₼")}
           aria-label={t("Aylıq maaş")}
           value={amount}
@@ -191,7 +191,7 @@ export function Salary({ rows, end }: { rows: Metric[]; end: number }) {
       <p>
         {t("Sahə üzrə orta")} <b>{fmt(base)} ₼</b>
         {amount &&
-          +amount >= 0 &&
+          Number.isFinite(delta) &&
           " · " + t("Fərq") + " " + (delta > 0 ? "+" : "") + fmt(delta) + "%"}
       </p>
       <div className="models">

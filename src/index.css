@@ -1527,3 +1527,11 @@ main:focus,
     scroll-behavior: auto !important;
   }
 }
+
+.board {margin-bottom:14px}
+.board .row {flex-wrap:wrap}
+.boardTools {display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,auto);gap:8px;margin-top:8px}
+.boardTools button {justify-content:center}
+.boardTools select {width:100%;min-width:0}
+@media(max-width:600px){.boardTools{grid-template-columns:1fr}.boardTools button{min-height:38px}}
+@media print{.board{display:none}}

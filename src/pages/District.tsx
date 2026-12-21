@@ -1,3 +1,4 @@
+import { replaceFilters } from "../shared/address";
 import { useEffect, useMemo, useState } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { ArrowLeftRight, ArrowUpRight, Printer } from "lucide-react";
@@ -213,7 +214,7 @@ export function District({ slug, go }: { slug: string; go: Go }) {
           © <a href="https://www.openstreetmap.org/copyright">{t("OpenStreetMap iştirakçıları")}</a> · ODbL ·{" "}
           {index.data?.date} · {t("Nisbət: 10 min nəfərə düşən say.")}
         </p>
-        {GROUPS.filter((g) => g.id !== "stat").map((g) => (
+        {GROUPS.filter(g=>OSM_LAYERS.some(l=>l.group===g.id)).map((g) => (
           <div key={g.id} className="osmGroup">
             <h4>
               <g.icon aria-hidden /> {t(g.name)}
@@ -301,7 +302,7 @@ export function Compare({ go }: { go: Go }) {
     const url = new URL(location.href);
     url.searchParams.set("a", a);
     url.searchParams.set("b", b);
-    history.replaceState(history.state, "", url);
+    replaceFilters(url);
   }, [a, b]);
   const ua = unitBySlug.get(a)!;
   const ub = unitBySlug.get(b)!;

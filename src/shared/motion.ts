@@ -45,7 +45,7 @@ export function startReveal(root: HTMLElement) {
         frame = requestAnimationFrame(() => (batch = 0));
       });
     },
-    { rootMargin: "0px 0px -6% 0px", threshold: 0.06 },
+    { rootMargin: "0px 0px -6% 0px", threshold: 0 },
   );
   const scan = () => {
     root.querySelectorAll<HTMLElement>(REVEAL).forEach((el) => {
@@ -54,7 +54,10 @@ export function startReveal(root: HTMLElement) {
       io.observe(el);
     });
   };
-  new MutationObserver(scan).observe(root, { childList: true, subtree: true });
+  new MutationObserver((records) => {
+    // CountUp writes text on every frame. Only new elements can require a reveal.
+    if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===Node.ELEMENT_NODE))) scan();
+  }).observe(root, { childList: true, subtree: true });
   scan();
 }
 

@@ -87,3 +87,28 @@ assert.equal(byCode.health9[2026], 339);
 assert.equal(byCode.pop2[2026], 10262.4);
 assert.ok(byCode.power4[2025] > 0 && byCode.emission5[2025] > 0);
 console.log(national.length + " national series checked.");
+
+const age = JSON.parse(readFileSync("public/ages.json", "utf8"));
+const regional = read("population").regions;
+assert.equal(Object.keys(read("baku")).length,12);
+for (const [region, years] of Object.entries(regional)) {
+  for (const [year, row] of Object.entries(years)) {
+    const counts = age[region][year];
+    for (const sex of ["male","female"]) {
+      assert.equal(counts[sex].length, 19);
+      assert.ok(counts[sex].every(n=>Number.isSafeInteger(n)&&n>=0));
+      assert.equal(counts[sex].reduce((sum,n)=>sum+n,0),row[sex]);
+    }
+    const both = counts.male.map((n,i)=>n+counts.female[i]);
+    assert.equal(both.slice(0,3).reduce((s,n)=>s+n,0),row.child);
+    assert.equal(both.slice(13).reduce((s,n)=>s+n,0),row.senior);
+  }
+}
+const benchmark = read("countries");
+const codes = new Set(read("world").map(m=>m.code));
+for (const [code,series] of Object.entries(benchmark.values)){
+  assert.ok(codes.has(code));
+  assert.deepEqual(Object.keys(series).sort(),["AZE","GEO","KAZ","TUR"]);
+  assert.ok(Object.keys(series.AZE).some(y=>Object.values(series).every(v=>Number.isFinite(v[y]))));
+}
+console.log("Verified age and sex breakdowns and four-country WDI coverage.");

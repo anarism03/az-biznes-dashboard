@@ -1,3 +1,13 @@
+import { lazy, Suspense } from "react";
+import { ChartScatter, TrendingUp, Globe2, Network } from "lucide-react";
+import { Forecast } from "./research/Forecast";
+import "./research/Research.css";
+const Countries = lazy(() =>
+  import("./research/Countries").then((m) => ({ default: m.Countries })),
+);
+const Clusters = lazy(() =>
+  import("./research/Clusters").then((m) => ({ default: m.Clusters })),
+);
 import { locale, t, td } from "./i18n";
 import {
   CartesianGrid,
@@ -12,7 +22,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import { Download, Printer, ArrowLeftRight } from "lucide-react";
-import { paired, pearson, growth } from "./analysis";
+import { paired, pearson, growth, regression } from "./analysis";
 import { Metric, fmt, groups, download, source } from "./model";
 
 export function Lab({
@@ -42,12 +52,54 @@ export function Lab({
   const latest = (a: string, b: string) => {
     const va = data.find((m) => m.code === a)?.values ?? {};
     const vb = data.find((m) => m.code === b)?.values ?? {};
-    const common = Object.keys(va).map(Number).filter((t) => Number.isFinite(vb[t]));
+    const common = Object.keys(va)
+      .map(Number)
+      .filter((t) => Number.isFinite(vb[t]));
     return String(common.length ? Math.max(...common) : years.at(-1));
   };
   const common = paired(x, y, start, end);
   const samples = changes ? paired(x, y, start, end, true) : common;
   const r = pearson(samples);
+  const fit = x === y || r === null ? null : regression(samples);
+  const mode = query.get("view") ?? "";
+  const forecast = mode === "forecast";
+  const horizon =
+    [1, 2, 3, 4, 5].find((n) => String(n) === query.get("h")) ?? 5;
+  const tabs = [
+    ["", t("Müqayisə"), ChartScatter],
+    ["forecast", t("Proqnoz"), TrendingUp],
+    ["countries", t("Ölkələr"), Globe2],
+    ["clusters", t("Klasterlər"), Network],
+  ] as const;
+  const menu = (
+    <div className="studyTabs">
+      {tabs.map(([view, title, Icon]) => (
+        <button
+          key={view}
+          aria-pressed={mode === view}
+          onClick={() => go({ view })}
+        >
+          <Icon />
+          {title}
+        </button>
+      ))}
+    </div>
+  );
+  if (mode === "countries" || mode === "clusters")
+    return (
+      <div className="lab">
+        {menu}
+        <Suspense
+          fallback={<section className="panel">{t("Yüklənir…")}</section>}
+        >
+          {mode === "countries" ? (
+            <Countries data={data} query={query} go={go} />
+          ) : (
+            <Clusters query={query} go={go} />
+          )}
+        </Suspense>
+      </div>
+    );
   const first = common[0],
     last = common.at(-1);
   const indexed =
@@ -95,23 +147,32 @@ export function Lab({
   ];
   return (
     <div className="lab">
+      {menu}
       <section className="panel">
         <div className="row">
-          <h2>{t("İki göstəricinin müqayisəsi")}</h2>
-          <button
-            aria-label={t("X və Y-in yerini dəyiş")}
-            onClick={() => go({ x: y.code, y: x.code })}
-          >
-            <ArrowLeftRight />
-          </button>
+          <h2>{forecast ? t("Proqnoz") : t("İki göstəricinin müqayisəsi")}</h2>
+          {forecast ? (
+            <button aria-label={t("Çap et")} onClick={() => print()}>
+              <Printer />
+            </button>
+          ) : (
+            <button
+              aria-label={t("X və Y-in yerini dəyiş")}
+              onClick={() => go({ x: y.code, y: x.code })}
+            >
+              <ArrowLeftRight />
+            </button>
+          )}
         </div>
-        {x === y && (
+        {!forecast && x === y && (
           <p>
-            {t("Eyni göstərici seçilib. Əlaqəni araşdırmaq üçün iki fərqli göstərici seçin.")}
+            {t(
+              "Eyni göstərici seçilib. Əlaqəni araşdırmaq üçün iki fərqli göstərici seçin.",
+            )}
           </p>
         )}
-        <div className="labfields">
-          {[x, y].map((m, i) => (
+        <div className={forecast ? "labfields singleMetric" : "labfields"}>
+          {(forecast ? [x] : [x, y]).map((m, i) => (
             <label key={i}>
               <i style={{ background: i ? "#079678" : "#2162eb" }} />
               {i ? " Y" : " X"} · {td(m.unit)}
@@ -147,41 +208,63 @@ export function Lab({
             </select>
           </label>
         </div>
-        <div className="tools">
-          <button
-            className="chip"
-            onClick={() =>
-              go({ x: "ev", y: "hybrid", from: "2018", to: latest("ev", "hybrid") })
-            }
-          >
-            {t("Elektromobil və hibrid")}
-          </button>
-          <button
-            className="chip"
-            onClick={() =>
-              go({
-                x: "NY.GDP.MKTP.KD.ZG",
-                y: "SL.UEM.TOTL.ZS",
-                from: "2000",
-                to: latest("NY.GDP.MKTP.KD.ZG", "SL.UEM.TOTL.ZS"),
-              })
-            }
-          >
-            {t("İqtisadi artım və işsizlik")}
-          </button>
-          <button
-            className="chip"
-            onClick={() =>
-              go({ x: "cars", y: "SP.POP.TOTL", from: "2015", to: latest("cars", "SP.POP.TOTL") })
-            }
-          >
-            {t("Avtomobil sayı və əhali")}
-          </button>
-        </div>
+        {!forecast && (
+          <div className="tools">
+            <button
+              className="chip"
+              onClick={() =>
+                go({
+                  x: "ev",
+                  y: "hybrid",
+                  from: "2018",
+                  to: latest("ev", "hybrid"),
+                })
+              }
+            >
+              {t("Elektromobil və hibrid")}
+            </button>
+            <button
+              className="chip"
+              onClick={() =>
+                go({
+                  x: "NY.GDP.MKTP.KD.ZG",
+                  y: "SL.UEM.TOTL.ZS",
+                  from: "2000",
+                  to: latest("NY.GDP.MKTP.KD.ZG", "SL.UEM.TOTL.ZS"),
+                })
+              }
+            >
+              {t("İqtisadi artım və işsizlik")}
+            </button>
+            <button
+              className="chip"
+              onClick={() =>
+                go({
+                  x: "cars",
+                  y: "SP.POP.TOTL",
+                  from: "2015",
+                  to: latest("cars", "SP.POP.TOTL"),
+                })
+              }
+            >
+              {t("Avtomobil sayı və əhali")}
+            </button>
+          </div>
+        )}
       </section>
-      {!last ? (
+      {forecast ? (
+        <Forecast
+          metric={x}
+          start={start}
+          end={end}
+          horizon={horizon}
+          go={go}
+        />
+      ) : !last ? (
         <section className="panel">
-          {t("Bu dövrdə hər iki göstəricinin məlumatı olan il yoxdur. İlləri və ya göstəriciləri dəyişin.")}
+          {t(
+            "Bu dövrdə hər iki göstəricinin məlumatı olan il yoxdur. İlləri və ya göstəriciləri dəyişin.",
+          )}
         </section>
       ) : (
         <>
@@ -234,7 +317,9 @@ export function Lab({
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  t("İndeks üçün hər iki göstəricinin başlanğıc dəyəri müsbət olmalıdır.")
+                  t(
+                    "İndeks üçün hər iki göstəricinin başlanğıc dəyəri müsbət olmalıdır.",
+                  )
                 )}
               </div>
               {[x, y].map((m, i) => {
@@ -245,7 +330,11 @@ export function Lab({
                 );
                 return (
                   <div className="entry" key={i}>
-                    <a href={source(m, last.year)} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={source(m, last.year)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       {i ? "Y" : "X"} · {m.name} ↗
                     </a>
                     <b>{v === null ? t("Hesablanmır") : fmt(v) + "%"}</b>
@@ -253,7 +342,8 @@ export function Lab({
                 );
               })}
               <small>
-                {t("Orta illik mürəkkəb artım (CAGR)")} · {first.year}–{last.year}
+                {t("Orta illik mürəkkəb artım (CAGR)")} · {first.year}–
+                {last.year}
               </small>
             </section>
             <section className="panel">
@@ -269,7 +359,8 @@ export function Lab({
                 </select>
               </div>
               <p>
-                {t("Pirson r")} = <b>{r === null ? t("Hesablanmır") : fmt(r, 3)}</b> · n ={" "}
+                {t("Pirson r")} ={" "}
+                <b>{r === null ? t("Hesablanmır") : fmt(r, 3)}</b> · n ={" "}
                 {samples.length}
               </p>
               <div className="labplot">
@@ -311,6 +402,10 @@ export function Lab({
                       />
                       <Scatter
                         data={samples}
+                        line={
+                          fit ? { stroke: "#069576", strokeWidth: 2 } : false
+                        }
+                        lineType="fitting"
                         fill="#2665df"
                         isAnimationActive={false}
                       />
@@ -321,9 +416,23 @@ export function Lab({
                 )}
               </div>
               <p>
+                {fit && (
+                  <>
+                    <b>
+                      {t("Xətti reqressiya")} · R² = {fmt(fit.r2!, 4)}
+                    </b>
+                    <br />ŷ = {fmt(fit.intercept, 5)} + (
+                    {Number(fit.slope.toPrecision(5)).toLocaleString(locale(), {
+                      maximumSignificantDigits: 5,
+                    })}
+                    ) × X<br />
+                  </>
+                )}
                 {t("Üfüqi ox X, şaquli ox Y göstəricisidir.")}{" "}
                 {r === null
-                  ? t("Ən azı 3 ortaq il lazımdır və hər iki göstərici dəyişməlidir.")
+                  ? t(
+                      "Ən azı 3 ortaq il lazımdır və hər iki göstərici dəyişməlidir.",
+                    )
                   : samples.length < 10
                     ? t("Müşahidə azdır. Nəticəni ehtiyatla şərh edin.")
                     : ""}{" "}
@@ -348,11 +457,55 @@ export function Lab({
               </div>
             </div>
             <p>
-              {t("Yalnız hər iki göstəricinin dəyəri olan illər götürülür, çatışmayan illər doldurulmur. İndeks = 100 × dəyər / ilk ortaq dəyər. CAGR = 100 × ((son / ilk)^(1 / illərin sayı) − 1).")}
+              {t(
+                "Yalnız hər iki göstəricinin dəyəri olan illər götürülür, çatışmayan illər doldurulmur. İndeks = 100 × dəyər / ilk ortaq dəyər. CAGR = 100 × ((son / ilk)^(1 / illərin sayı) − 1).",
+              )}
             </p>
             <p>
-              {t("Pirson əmsalı iki göstəricinin xətti əlaqəsini −1 ilə +1 arasında ölçür. Hər ikisi zamanla artan göstəricilər arasında yüksək korrelyasiya təsadüfi ola bilər. “İllik fərqlər” rejimi korrelyasiyada və CSV-də ardıcıl illər arasındakı fərqdən (t − t−1) istifadə edir. Bu, təsviri təhlildir, proqnoz deyil.")}
+              {t(
+                "Pirson əmsalı iki göstəricinin xətti əlaqəsini −1 ilə +1 arasında ölçür. Hər ikisi zamanla artan göstəricilər arasında yüksək korrelyasiya təsadüfi ola bilər. “İllik fərqlər” rejimi korrelyasiyada və CSV-də ardıcıl illər arasındakı fərqdən (t − t−1) istifadə edir. Bu, təsviri təhlildir, proqnoz deyil.",
+              )}
             </p>
+            <details>
+              <summary>{t("Akademik istinad")} · APA</summary>
+              {[...new Set([x, y])].map((m) => {
+                const url = source(m, last.year);
+                const text =
+                  (url.includes("stat.gov.az")
+                    ? "Azərbaycan Respublikasının Dövlət Statistika Komitəsi"
+                    : "World Bank") +
+                  " (n.d.). " +
+                  m.name +
+                  " [" +
+                  t("Məlumat toplusu") +
+                  "]. " +
+                  t("Baxış tarixi") +
+                  " " +
+                  new Date().toLocaleDateString(locale(), {
+                    timeZone: "Asia/Baku",
+                  }) +
+                  ". " +
+                  url;
+                return (
+                  <div className="studyLinks" key={m.code}>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {text}
+                    </a>
+                    <button
+                      onClick={() =>
+                        navigator.clipboard
+                          ? navigator.clipboard
+                              .writeText(text)
+                              .catch(() => prompt(t("Akademik istinad"), text))
+                          : prompt(t("Akademik istinad"), text)
+                      }
+                    >
+                      {t("Kopyala")}
+                    </button>
+                  </div>
+                );
+              })}
+            </details>
             <div className="scroll">
               <table>
                 <thead>

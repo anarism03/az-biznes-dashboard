@@ -146,7 +146,9 @@ try {
   assert.equal(layerParam(), "bank");
   await page.getByRole("tab", { name: "Statistika" }).click();
   assert.equal(layerParam(), "population");
-  assert.ok(await page.locator('.subTabs [role="tab"]', { hasText: "Elektrik stansiyaları" }).isDisabled());
+  await page.getByRole("tab", {name:"Elektrik stansiyaları"}).click();
+  await page.locator(".poiList .entry").first().waitFor();
+  assert.equal(layerParam(), "power");
   await page.goto(url + "&l=pharmacy");
   await page.getByRole("button", { name: "10 min nəfərə" }).click();
   assert.equal(new URL(page.url()).searchParams.get("per"), "1");

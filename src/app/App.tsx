@@ -1,3 +1,5 @@
+import { useSuffix } from "../shared/address";
+import { artIndex, TopicArt } from "./TopicArt";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -151,6 +153,8 @@ export function App({ refresh }: { refresh: () => void }) {
       setOpenSections((list) => (list.includes(activeSection) ? list : [...list, activeSection]));
   }, [activeSection]);
   const page = titleOf(route);
+  const artwork = artIndex(page);
+  const suffix = useSuffix();
   const label = labelOf(route);
   const isHome = id === "home";
   useEffect(() => {
@@ -161,8 +165,8 @@ export function App({ refresh }: { refresh: () => void }) {
   const state = useWorld(
     page,
     stars,
-    query.get("x") || "cars",
-    query.get("y") || "SP.POP.TOTL",
+    ["countries","clusters"].includes(query.get("view") || "") ? "" : query.get("x") || "cars",
+    query.get("view") ? "" : query.get("y") || "SP.POP.TOTL",
   );
   const { data, done, busy } = state;
   const byCode = new Map(data.map((m) => [m.code, m]));
@@ -182,7 +186,7 @@ export function App({ refresh }: { refresh: () => void }) {
   const year = years.find((y) => String(y) === query.get("il"));
   const end = year || CURRENT_YEAR;
   const pool = year ? list.filter((m) => Number.isFinite(m.values[year])) : list;
-  const order = PRIORITY[page] || (isHome || id === "catalog" ? PRIMARY : []);
+  const order = id === "saved" ? stars : (PRIORITY[page] ?? (isHome || id === "catalog" ? PRIMARY : []));
   const rows = [
     ...order.flatMap((code) => pool.filter((m) => m.code === code)),
     ...pool.filter((m) => !order.includes(m.code)),
@@ -243,7 +247,9 @@ export function App({ refresh }: { refresh: () => void }) {
         <Releases />
       </>
     ) : id === "lab" ? (
-      <Lab data={data} query={query} go={(v: Record<string, string>) => navigate(v)} />
+      <ReportFeed.Provider value={reportFeed}>
+        <Lab data={data} query={query} go={(v: Record<string, string>) => navigate(v)} />
+      </ReportFeed.Provider>
     ) : id === "rates" ? (
       <ReportFeed.Provider value={reportFeed}>
         <Rates current={c.rates} />
@@ -353,7 +359,7 @@ export function App({ refresh }: { refresh: () => void }) {
             {LANGS.map((l) => (
               <a
                 key={l}
-                href={withLang(location.pathname, l) + location.search}
+                href={withLang(location.pathname, l) + suffix}
                 hrefLang={l}
                 lang={l}
                 title={LANG_NAMES[l]}
@@ -389,7 +395,7 @@ export function App({ refresh }: { refresh: () => void }) {
           </button>
         </header>
         <article>
-          <div className={isHome ? "title homeTitle" : "title"}>
+          <div className={isHome ? "title homeTitle" : artwork >= 0 ? "title topicTitle" : "title"}>
             <div>
               <div className="country">
                 <b className="mini">
@@ -403,6 +409,7 @@ export function App({ refresh }: { refresh: () => void }) {
               </div>
               <h1>{label}</h1>
             </div>
+            {artwork >= 0 && <TopicArt index={artwork} />}
             {isHome && (
               <img
                 className="skyline"
