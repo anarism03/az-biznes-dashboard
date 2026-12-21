@@ -355,3 +355,14 @@ article > .atlas .regionGrid .carto {
   text-align: right;
   color: var(--blue);
 }
+
+/* Official sources (gov.az, AzerGold) vs. media/reference sites in the deposit catalogue. */
+.mineral a.media::before {
+  content: "Media · ";
+  color: var(--muted);
+}
+.mineral a.official::before {
+  content: "Rəsmi · ";
+  color: #0a8a46;
+  font-weight: 650;
+}

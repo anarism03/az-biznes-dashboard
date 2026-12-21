@@ -23,7 +23,14 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { scaleFor, points, fmt, amount, Metric, source, diff } from "./model";
-import { officialSectorSharesByYear as shares } from "./data/local";
+import {
+  officialSectorSharesByYear as shares,
+  annualOfficialMacro,
+} from "./data/local";
+
+/** The archive's current, incomplete period (e.g. January to April). */
+const partial = annualOfficialMacro.find((r) => r.status !== "Tam il");
+const lastFull = Object.keys(shares).filter((y) => y !== partial?.year).at(-1);
 export const colors = [
   "#2864f6",
   "#05a887",
@@ -343,7 +350,7 @@ export function Trend({
   );
 }
 export function Sectors({ end }: { end: number }) {
-  const [year, set] = useState(shares[end] ? String(end) : "2025");
+  const [year, set] = useState(shares[end] ? String(end) : lastFull ?? "");
   const data = shares[year];
   return (
     <section className="panel">
@@ -356,7 +363,7 @@ export function Sectors({ end }: { end: number }) {
         >
           {Object.keys(shares).map((y) => (
             <option value={y} key={y}>
-              {y === "2026" ? "2026 · I–IV" : y}
+              {y === partial?.year ? y + " · " + partial.period.replace(/\s*\d{4}$/, "") : y}
             </option>
           ))}
         </select>
@@ -390,7 +397,7 @@ export function Sectors({ end }: { end: number }) {
           <b>{fmt(s.share)}%</b>
         </div>
       ))}
-      <p>DSK · {year === "2026" ? "Yanvar–aprel" : "Tam il"}</p>
+      <p>DSK · {year === partial?.year ? partial.period.replace(/\s*\d{4}$/, "") : "Tam il"}</p>
     </section>
   );
 }

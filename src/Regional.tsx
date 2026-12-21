@@ -22,6 +22,7 @@ import { download, fmt } from "./model";
 import { label, useFeed } from "./feeds";
 import "./regions.css";
 import { match } from "./shared/search";
+import { yearWithSuffix } from "./shared/time";
 
 export const sea = "Xəzər dənizi";
 const country = "Azərbaycan";
@@ -60,6 +61,10 @@ type Headcount = (typeof snapshot.regions.Bakı)["2026"];
 type Regions = Record<string, Record<number, Headcount>>;
 const fallback = snapshot.regions as Regions;
 const years = Object.keys(fallback[country]).map(Number).reverse();
+/** Latest 1 January headcount in the bundled snapshot; areas (DSK 1.15) refer to this year. */
+const LATEST = years[0];
+/** Ağdərə is published as a separate district from this year. */
+const AGDERE_FROM = 2025;
 const ref = "https://www.stat.gov.az/source/demoqraphy/az/001_";
 function current(key: string) {
   return new URLSearchParams(location.search).get(key) || "";
@@ -130,7 +135,7 @@ function People(props: Props) {
   useEffect(() => {
     setYear(
       metric === "area" || metric === "density"
-        ? 2026
+        ? LATEST
         : years.find((y) => y <= end) || years.at(-1)!,
     );
   }, [end]);
@@ -163,7 +168,7 @@ function People(props: Props) {
         const record = regions[name]?.[+y];
         if (
           !record ||
-          !Object.keys(fallback[country][2026]).every(
+          !Object.keys(fallback[country][LATEST]).every(
             (k) =>
               Number.isSafeInteger(record[k as keyof Headcount]) &&
               record[k as keyof Headcount] >= 0,
@@ -254,7 +259,7 @@ function People(props: Props) {
       ? compare
       : "";
   const columns = (Object.keys(names) as Field[]).filter(
-    (k) => year === 2026 || !["area", "density"].includes(k),
+    (k) => year === LATEST || !["area", "density"].includes(k),
   );
   const exportRows = () =>
     download([
@@ -285,7 +290,7 @@ function People(props: Props) {
           value={metric}
           onChange={(e) => {
             field(e.target.value as Field);
-            if (["area", "density"].includes(e.target.value)) setYear(2026);
+            if (["area", "density"].includes(e.target.value)) setYear(LATEST);
           }}
         >
           {Object.entries(names).map(([k, v]) => (
@@ -321,8 +326,10 @@ function People(props: Props) {
           <p>
             1 yanvar · {names[metric]} ({unit}) · {rankings.length} şəhər və
             rayon.{" "}
-            {year < 2025 &&
-              "Ağdərə boz rəngdədir, ayrıca statistika 2025-ci ildən verilir."}
+            {year < AGDERE_FROM &&
+              "Ağdərə boz rəngdədir, ayrıca statistika " +
+                yearWithSuffix(AGDERE_FROM) +
+                " ildən verilir."}
           </p>
         </div>
         <div className="regionSummary">
@@ -397,9 +404,9 @@ function People(props: Props) {
             </>
           ) : (
             <p>
-              Bu rayonun ayrıca statistikası 2025-ci ildən başlayır.{" "}
-              <button className="link" onClick={() => setYear(2026)}>
-                2026-cı ilə keç
+              Bu rayonun ayrıca statistikası {yearWithSuffix(AGDERE_FROM)} ildən başlayır.{" "}
+              <button className="link" onClick={() => setYear(LATEST)}>
+                {yearWithSuffix(LATEST)} ilə keç
               </button>
             </p>
           )}
@@ -423,7 +430,7 @@ function People(props: Props) {
         </span>
       </div>
       <p>
-        Sıxlıq 2026-cı ilin əhali sayı və yuvarlaqlaşdırılmış sahəsi əsasında
+        Sıxlıq {yearWithSuffix(LATEST)} ilin əhali sayı və yuvarlaqlaşdırılmış sahəsi əsasında
         hesablanır. Şəki, Lənkəran və Yevlaxda şəhər və rayon birlikdə verilir.
         İnzibati sərhəd dəyişiklikləri illik fərqə təsir edə bilər.
       </p>
@@ -542,16 +549,26 @@ function People(props: Props) {
   );
 }
 const types = ["Hamısı", ...new Set(resources.map((r) => r.group))];
-const icons = [
-  Mountain,
-  Gem,
-  Pickaxe,
-  Building2,
-  Flame,
-  Droplets,
-  Trees,
-  Waves,
-];
+/** Looked up by group name so a new group in resources.json cannot break the list. */
+const groupIcons: Record<string, typeof Mountain> = {
+  Hamısı: Mountain,
+  Qızıl: Gem,
+  Filiz: Pickaxe,
+  "Qeyri-filiz": Building2,
+  Enerji: Flame,
+  Sular: Droplets,
+  Təbiət: Trees,
+  Vulkanlar: Waves,
+};
+const iconFor = (group: string) => groupIcons[group] ?? Mountain;
+/** State bodies and the state gold company count as official; other sites are media or reference. */
+const OFFICIAL = ["gov.az", "azergold.az"];
+export const sourceKind = (url: string) => {
+  const host = new URL(url).hostname;
+  return OFFICIAL.some((d) => host === d || host.endsWith("." + d))
+    ? "Rəsmi mənbə"
+    : "Media / arayış";
+};
 export function resourceMatches(q: string) {
   return resources.filter((r) =>
     match([r.group, r.name, r.material, r.kind, ...r.places].join(" "), q),
@@ -623,8 +640,8 @@ function Nature(props: Props) {
   return (
     <>
       <div className="resourceTabs">
-        {types.map((g, i) => {
-          const Icon = icons[i];
+        {types.map((g) => {
+          const Icon = iconFor(g);
           return (
             <button
               aria-pressed={g === group}
@@ -713,7 +730,7 @@ function Nature(props: Props) {
               onClick={() => change("population", selected)}
             >
               <Users />
-              {fmt(fallback[selected][2026].total)} nəfər · 2026 ↗
+              {fmt(fallback[selected][LATEST].total)} nəfər · {LATEST} ↗
             </button>
           )}
           {selected ? (
@@ -722,7 +739,7 @@ function Nature(props: Props) {
                 <a
                   href={r.source}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   key={r.name + r.material + r.places}
                 >
                   <b>{r.name}</b>
@@ -774,7 +791,7 @@ function Nature(props: Props) {
           disabled={!list.length}
           onClick={() =>
             download([
-              ["Ad", "Qrup", "Sərvət", "Növ", "Bölgə", "Qeyd", "Mənbə"],
+              ["Ad", "Qrup", "Sərvət", "Növ", "Bölgə", "Qeyd", "Mənbə", "Mənbə növü"],
               ...list.map((r) => [
                 r.name,
                 r.group,
@@ -783,6 +800,7 @@ function Nature(props: Props) {
                 r.places.join(", "),
                 r.note,
                 r.source,
+                sourceKind(r.source),
               ]),
             ])
           }
@@ -806,13 +824,19 @@ function Nature(props: Props) {
       )}
       <div className="resources">
         {list.slice(0, limit).map((r) => {
-          const Icon = icons[types.indexOf(r.group)];
+          const Icon = iconFor(r.group);
           return (
             <div key={r.name + r.material + r.places} className="mineral">
               <div>
                 <Icon />
                 <small>{r.kind}</small>
-                <a target="_blank" rel="noreferrer" href={r.source}>
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href={r.source}
+                  title={sourceKind(r.source)}
+                  className={sourceKind(r.source) === "Rəsmi mənbə" ? "official" : "media"}
+                >
                   {new URL(r.source).hostname.replace("www.", "")} ↗
                 </a>
               </div>

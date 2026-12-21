@@ -13,6 +13,17 @@ type Zone = {
   value: number;
   markers?: { x: number; y: number; name: string }[];
 };
+/** Regional vehicle breakdown: DSK publishes economic-region totals from 2014. */
+export const REGIONAL_FIRST = 2014;
+export const REGIONAL_LAST = Math.max(
+  ...Object.keys(
+    (Object.values(economic[0])[0] as { values: Record<string, number> }).values,
+  ).map(Number),
+);
+const regionalYears = Array.from(
+  { length: REGIONAL_LAST - REGIONAL_FIRST + 1 },
+  (_, i) => REGIONAL_LAST - i,
+);
 const colors = [
   "#d2e6ff",
   "#a6ccff",
@@ -394,7 +405,7 @@ export function CarMap({
   const updated = sheet.value?.series;
   const usable =
     updated &&
-    Array.from({ length: 12 }, (_, i) => 2025 - i).every(
+    regionalYears.every(
       (y) => ids.reduce((a, id) => a + updated[id]?.[y], 0) === updated[4]?.[y],
     );
   useReportFeed({
@@ -423,7 +434,7 @@ export function CarMap({
   const title = index ? "Minik avtomobilləri" : "Bütün avtomobillər";
   const values = chosen ? areas[chosen.name].values : undefined;
   const last = zones[0].value;
-  const years = Array.from({ length: 12 }, (_, i) => 2025 - i);
+  const years = regionalYears;
   const rows = years
     .map((y) => [
       y,
@@ -513,7 +524,7 @@ export function CarMap({
               ))}
             </div>
             <p>
-              2014–2025 · İli seçmək üçün sütuna toxunun. Rəqəmlər ilin sonuna
+              {REGIONAL_FIRST}–{REGIONAL_LAST} · İli seçmək üçün sütuna toxunun. Rəqəmlər ilin sonuna
               olan avtomobil sayını göstərir. Bakı ayrıca iqtisadi rayondur.
               Rayon sərhədləri təxminidir.
             </p>

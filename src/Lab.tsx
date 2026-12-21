@@ -37,6 +37,13 @@ export function Lab({
     years.find((v) => String(v) === query.get("to") && v >= start) ||
     years.at(-1)!;
   const changes = query.get("mode") === "delta";
+  /** Last year both series have, so presets stay current as new data arrives. */
+  const latest = (a: string, b: string) => {
+    const va = data.find((m) => m.code === a)?.values ?? {};
+    const vb = data.find((m) => m.code === b)?.values ?? {};
+    const common = Object.keys(va).map(Number).filter((t) => Number.isFinite(vb[t]));
+    return String(common.length ? Math.max(...common) : years.at(-1));
+  };
   const common = paired(x, y, start, end);
   const samples = changes ? paired(x, y, start, end, true) : common;
   const r = pearson(samples);
@@ -144,7 +151,7 @@ export function Lab({
           <button
             className="chip"
             onClick={() =>
-              go({ x: "ev", y: "hybrid", from: "2018", to: "2025" })
+              go({ x: "ev", y: "hybrid", from: "2018", to: latest("ev", "hybrid") })
             }
           >
             Elektrik və hibrid
@@ -156,7 +163,7 @@ export function Lab({
                 x: "NY.GDP.MKTP.KD.ZG",
                 y: "SL.UEM.TOTL.ZS",
                 from: "2000",
-                to: "2025",
+                to: latest("NY.GDP.MKTP.KD.ZG", "SL.UEM.TOTL.ZS"),
               })
             }
           >
@@ -165,7 +172,7 @@ export function Lab({
           <button
             className="chip"
             onClick={() =>
-              go({ x: "cars", y: "SP.POP.TOTL", from: "2015", to: "2025" })
+              go({ x: "cars", y: "SP.POP.TOTL", from: "2015", to: latest("cars", "SP.POP.TOTL") })
             }
           >
             Avtomobil və əhali

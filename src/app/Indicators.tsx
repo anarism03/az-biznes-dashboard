@@ -63,6 +63,7 @@ export function Indicators(props: IndicatorView) {
   } = props;
   const go = (changes: Record<string, string>) => navigate(changes);
   const carsMetric = data.find((m) => m.code === "cars");
+  const archive = annualOfficialMacro[annualOfficialMacro.length - 1];
   return (
             <>
               {isHome && (
@@ -379,7 +380,7 @@ export function Indicators(props: IndicatorView) {
               {(isHome || page === "Milli hesablar") && (
                 <section className="panel">
                   <div className="row">
-                    <h2>Arxiv · yanvar–aprel 2026</h2>
+                    <h2>Arxiv · {archive.period.replace("-", "–").toLocaleLowerCase("az")}</h2>
                     <a href="https://www.stat.gov.az/news/index.php?id=6703" target="_blank" rel="noopener noreferrer">
                       DSK ↗
                     </a>
@@ -401,7 +402,7 @@ export function Indicators(props: IndicatorView) {
                       <div key={k}>
                         {l}
                         <strong>
-                          {fmt(Number(annualOfficialMacro.at(-1)![k as "gdp"]))}
+                          {fmt(Number(archive[k as "gdp"]))}
                         </strong>
                       </div>
                     ))}

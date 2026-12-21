@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { ArrowUpRight, Navigation, LocateFixed, MapPin } from "lucide-react";
 import { Regional, districts, sea } from "./Regional";
 import data from "./data/map.json";
-import { GeoView, CarMap } from "./GeoView";
+import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
 export const layers: Record<string, string> = {
   population: "Əhali və demoqrafiya",
@@ -51,7 +51,7 @@ export function Atlas({
         ? start
         : "",
     ),
-    [year, setYear] = useState(Math.max(2014, Math.min(end, 2025))),
+    [year, setYear] = useState(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))),
     [q, setQ] = useState(""),
     [limit, more] = useState(12),
     [pos, locate] = useState<number[]>(),
@@ -71,7 +71,7 @@ export function Atlas({
     more(12);
   }
   const vehicle = layer === "cars" || layer === "passenger";
-  useEffect(() => setYear(Math.max(2014, Math.min(end, 2025))), [end]);
+  useEffect(() => setYear(Math.max(REGIONAL_FIRST, Math.min(end, REGIONAL_LAST))), [end]);
   useEffect(() => {
     if (!full) return;
     const url = new URL(location.href);

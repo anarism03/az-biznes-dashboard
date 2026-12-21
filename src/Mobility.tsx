@@ -3,6 +3,10 @@ import { ArrowUpRight, CarFront } from "lucide-react";
 import { Metric, fmt, diff, download } from "./model";
 import { label, useSheet } from "./feeds";
 import models from "./data/models.json";
+
+const modelYears = Object.values(models as Record<string, Record<string, number>>)
+  .flatMap((v) => Object.keys(v).map(Number));
+const MODEL_YEARS = Math.min(...modelYears) + "–" + Math.max(...modelYears);
 import { colors } from "./Charts";
 
 export function Mobility({
@@ -199,7 +203,7 @@ export function Mobility({
           </div>
           <p>
             <a href="https://www.stat.gov.az/source/transport/az/028_1.xls">
-              DSK · 2018–2025 ↗
+              DSK · {MODEL_YEARS} ↗
             </a>{" "}
             ·{" "}
             {live
