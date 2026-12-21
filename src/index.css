@@ -192,6 +192,9 @@ footer,
   gap: 10px;
 }
 header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: var(--card);
   border-bottom: 1px solid var(--line);
   height: 74px;
@@ -1435,5 +1438,13 @@ article > .atlas .carto .mapread {
   }
   .carto .mapread small:last-child {
     display: block;
+  }
+}
+html {
+  scroll-padding-top: 82px;
+}
+@media (max-width: 820px) {
+  html {
+    scroll-padding-top: 70px;
   }
 }

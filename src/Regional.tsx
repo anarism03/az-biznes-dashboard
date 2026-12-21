@@ -1,0 +1,857 @@
+import { useReportFeed } from "./feeds";
+import { useState, useEffect } from "react";
+import {
+  ArrowUpRight,
+  Download,
+  Gem,
+  Mountain,
+  Flame,
+  Droplets,
+  Trees,
+  Waves,
+  Building2,
+  Pickaxe,
+  Users,
+} from "lucide-react";
+import { GeoView } from "./GeoView";
+import data from "./data/map.json";
+import snapshot from "./data/population.json";
+import resources from "./data/resources.json";
+import economic from "./data/economic.json";
+import { download, fmt } from "./model";
+import { label, useFeed } from "./feeds";
+import "./regions.css";
+
+export const sea = "Xəzər dənizi";
+const country = "Azərbaycan";
+const join = (name: string) =>
+  ["Şəki", "Yevlax", "Lənkəran"].includes(name) ? name + " rayonu" : name;
+export const districts = [
+  ...new Set(data.regions.map((r) => join(r.name))),
+].sort((a, b) => a.localeCompare(b, "az"));
+const paths = districts.map((name) => ({
+  name,
+  paths: data.regions.filter((r) => join(r.name) === name).map((r) => r.path),
+}));
+const short = (n: string) => n.replace(/ rayonu$/, "");
+const area = (name: string) => (snapshot.areas as Record<string, number>)[name];
+const baku = Object.keys(snapshot.areas).filter(
+  (n) => n !== country && !districts.includes(n),
+);
+const zone = (name: string) =>
+  Object.entries(economic[0]).find(([, v]) => v.members.includes(name))?.[0];
+const names = {
+  total: "Əhali",
+  urban: "Şəhər əhalisi",
+  rural: "Kənd əhalisi",
+  male: "Kişilər",
+  female: "Qadınlar",
+  child: "0–14 yaş",
+  adult: "15–64 yaş",
+  senior: "65+ yaş",
+  urbanRate: "Şəhər əhalisinin payı",
+  seniorRate: "65+ yaşın payı",
+  density: "Əhali sıxlığı",
+  area: "Ərazi",
+};
+type Field = keyof typeof names;
+type Headcount = (typeof snapshot.regions.Bakı)["2026"];
+type Regions = Record<string, Record<number, Headcount>>;
+const fallback = snapshot.regions as Regions;
+const years = Object.keys(fallback[country]).map(Number).reverse();
+const ref = "https://www.stat.gov.az/source/demoqraphy/az/001_";
+function current(key: string) {
+  return new URLSearchParams(location.search).get(key) || "";
+}
+function sync(params: Record<string, string>) {
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries(params))
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  history.replaceState(null, "", url);
+}
+type Props = {
+  mode: string;
+  selected: string;
+  full: boolean;
+  pick: (name: string) => void;
+  change: (layer: string, place?: string) => void;
+  open: (layer: string, place: string) => void;
+  end: number;
+};
+function match(str: string, q: string) {
+  const norm = (v: string) =>
+    v
+      .toLocaleLowerCase("az")
+      .replaceAll("ı", "i")
+      .replaceAll("ə", "e")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  return norm(q)
+    .trim()
+    .split(/\s+/)
+    .every((w) => norm(str).includes(w));
+}
+function Compact({ mode, selected, open }: Props) {
+  return (
+    <div className="row mapActions">
+      <span>
+        {mode === "population" ? "DSK · 1 yanvar" : "Mənbələr üzrə kataloq"}
+      </span>
+      <button className="link" onClick={() => open(mode, selected)}>
+        Xəritəni aç <ArrowUpRight />
+      </button>
+    </div>
+  );
+}
+function selectRegion(props: Props) {
+  return (
+    <select
+      aria-label="Xəritə üzrə seçim"
+      value={props.selected}
+      onChange={(e) => props.pick(e.target.value)}
+    >
+      <option value="">Bütün bölgələr</option>
+      {districts.map((n) => (
+        <option key={n}>{n}</option>
+      ))}
+      {props.mode === "resources" && <option>{sea}</option>}
+    </select>
+  );
+}
+export function Regional(props: Props) {
+  return props.mode === "population" ? (
+    <People {...props} />
+  ) : (
+    <Nature {...props} />
+  );
+}
+function People(props: Props) {
+  const { selected, full, pick, change, end } = props;
+  const [year, setYear] = useState(
+    years.find((y) => y <= end) || years.at(-1)!,
+  );
+  const [metric, field] = useState<Field>(
+    full && Object.hasOwn(names, current("field"))
+      ? (current("field") as Field)
+      : "total",
+  );
+  const [compare, against] = useState(full ? current("vs") : "");
+  const [term, search] = useState("");
+  const [all, expand] = useState(false);
+  useEffect(() => {
+    setYear(
+      metric === "area" || metric === "density"
+        ? 2026
+        : years.find((y) => y <= end) || years.at(-1)!,
+    );
+  }, [end]);
+  useEffect(() => {
+    if (full)
+      sync({
+        il: String(year),
+        field: metric,
+        vs: compare,
+        res: "",
+        find: "",
+        deposits: "",
+      });
+  }, [year, metric, full, compare]);
+  const feed = useFeed("population", 360, async (signal) => {
+    const res = await fetch("/api/series?table=population", {
+      cache: "no-store",
+      signal,
+    });
+    if (!res.ok) throw Error();
+    const body = await res.json();
+    const regions: Regions = body.regions;
+    if (
+      !Number.isFinite(body.checked) ||
+      Math.abs(Date.now() - body.checked) > 7 * 3600000
+    )
+      throw Error();
+    for (const name of Object.keys(fallback))
+      for (const y of Object.keys(fallback[name])) {
+        const record = regions[name]?.[+y];
+        if (
+          !record ||
+          !Object.keys(fallback[country][2026]).every(
+            (k) =>
+              Number.isSafeInteger(record[k as keyof Headcount]) &&
+              record[k as keyof Headcount] >= 0,
+          )
+        )
+          throw Error();
+      }
+    for (const y of years)
+      if (
+        districts.reduce((sum, n) => sum + (regions[n][y]?.total || 0), 0) !==
+        regions[country][y].total
+      )
+        throw Error();
+    return { regions, checked: body.checked };
+  });
+  useReportFeed(feed);
+  const rows = feed.value?.regions || fallback;
+  const region = selected || country;
+  const now = rows[region]?.[year];
+  const fixed = metric === "density" || metric === "area";
+  const ratio = metric === "urbanRate" || metric === "seniorRate";
+  const unit = ratio
+    ? "%"
+    : metric === "density"
+      ? "nəfər/km²"
+      : metric === "area"
+        ? "km²"
+        : "nəfər";
+  function number(name: string, y: number) {
+    const row = rows[name][y];
+    if (!row) return NaN;
+    if (metric === "area") return area(name);
+    if (metric === "density") return row.total / area(name);
+    if (metric === "urbanRate" || metric === "seniorRate")
+      return (
+        (100 * row[metric === "urbanRate" ? "urban" : "senior"]) / row.total
+      );
+    return row[metric];
+  }
+  const zones = paths.map((z) => ({ ...z, value: number(z.name, year) }));
+  const map = (
+    <GeoView
+      vehicle={false}
+      full={false}
+      zones={zones}
+      selected={selected}
+      pick={pick}
+      thematic={{
+        total: number(country, year),
+        unit,
+        caption: "DSK · " + year,
+        compact: !fixed && !ratio,
+        thresholds: ratio
+          ? [10, 20, 35, 50, 75]
+          : metric === "density"
+            ? [30, 70, 120, 250, 500]
+            : metric === "area"
+              ? [200, 600, 1000, 1500, 2000]
+              : metric === "total"
+                ? [30000, 60000, 100000, 150000, 250000]
+                : [5000, 15000, 30000, 60000, 120000],
+      }}
+    />
+  );
+  if (!full)
+    return (
+      <>
+        {end < 2020 && <small>Əhali xəritəsi 2020-ci ildən başlayır.</small>}
+        {map}
+        <Compact {...props} />
+      </>
+    );
+  const rankings = zones
+    .filter((z) => Number.isFinite(z.value))
+    .sort((a, b) => b.value - a.value);
+  const matches = rankings.filter((z) =>
+    match(z.name + " " + zone(z.name), term),
+  );
+  const points = years
+    .filter((y) => y <= year && rows[region][y])
+    .reverse()
+    .map((y) => ({ y, value: number(region, y) }));
+  const max = Math.max(...points.map((p) => p.value), 1);
+  const previous = number(region, year - 1);
+  const value = number(region, year);
+  const vs =
+    compare !== region && Object.hasOwn(rows, compare) && rows[compare]?.[year]
+      ? compare
+      : "";
+  const columns = (Object.keys(names) as Field[]).filter(
+    (k) => year === 2026 || !["area", "density"].includes(k),
+  );
+  const exportRows = () =>
+    download([
+      [
+        "Bölgə",
+        "İqtisadi rayon",
+        "İl",
+        ...Object.values(names).slice(0, 8),
+        names[metric] + " (" + unit + ")",
+        "Mənbə",
+      ],
+      ...matches.map(({ name }) => [
+        name,
+        zone(name) || "",
+        year,
+        ...Object.keys(names)
+          .slice(0, 8)
+          .map((k) => rows[name][year][k as keyof Headcount]),
+        number(name, year),
+        fixed ? ref + "15.xls" : ref + "23.xls",
+      ]),
+    ]);
+  return (
+    <>
+      <div className="placeFilters">
+        <select
+          aria-label="Demoqrafik göstərici"
+          value={metric}
+          onChange={(e) => {
+            field(e.target.value as Field);
+            if (["area", "density"].includes(e.target.value)) setYear(2026);
+          }}
+        >
+          {Object.entries(names).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Əhali ili"
+          value={year}
+          onChange={(e) => {
+            setYear(+e.target.value);
+            if (fixed) field("total");
+          }}
+        >
+          {years.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        {selectRegion(props)}
+        <button
+          className="link"
+          onClick={exportRows}
+          disabled={!matches.length}
+        >
+          <Download /> CSV
+        </button>
+      </div>
+      <div className="regionGrid">
+        <div>
+          {map}
+          <p>
+            1 yanvar · {names[metric]} ({unit}) · {rankings.length} şəhər və
+            rayon.{" "}
+            {year < 2025 &&
+              "Ağdərə boz rəngdədir, ayrıca statistika 2025-ci ildən verilir."}
+          </p>
+        </div>
+        <div className="regionSummary">
+          <small>
+            {selected ? zone(selected) + " iqtisadi rayonu" : "Ölkə üzrə"} ·{" "}
+            {year}
+          </small>
+          <h2>{region}</h2>
+          {now ? (
+            <>
+              <strong>
+                {fmt(value)} <small>{unit}</small>
+              </strong>
+              <p>
+                {names[metric]}{" "}
+                {Number.isFinite(previous) && !fixed && (
+                  <>
+                    · Ötən ilə fərq {value > previous ? "+" : ""}
+                    {fmt(value - previous)} {ratio ? "faiz bəndi" : unit}
+                  </>
+                )}
+              </p>
+              {!fixed && (
+                <div className="regionBars">
+                  {points.map((p) => (
+                    <button
+                      key={p.y}
+                      className={year === p.y ? "active" : ""}
+                      title={p.y + " · " + fmt(p.value) + " " + unit}
+                      onClick={() => setYear(p.y)}
+                    >
+                      <i
+                        style={{
+                          height: Math.max(2, Math.round((65 * p.value) / max)),
+                        }}
+                      />
+                      {p.y}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="ageBar">
+                {(["child", "adult", "senior"] as const).map((k) => (
+                  <span
+                    key={k}
+                    style={{ width: (now[k] * 100) / now.total + "%" }}
+                  />
+                ))}
+              </div>
+              <div className="ageList">
+                {(["child", "adult", "senior"] as const).map((k) => (
+                  <div key={k}>
+                    {names[k]}
+                    <b>{fmt((now[k] * 100) / now.total, 1)}%</b>
+                  </div>
+                ))}
+              </div>
+              <div className="peopleStats">
+                {(["male", "female", "urban", "rural"] as const).map((k) => (
+                  <button key={k} onClick={() => field(k)}>
+                    {names[k]}
+                    <b>{fmt(now[k])}</b>
+                  </button>
+                ))}
+              </div>
+              {selected && (
+                <small>
+                  Ölkə əhalisində payı ·{" "}
+                  {fmt((100 * now.total) / rows[country][year].total)}%
+                </small>
+              )}
+            </>
+          ) : (
+            <p>
+              Bu rayonun ayrıca statistikası 2025-ci ildən başlayır.{" "}
+              <button className="link" onClick={() => setYear(2026)}>
+                2026-cı ilə keç
+              </button>
+            </p>
+          )}
+          <button
+            className="link"
+            onClick={() => change("resources", selected)}
+          >
+            <Mountain /> Təbii sərvətlərə bax <ArrowUpRight />
+          </button>
+        </div>
+      </div>
+      <div className="regionRefs">
+        <a href={ref + "23.xls"}>DSK 1.23 · Əhali ↗</a>{" "}
+        <a href={ref + "15.xls"}>DSK 1.15 · Ərazi ↗</a>{" "}
+        <span>
+          {feed.value
+            ? label(feed, feed.value.checked)
+            : feed.busy
+              ? "Yoxlanılır…"
+              : "Yerli nüsxə"}
+        </span>
+      </div>
+      <p>
+        Sıxlıq 2026-cı ilin əhali sayı və yuvarlaqlaşdırılmış sahəsi əsasında
+        hesablanır. Şəki, Lənkəran və Yevlaxda şəhər və rayon birlikdə verilir.
+        İnzibati sərhəd dəyişiklikləri illik fərqə təsir edə bilər.
+      </p>
+      {now && (
+        <div className="regionGrid rankingsGrid">
+          <div>
+            <h2>Rayonların sıralaması</h2>
+            <input
+              type="search"
+              aria-label="Rayon axtar"
+              placeholder="Şəhər, rayon və ya iqtisadi rayon"
+              value={term}
+              onChange={(e) => search(e.target.value)}
+            />
+            {matches.slice(0, all ? undefined : 6).map((z) => (
+              <button
+                key={z.name}
+                className="placeRank"
+                onClick={() => pick(z.name)}
+              >
+                <span>
+                  {rankings.indexOf(z) + 1}. {z.name}
+                </span>
+                <b>
+                  {fmt(z.value)} {unit}
+                </b>
+                <i
+                  style={{ width: (100 * z.value) / rankings[0].value + "%" }}
+                />
+              </button>
+            ))}
+            {!matches.length && <p>Uyğun rayon tapılmadı.</p>}
+            {matches.length > 6 && (
+              <button className="link" onClick={() => expand(!all)}>
+                {all ? "Yığ" : "Hamısı · " + matches.length}
+              </button>
+            )}
+          </div>
+          <div>
+            <h2>Əhali müqayisəsi</h2>
+            <select
+              aria-label="Müqayisə bölgəsi"
+              value={vs}
+              onChange={(e) => against(e.target.value)}
+            >
+              <option value="">İkinci şəhər və ya rayon seçin</option>
+              {[country, ...districts, ...baku]
+                .filter((n) => region !== n && rows[n][year])
+                .map((n) => (
+                  <option key={n} value={n}>
+                    {baku.includes(n) ? "Bakı · " : ""}
+                    {n}
+                  </option>
+                ))}
+            </select>
+            <table>
+              <thead>
+                <tr>
+                  <th>{year}</th>
+                  <th>{region}</th>
+                  {vs && <th>{vs}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {columns.map((k) => {
+                  const format = (n: string) => {
+                    const v = rows[n][year];
+                    return k === "density"
+                      ? fmt(v.total / area(n))
+                      : k === "area"
+                        ? fmt(area(n))
+                        : k === "urbanRate" || k === "seniorRate"
+                          ? fmt(
+                              (100 *
+                                v[k === "urbanRate" ? "urban" : "senior"]) /
+                                v.total,
+                            ) + "%"
+                          : fmt(v[k]);
+                  };
+                  return (
+                    <tr key={k}>
+                      <td>
+                        {names[k]}
+                        {k === "density"
+                          ? " (nəfər/km²)"
+                          : k === "area"
+                            ? " (km²)"
+                            : ""}
+                      </td>
+                      <td>{format(region)}</td>
+                      {vs && <td>{format(vs)}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {region === "Bakı" && (
+        <>
+          <h2>Bakının 12 rayonu · {year}</h2>
+          <div className="bakuList">
+            {[...baku]
+              .sort((a, b) => rows[b][year].total - rows[a][year].total)
+              .map((n) => (
+                <button key={n} onClick={() => against(n)}>
+                  {n}
+                  <b>{fmt(rows[n][year].total)}</b>
+                </button>
+              ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+const types = ["Hamısı", ...new Set(resources.map((r) => r.group))];
+const icons = [
+  Mountain,
+  Gem,
+  Pickaxe,
+  Building2,
+  Flame,
+  Droplets,
+  Trees,
+  Waves,
+];
+export function resourceMatches(q: string) {
+  return resources.filter((r) =>
+    match([r.group, r.name, r.material, r.kind, ...r.places].join(" "), q),
+  );
+}
+function Nature(props: Props) {
+  const { full, selected, pick, change } = props;
+  const [group, choose] = useState(
+    full && types.includes(current("res")) ? current("res") : "Hamısı",
+  );
+  const [q, search] = useState(full ? current("find") : "");
+  const [limit, more] = useState(12);
+  const [deposits, only] = useState(full && current("deposits") === "1");
+  useEffect(() => {
+    if (full)
+      sync({
+        res: group,
+        find: q,
+        field: "",
+        vs: "",
+        il: "",
+        deposits: deposits ? "1" : "",
+      });
+  }, [group, q, full, deposits]);
+  useEffect(() => more(12), [group, q, selected, deposits]);
+  const filtered = resourceMatches(q).filter(
+    (r) =>
+      (group === "Hamısı" || r.group === group) &&
+      (!deposits || r.kind === "Yataq"),
+  );
+  const list = filtered.filter(
+    (r) => !selected || r.places.includes(short(selected)),
+  );
+  const zones = paths.map((z) => ({
+    ...z,
+    value: filtered.filter((r) => r.places.includes(short(z.name))).length,
+  }));
+  const ranked = zones.filter((z) => z.value).sort((a, b) => b.value - a.value);
+  const offshore = filtered.filter((r) => r.places.includes(sea)).length;
+  const map = (
+    <GeoView
+      vehicle={false}
+      full={false}
+      selected={selected === sea ? "" : selected}
+      pick={pick}
+      zones={zones}
+      thematic={{
+        total: selected === sea ? offshore : filtered.length,
+        name: selected === sea ? sea : undefined,
+        thresholds: [1, 2, 4, 7, 12],
+        unit: "qeyd",
+        caption: "Rayon üzrə qeyd sayı",
+      }}
+    />
+  );
+  if (!full)
+    return (
+      <>
+        {map}
+        <Compact {...props} />
+      </>
+    );
+  const reset = () => {
+    pick("");
+    choose("Hamısı");
+    search("");
+    only(false);
+  };
+  return (
+    <>
+      <div className="resourceTabs">
+        {types.map((g, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              aria-pressed={g === group}
+              key={g}
+              onClick={() => {
+                choose(g);
+                search("");
+                only(false);
+              }}
+            >
+              <Icon />
+              {g}
+              <small>
+                {g === "Hamısı"
+                  ? resources.length
+                  : resources.filter((r) => r.group === g).length}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="placeFilters">
+        <input
+          type="search"
+          value={q}
+          aria-label="Sərvət axtar"
+          placeholder="Qızıl, Çovdar, mineral su…"
+          onChange={(e) => search(e.target.value)}
+        />
+        {selectRegion(props)}
+        {[
+          "Hamısı",
+          "Qızıl",
+          "Filiz",
+          "Qeyri-filiz",
+          "Enerji",
+          "Sular",
+        ].includes(group) && (
+          <label>
+            <input
+              type="checkbox"
+              checked={deposits}
+              onChange={(e) => only(e.target.checked)}
+            />
+            Yalnız yataqlar
+          </label>
+        )}
+        <button className="link" onClick={reset}>
+          Sıfırla
+        </button>
+      </div>
+      <div className="regionGrid">
+        <div>
+          {map}
+          {offshore > 0 && (
+            <button
+              className="link"
+              onClick={() => pick(selected === sea ? "" : sea)}
+            >
+              <Waves />
+              Xəzər dənizi · {offshore} qeyd
+            </button>
+          )}
+        </div>
+        <div className="regionSummary">
+          <small>
+            {group} · {selected || country}
+          </small>
+          <h2>
+            {list.length} qeyd · {list.filter((r) => r.kind === "Yataq").length}{" "}
+            yataq
+          </h2>
+          {selected ? (
+            <button className="link" onClick={() => pick("")}>
+              Bütün bölgələri göstər
+            </button>
+          ) : (
+            <p>
+              {ranked.length} şəhər və rayon
+              {offshore > 0 ? " və Xəzərin Azərbaycan sektoru" : ""}
+            </p>
+          )}
+          {selected && selected !== sea && (
+            <button
+              className="link"
+              onClick={() => change("population", selected)}
+            >
+              <Users />
+              {fmt(fallback[selected][2026].total)} nəfər · 2026 ↗
+            </button>
+          )}
+          {selected ? (
+            <div className="placeSummary">
+              {list.slice(0, 6).map((r) => (
+                <a
+                  href={r.source}
+                  target="_blank"
+                  rel="noreferrer"
+                  key={r.name + r.material + r.places}
+                >
+                  <b>{r.name}</b>
+                  <span>{r.material} ↗</span>
+                </a>
+              ))}
+              {list.length > 6 && (
+                <button
+                  className="link"
+                  onClick={() =>
+                    document.querySelector(".resourceHeading")?.scrollIntoView()
+                  }
+                >
+                  Hamısına bax · {list.length}
+                </button>
+              )}
+              {!list.length && <small>Bu seçim üzrə qeyd tapılmadı.</small>}
+            </div>
+          ) : (
+            <div>
+              {ranked.slice(0, 6).map((z) => (
+                <button
+                  className="placeRank"
+                  key={z.name}
+                  onClick={() => pick(z.name)}
+                >
+                  <span>{z.name}</span>
+                  <b>{z.value}</b>
+                  <i
+                    style={{ width: (z.value * 100) / ranked[0].value + "%" }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+          <p>
+            Rəng rayon üzrə kataloq qeydlərinin sayını göstərir. Bir neçə rayona
+            aid obyekt ölkə cəmində bir dəfə sayılır. Sıfır həmin rayonda bu
+            seçim üzrə qeyd olmadığını bildirir.
+          </p>
+        </div>
+      </div>
+      <div className="row resourceHeading">
+        <h2>
+          {selected || "Bütün bölgələr"} · {list.length} nəticə
+        </h2>
+        <button
+          className="link"
+          disabled={!list.length}
+          onClick={() =>
+            download([
+              ["Ad", "Qrup", "Sərvət", "Növ", "Bölgə", "Qeyd", "Mənbə"],
+              ...list.map((r) => [
+                r.name,
+                r.group,
+                r.material,
+                r.kind,
+                r.places.join(", "),
+                r.note,
+                r.source,
+              ]),
+            ])
+          }
+        >
+          <Download />
+          CSV
+        </button>
+      </div>
+      <p>
+        Açıq mənbələrdən seçilmiş qeydlərdir. Xəritə yataqların dəqiq sərhədini,
+        hasilat həcmini və hazırkı fəaliyyətini göstərmir. Təzahürlər ayrıca
+        işarələnib.
+      </p>
+      {!list.length && (
+        <p>
+          Bu seçim üzrə qeyd tapılmadı.{" "}
+          <button className="link" onClick={reset}>
+            Bütün qeydlərə bax
+          </button>
+        </p>
+      )}
+      <div className="resources">
+        {list.slice(0, limit).map((r) => {
+          const Icon = icons[types.indexOf(r.group)];
+          return (
+            <div key={r.name + r.material + r.places} className="mineral">
+              <div>
+                <Icon />
+                <small>{r.kind}</small>
+                <a target="_blank" rel="noreferrer" href={r.source}>
+                  {new URL(r.source).hostname.replace("www.", "")} ↗
+                </a>
+              </div>
+              <h3>{r.name}</h3>
+              <b>{r.material}</b>
+              {r.note && <p>{r.note}</p>}
+              <div>
+                {r.places.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() =>
+                      pick(districts.find((n) => short(n) === p) || sea)
+                    }
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {list.length > limit && (
+        <button className="link" onClick={() => more(limit + 24)}>
+          Daha çox · {list.length - limit} qeyd
+        </button>
+      )}
+    </>
+  );
+}

@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import { ArrowUpRight, Navigation, LocateFixed, MapPin } from "lucide-react";
+import { Regional, districts, sea } from "./Regional";
 import data from "./data/map.json";
 import { GeoView, CarMap } from "./GeoView";
 import economic from "./data/economic.json";
 export const layers: Record<string, string> = {
+  population: "Əhali və demoqrafiya",
+  resources: "Təbii sərvətlər",
   cars: "Avtomobillər",
   passenger: "Minik avtomobilləri",
   school: "Məktəblər",
@@ -34,13 +37,16 @@ export function Atlas({
   start: string;
 }) {
   const [layer, setLayer] = useState(
-      Object.hasOwn(layers, initial) ? initial : "cars",
+      Object.hasOwn(layers, initial) ? initial : "population",
     ),
     [region, setRegion] = useState(
       (
         initial === "cars" || initial === "passenger"
           ? Object.hasOwn(economic[0], start)
-          : data.regions.some((r) => r.name === start)
+          : initial === "resources" || initial === "population" || !initial
+            ? districts.includes(start) ||
+              (initial === "resources" && start === sea)
+            : data.regions.some((r) => r.name === start)
       )
         ? start
         : "",
@@ -50,6 +56,20 @@ export function Atlas({
     [limit, more] = useState(12),
     [pos, locate] = useState<number[]>(),
     [msg, status] = useState("");
+  const regional = layer === "resources" || layer === "population";
+  function switchLayer(next: string, place?: string) {
+    setRegion(
+      place ??
+        (regional &&
+        ["resources", "population"].includes(next) &&
+        region !== sea
+          ? region
+          : ""),
+    );
+    setLayer(next);
+    setQ("");
+    more(12);
+  }
   const vehicle = layer === "cars" || layer === "passenger";
   useEffect(() => setYear(Math.max(2014, Math.min(end, 2025))), [end]);
   useEffect(() => {
@@ -57,6 +77,10 @@ export function Atlas({
     const url = new URL(location.href);
     url.searchParams.set("l", layer);
     if (vehicle) url.searchParams.set("il", String(year));
+    if (layer !== "population" && !vehicle) url.searchParams.delete("il");
+    if (!regional)
+      for (const key of ["res", "field", "find", "deposits", "vs"])
+        url.searchParams.delete(key);
     if (region) url.searchParams.set("r", region);
     else url.searchParams.delete("r");
     history.replaceState(null, "", url);
@@ -93,9 +117,7 @@ export function Atlas({
           aria-label="Obyekt"
           value={layer}
           onChange={(e) => {
-            setLayer(e.target.value);
-            setRegion("");
-            setQ("");
+            switchLayer(e.target.value);
           }}
         >
           {Object.entries(layers).map(([v, l]) => (
@@ -105,10 +127,43 @@ export function Atlas({
           ))}
         </select>
       </div>
+      {(full || regional) && (
+        <div className="atlasNav">
+          {[
+            "population",
+            "resources",
+            "cars",
+            ...(full ? ["charging_station", "school", "hospital"] : []),
+          ].map((k) => (
+            <button
+              className={"chip " + (layer === k ? "on" : "")}
+              key={k}
+              onClick={() => switchLayer(k)}
+            >
+              {k === "population"
+                ? "Əhali"
+                : k === "cars"
+                  ? "Avtomobillər"
+                  : layers[k]}
+            </button>
+          ))}
+        </div>
+      )}
       {vehicle && end < 2014 && !full && (
         <small>Regional müqayisə 2014-cü ildən mövcuddur.</small>
       )}
-      {vehicle ? (
+      {regional ? (
+        <Regional
+          key={layer}
+          mode={layer}
+          full={full}
+          selected={region}
+          pick={setRegion}
+          change={switchLayer}
+          end={end}
+          open={open}
+        />
+      ) : vehicle ? (
         <CarMap
           full={full}
           layer={layer}

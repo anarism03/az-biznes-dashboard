@@ -1,3 +1,4 @@
+import { resourceMatches, districts } from "./Regional";
 import { Heatmap } from "./Heatmap";
 import { Mobility } from "./Mobility";
 import { Lab } from "./Lab";
@@ -60,7 +61,7 @@ import { Rates } from "./Rates";
 import { Status, useWorld } from "./live";
 import { Weather, Current, useConditions, Releases } from "./Current";
 import { Explore, Salary, Official } from "./Explore";
-import { Reload, clock } from "./feeds";
+import { Reload, clock, ReportFeed, FeedSummary } from "./feeds";
 import {
   Radio,
   Banknote,
@@ -173,6 +174,7 @@ function Root() {
 }
 function App({ refresh }: { refresh: () => void }) {
   const c = useConditions();
+  const [feed, reportFeed] = useState<FeedSummary>();
   const [query, set] = useState(new URLSearchParams(location.search)),
     [mobile, toggle] = useState(false),
     [dark, theme] = useState(localStorage.theme === "dark"),
@@ -452,6 +454,7 @@ function App({ refresh }: { refresh: () => void }) {
           </div>
           <Status
             state={state}
+            feed={feed}
             refresh={refresh}
             open={() => go({ s: live }, true)}
           />
@@ -464,16 +467,20 @@ function App({ refresh }: { refresh: () => void }) {
           ) : page === lab ? (
             <Lab data={data} query={query} go={go} />
           ) : page === rates ? (
-            <Rates current={c.rates} />
+            <ReportFeed.Provider value={reportFeed}>
+              <Rates current={c.rates} />
+            </ReportFeed.Provider>
           ) : page === map ? (
-            <Atlas
-              end={end}
-              full
-              initial={query.get("l") || ""}
-              start={query.get("r") || ""}
-              key={query.toString()}
-              open={open}
-            />
+            <ReportFeed.Provider value={reportFeed}>
+              <Atlas
+                end={end}
+                full
+                initial={query.get("l") || ""}
+                start={query.get("r") || ""}
+                key={query.toString()}
+                open={open}
+              />
+            </ReportFeed.Provider>
           ) : page === sources ? (
             <Sources />
           ) : !current ? (
@@ -499,7 +506,7 @@ function App({ refresh }: { refresh: () => void }) {
                     <CarFront />
                     Avtomobillər
                   </button>
-                  <button onClick={() => open("cars")}>
+                  <button onClick={() => open("population")}>
                     <Map />
                     Xəritə
                   </button>
@@ -552,7 +559,7 @@ function App({ refresh }: { refresh: () => void }) {
                       </div>
                       <strong>
                         {m.code === "pop2"
-                          ? fmt(Math.round(v * 1000))
+                          ? fmt(v, 1) + " min nəfər"
                           : amount(v, m.unit)}
                       </strong>
                       <div className="bottom">
@@ -590,12 +597,13 @@ function App({ refresh }: { refresh: () => void }) {
                     )
                   }
                 />
-                {isHome || page === cars ? (
+                {isHome || page === cars || page === "Əhali" ? (
                   <Atlas
+                    key={page}
                     end={end}
                     full={false}
                     open={open}
-                    initial=""
+                    initial={page === cars ? "cars" : "population"}
                     start=""
                   />
                 ) : (
@@ -866,6 +874,39 @@ function App({ refresh }: { refresh: () => void }) {
           match("canlı hava külək dalğa seysmik zəlzələ xəzər proqnoz", q) && (
             <button onClick={() => go({ s: live }, true)}>Canlı məlumat</button>
           )}
+        {showSearch &&
+          q.trim() &&
+          districts
+            .filter((n) => match(n + " əhali rayon", q))
+            .slice(0, 5)
+            .map((n) => (
+              <button key={n} onClick={() => open("population", n)}>
+                <MapPinned />
+                {n}
+                <small>Əhali</small>
+              </button>
+            ))}
+        {showSearch &&
+          q.trim() &&
+          resourceMatches(q)
+            .slice(0, 6)
+            .map((r) => (
+              <button
+                key={r.name + r.material + r.places}
+                onClick={() =>
+                  go(
+                    { s: map, l: "resources", res: r.group, find: r.name },
+                    true,
+                  )
+                }
+              >
+                <MapPinned />
+                {r.name}
+                <small>
+                  {r.material} · {r.places.join(", ")}
+                </small>
+              </button>
+            ))}
         {match("Şarj məntəqələri xəritə", q) && (
           <button onClick={() => open("charging_station")}>
             <MapPinned />
@@ -939,6 +980,15 @@ function Sources() {
         müvafiq siyahıyaalma tarixinə göstərir. Dünya Bankı ilin ortasına olan
         qiymətləndirmə verir. Maaşlar fəaliyyət sahəsi üzrə nominal orta
         göstəricilərdir. Cədvəllərin qeydləri üçün mənbə keçidinə baxın.
+      </p>
+      <a href="https://www.stat.gov.az/source/demoqraphy/az/001_23.xls">
+        Rayonlar üzrə əhali · DSK 1.23 ↗
+      </a>
+      <p>
+        Əhali xəritəsində 1 yanvar üzrə dəqiq say, ölkə icmalında DSK 1.4–6
+        cədvəlindən min nəfər dəqiqliyində göstərici verilir. 2026-cı ilin
+        sahələri DSK 1.15 cədvəlindəndir. Təbii sərvətlər kataloqu hər qeyd üçün
+        istinad verir və dövlət balansının tam siyahısı deyil.
       </p>
       <a href="https://www.openstreetmap.org/copyright">
         © OpenStreetMap iştirakçıları · ODbL ↗

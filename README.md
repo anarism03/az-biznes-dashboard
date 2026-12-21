@@ -28,3 +28,11 @@ Standart görünüşdə 2026-cı ilədək son mövcud dəyər və onun faktiki i
 - Xəritə üçün [Natural Earth ölkə konturları](https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson) faylını countries.geojson kimi verin. Bakı üzrə şəhər və ətraf rayon konturları birləşdirilir, sahil boyu quru sərhədi təxmini götürülür. Xəritə hüquqi sərhəd mənbəyi deyil.
 - `node scripts/verify.mjs` ilə iqtisadi rayonların əhatəsini, avtomobil parkının cəmlərini, korrelyasiya, dövr üzrə artım və boş illərin emalını yoxlayın.
 - Təhlil bölməsi indeksləri ilk ortaq ili 100 qəbul edərək hesablayır. Pirson əmsalı yalnız ortaq müşahidələrə əsaslanır. İllik fərqlər üçün ardıcıl cütlər götürülür. SVG ixracında mənbəyə keçid və dövr, CSV ixracında orijinal dəqiqlik saxlanılır.
+
+## Rayonlar və təbii sərvətlər
+
+- [DSK 1.23](https://www.stat.gov.az/source/demoqraphy/az/001_23.xls) üzrə 2020–2026-cı illərin 1 yanvar vəziyyətinə əhali sayı, yaş, cins və şəhər-kənd bölgüsü göstərilir. `/api/series?table=population` bölgülərin eyni cəmi verdiyini yoxlayır. Müştəri rayonları ölkə cəmi ilə tutuşdurur. Şəki, Lənkəran və Yevlaxda şəhər və rayon birlikdə götürülür. Bakının 12 rayonu ölkə cəmində təkrar sayılmır. Ağdərə 2025-ci ildən ayrıca göstərilir.
+- [DSK 1.15](https://www.stat.gov.az/source/demoqraphy/az/001_15.xls) üzrə 2026-cı ilin yuvarlaq ərazi məlumatından sıxlıq hesablanır. Yerli nüsxə üçün hər iki faylı `demoqraphy-001_15.xls` və `demoqraphy-001_23.xls` kimi saxlayıb `python scripts/population.py <qovluq>` işlədin.
+- `src/data/resources.json` açıq mənbələrdən əl ilə tərtib edilmiş kataloqdur. Hər qeyddə mənbəyə keçid var. Bir neçə rayona aid qeyd ölkə cəmində bir dəfə, hər aid olduğu rayon üzrə ayrıca sayılır. Dəniz yataqları ayrıca seçilir. Qeyd sayı rəsmi ümumi ehtiyat və ya hasilat göstəricisi deyil.
+- Əl ilə yeniləmə bütün bölmələr üzrə eyni brauzerdə son 10 dəqiqə ərzində 5 dəfə mümkündür. Tarixçə localStorage-da saxlanır. Avtomatik yoxlamalar bu limitə daxil edilmir. Sorğu və uğurlu cavabın alınması Bakı vaxtı ilə göstərilir. Mənbənin yoxlanma tarixi keşə görə fərqlənə bilər.
+- `node scripts/regions.mjs` ilə rayon cəmlərini, axtarışı, müqayisəni, mobil tərtibatı və yeniləmə limitini yoxlayın. CHROME və URL dəyişənləri brauzer testindəki qaydada seçilir.

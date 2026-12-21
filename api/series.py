@@ -76,19 +76,87 @@ def releases(raw):
     ]
 
 
+# DSK 1.23 has five worksheets per year. Use the official headcount, not rounded thousands.
+def population(book):
+    result = {}
+    for sheet in book.sheets():
+        match = re.fullmatch(r"01\.01\.(20\d\d) il \((.+)\)", clean(sheet.name))
+        if not match:
+            continue
+        year = int(match[1])
+        key = {
+            "bütün əhali": "total",
+            "kişilər": "male",
+            "qadınlar": "female",
+            "şəhər yerləri": "urban",
+            "kənd yerləri": "rural",
+        }[match[2]]
+        if not any(clean(v) == "0-4" for v in sheet.col_values(3)[:9]):
+            raise ValueError("age bands changed")
+        for row in range(sheet.nrows):
+            values = sheet.row_values(row)
+            name = clean(values[1])
+            if (
+                not name
+                or "iqtisadi rayonu" in name
+                or not isinstance(values[2], float)
+                and clean(values[2]) != "-"
+            ):
+                continue
+            if name.startswith("Azərbaycan Respublikası"):
+                name = "Azərbaycan"
+            elif name.startswith("Bakı şəhəri"):
+                name = "Bakı"
+            else:
+                name = name.removesuffix(" şəhəri")
+
+            def count(v):
+                if clean(v) == "-":
+                    return 0
+                if not isinstance(v, float) or not v.is_integer() or v < 0:
+                    raise ValueError("Invalid headcount")
+                return int(v)
+
+            stats = result.setdefault(name, {}).setdefault(year, {})
+            stats[key] = count(values[2])
+            if key == "total":
+                bands = list(map(count, values[3:22]))
+                stats.update(
+                    child=sum(bands[:3]), adult=sum(bands[3:13]), senior=sum(bands[13:])
+                )
+    for name, years in result.items():
+        for y, v in years.items():
+            if (
+                v["total"] != v["urban"] + v["rural"]
+                or v["total"] != v["male"] + v["female"]
+                or v["total"] != v["child"] + v["adult"] + v["senior"]
+            ):
+                raise ValueError(f"inconsistent breakdown {name} {y}")
+    return result
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         rules = json.loads(
             (Path(__file__).resolve().parent.parent / "dsk_rules.json").read_text()
         )
         key = parse_qs(urlparse(self.path).query).get("table", [""])[0]
-        if key not in rules and key != "news":
+        if key not in rules and key not in ("news", "population"):
             self.send_error(404)
             return
         url = "https://www.stat.gov.az/source/" + key.replace("/", "/az/") + ".xls"
         try:
             checked = int(time.time() * 1000)
-            if key == "news":
+            if key == "population":
+                raw = download(
+                    "https://www.stat.gov.az/source/demoqraphy/az/001_23.xls"
+                )
+                payload = dict(
+                    table=key,
+                    checked=checked,
+                    regions=population(xlrd.open_workbook(file_contents=raw)),
+                )
+            elif key == "news":
                 payload = dict(
                     items=releases(download("https://www.stat.gov.az/")),
                     checked=checked,

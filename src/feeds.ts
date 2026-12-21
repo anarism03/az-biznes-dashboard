@@ -8,6 +8,7 @@ export const clock = (t: number) =>
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   });
 export type Snapshot<T> = {
@@ -102,4 +103,20 @@ export async function workbook(
 }
 export function useSheet(table: string) {
   return useFeed(table, 360, (signal) => workbook(table, signal));
+}
+
+// The map and currency pages display a single primary feed instead of annual series.
+export type FeedSummary = Pick<
+  Snapshot<unknown>,
+  "busy" | "checked" | "failed"
+>;
+export const ReportFeed = createContext<(value?: FeedSummary) => void>(
+  () => {},
+);
+export function useReportFeed({ busy, checked, failed }: FeedSummary) {
+  const report = useContext(ReportFeed);
+  useEffect(() => {
+    report({ busy, checked, failed });
+    return () => report(undefined);
+  }, [report, busy, checked, failed]);
 }

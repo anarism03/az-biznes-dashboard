@@ -421,3 +421,12 @@
 .fx .exchange label span {
   overflow-wrap: anywhere;
 }
+.syncTime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.syncbar .refresh:disabled {
+  cursor: not-allowed;
+}
