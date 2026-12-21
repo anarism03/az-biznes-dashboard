@@ -1,3 +1,4 @@
+import { clock } from "./feeds";
 import { useState, useRef } from "react";
 import {
   ResponsiveContainer,
@@ -21,7 +22,7 @@ import {
   ImageDown,
   ExternalLink,
 } from "lucide-react";
-import { points, fmt, amount, Metric, source, diff } from "./model";
+import { scaleFor, points, fmt, amount, Metric, source, diff } from "./model";
 import { officialSectorSharesByYear as shares } from "./data/local";
 export const colors = [
   "#2864f6",
@@ -147,12 +148,7 @@ export function Trend({
   const first = data[0],
     values = data.map((p) => p.value);
   const Chart = mode === 0 ? AreaChart : BarChart;
-  const scale =
-    Math.max(...values.map(Math.abs)) >= 1e9
-      ? 1e9
-      : Math.max(...values.map(Math.abs)) >= 1e6
-        ? 1e6
-        : 1;
+  const scale = scaleFor(Math.max(...values.map(Math.abs)), m.unit);
   return (
     <section className="panel trend">
       <div className="row">
@@ -213,7 +209,11 @@ export function Trend({
           </div>
           <div>
             <small>Dəyişmə</small>
-            <b>{diff(m, +last.year, +first.year)}</b>
+            <b>
+              {diff(m, +last.year, +first.year) === "—"
+                ? "İlk qeyd"
+                : diff(m, +last.year, +first.year)}
+            </b>
           </div>
         </div>
       )}
@@ -237,7 +237,15 @@ export function Trend({
                   <tr key={p.year}>
                     <td>{p.year}</td>
                     <td>{fmt(p.value)}</td>
-                    <td>{diff(m, +p.year, +p.year - 1)}</td>
+                    <td>
+                      {diff(m, +p.year, +p.year - 1) === "—" ? (
+                        <a href={source(m, +p.year)} target="_blank">
+                          Mənbə ↗
+                        </a>
+                      ) : (
+                        diff(m, +p.year, +p.year - 1)
+                      )}
+                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -308,6 +316,17 @@ export function Trend({
           </ResponsiveContainer>
         )}
       </div>
+      <small className="sheetStatus">
+        {m.checked
+          ? (m.updated === "DSK" ? "DSK yoxlaması · " : "API cavabı · ") +
+            clock(m.checked)
+          : "Yerli nüsxə"}
+        {m.code === "SP.POP.TOTL"
+          ? " · İlin ortası"
+          : m.code.startsWith("pop")
+            ? " · İlin əvvəli və ya siyahıyaalma tarixi"
+            : ""}
+      </small>
       <div className="row trendActions">
         <a className="foot" href={source(m, +last?.year!)} target="_blank">
           <Database />

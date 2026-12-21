@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, ZoomIn, ZoomOut, Download } from "lucide-react";
 import { fmt, download } from "./model";
+import { useSheet, label } from "./feeds";
 import economic from "./data/economic.json";
 import data from "./data/map.json";
 
@@ -356,7 +357,23 @@ export function CarMap({
   open: (l: string, r: string) => void;
 }) {
   const index = layer === "cars" ? 0 : 1;
-  const areas = economic[index] as Record<string, Area>;
+  const sheet = useSheet(index ? "transport/030_3" : "transport/030_0");
+  const ids = [5, 6, 7, 11, 16, 23, 34, 40, 46, 53, 61, 66, 73, 79];
+  const base = economic[index] as Record<string, Area>;
+  const updated = sheet.value?.series;
+  const usable =
+    updated &&
+    Array.from({ length: 12 }, (_, i) => 2025 - i).every(
+      (y) => ids.reduce((a, id) => a + updated[id]?.[y], 0) === updated[4]?.[y],
+    );
+  const areas = usable
+    ? Object.fromEntries(
+        Object.entries(base).map(([name, a], i) => [
+          name,
+          { ...a, values: updated[ids[i]] },
+        ]),
+      )
+    : base;
   const zones = Object.entries(areas)
     .map(([name, a]) => ({
       name,
@@ -389,6 +406,13 @@ export function CarMap({
         selected={region}
         pick={pick}
       />
+      <small className="sheetStatus">
+        {usable
+          ? label(sheet, sheet.value?.checked)
+          : sheet.busy
+            ? "DSK yoxlanılır…"
+            : "DSK · yerli nüsxə"}
+      </small>
       <div className="row mapActions">
         <a
           target="_blank"

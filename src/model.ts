@@ -1,8 +1,11 @@
+import national from "./data/national.json";
 import transport from "./data/transport.json";
 import world from "./data/world.json";
 import { annualOfficialMacro as local } from "./data/local";
 export type Metric = {
   file?: string;
+  checked?: number;
+  table?: string;
   code: string;
   name: string;
   group: string;
@@ -23,8 +26,12 @@ const fields = {
   growth: "ÜDM artımı (DSK)",
 };
 export const metrics: Metric[] = [
-  ...(transport as Metric[]),
+  ...(transport.map((m) => ({
+    ...m,
+    table: "transport/" + m.file,
+  })) as Metric[]),
   ...(world as Metric[]),
+  ...(national as Metric[]),
   ...Object.entries(fields).map(([code, name]) => ({
     code,
     name,
@@ -54,8 +61,12 @@ export function fmt(n: number, d = 2) {
     .toLocaleString("de-DE", { maximumFractionDigits: d })
     .replace(/\.(?=\d{3}(?:\D|$))/g, " ");
 }
+export function scaleFor(n: number, u: string) {
+  if (/^(min|mln|milyon|mlrd)( |$)/.test(u)) return 1;
+  return Math.abs(n) >= 1e9 ? 1e9 : Math.abs(n) >= 1e6 ? 1e6 : 1;
+}
 export function amount(n: number, u: string) {
-  const scale = Math.abs(n) >= 1e9 ? 1e9 : Math.abs(n) >= 1e6 ? 1e6 : 1;
+  const scale = scaleFor(n, u);
   return (
     fmt(n / scale) +
     (scale === 1e9 ? " mlrd" : scale === 1e6 ? " mln" : "") +
@@ -102,8 +113,8 @@ export function download(rows: (string | number)[][], json = false) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 export const source = (m: Metric, y: number) =>
-  m.file
-    ? "https://www.stat.gov.az/source/transport/az/" + m.file + ".xls"
+  m.table
+    ? "https://www.stat.gov.az/source/" + m.table.replace("/", "/az/") + ".xls"
     : m.updated === "DSK"
       ? y >= 2024
         ? "https://www.stat.gov.az/news/index.php?id=" +

@@ -57,11 +57,31 @@ import {
 import { Trend, Spark, Sectors, colors } from "./Charts";
 import { Atlas } from "./Atlas";
 import { Rates } from "./Rates";
-import { Weather, useWorld } from "./live";
+import { Status, useWorld } from "./live";
+import { Weather, Current, useConditions, Releases } from "./Current";
+import { Explore, Salary, Official } from "./Explore";
+import { Reload, clock } from "./feeds";
+import {
+  Radio,
+  Banknote,
+  HardHat,
+  Factory as Plant,
+  Wrench,
+  UsersRound,
+  PiggyBank,
+  Ship,
+  Train,
+  Plane,
+  Fuel,
+  TrafficCone,
+} from "lucide-react";
+
 import { annualOfficialMacro } from "./data/local";
 import "@fontsource-variable/onest";
 import "./index.css";
-const lab = "Təhlil",
+import "./current.css";
+const live = "Canlı məlumat",
+  lab = "Təhlil",
   cars = "Avtomobillər",
   rates = "Məzənnələr",
   home = "Ümumi baxış",
@@ -69,9 +89,10 @@ const lab = "Təhlil",
   map = "Xəritə",
   saved = "Seçilmişlər",
   sources = "Mənbələr";
-const nav = [home, lab, catalog, map, saved, rates, ...groups, sources];
+const nav = [home, live, lab, catalog, map, saved, rates, ...groups, sources];
 const icons = [
   LayoutDashboard,
+  Radio,
   ChartScatter,
   Layers,
   Map,
@@ -93,18 +114,65 @@ const icons = [
   FlaskConical,
   Factory,
   Baby,
+  Banknote,
+  HardHat,
+  Plant,
+  Wrench,
+  UsersRound,
+  PiggyBank,
+  Ship,
+  Train,
+  Plane,
+  Fuel,
+  TrafficCone,
+  Factory,
+  Zap,
+  Wheat,
+  Wrench,
   Landmark,
   Database,
 ];
-const primary = [
-  "SP.POP.TOTL",
-  "NY.GDP.MKTP.CD",
-  "SL.UEM.TOTL.ZS",
-  "FP.CPI.TOTL.ZG",
-];
+const primary = ["pop2", "NY.GDP.MKTP.CD", "SL.UEM.TOTL.ZS", "FP.CPI.TOTL.ZG"];
+const normalize = (s: string) =>
+  s
+    .toLocaleLowerCase("az")
+    .replaceAll("ə", "e")
+    .replaceAll("ı", "i")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 const match = (s: string, q: string) =>
-  s.toLocaleLowerCase("az").includes(q.trim().toLocaleLowerCase("az"));
-function App() {
+  q
+    .trim()
+    .split(/\s+/)
+    .every((w) => normalize(s).includes(normalize(w)));
+const synonyms: Record<string, string> = {
+  "Sənayedə maaş": "mühəndis fəhlə işçi zavod əməkhaqqı",
+  "Sənayedə işçilər": "zavod fabrik fəhlə mühəndis",
+  Əməkhaqqı: "maaş gəlir əmək haqqı",
+  Gəmiçilik: "dənizçi kapitan gəmi liman",
+  "Metro və dəmir yolu": "qatar vağzal rels",
+  "Zavod və müəssisələr": "fabrik istehsalat",
+  Avtomobillər: "maşın sürücü",
+  Aviasiya: "təyyarə aeroport",
+};
+const tags: Record<string, string> = {
+  salary23: "müəllim",
+  salary24: "həkim tibb bacısı",
+  salary17: "proqramçı İT",
+  salary8: "fermer",
+  salary13: "usta inşaatçı fəhlə",
+  salary15: "sürücü",
+};
+function Root() {
+  const [reload, set] = useState(0);
+  return (
+    <Reload.Provider value={reload}>
+      <App refresh={() => set((n) => n + 1)} />
+    </Reload.Provider>
+  );
+}
+function App({ refresh }: { refresh: () => void }) {
+  const c = useConditions();
   const [query, set] = useState(new URLSearchParams(location.search)),
     [mobile, toggle] = useState(false),
     [dark, theme] = useState(localStorage.theme === "dark"),
@@ -113,11 +181,15 @@ function App() {
       localStorage.stars?.split(",").filter(Boolean) || [],
     ),
     [copied, copy] = useState(false);
+  const [filter, filterBy] = useState(""),
+    [scope, scopeBy] = useState(""),
+    [showSearch, toggleSearch] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   function go(changes: Record<string, string>, top = false) {
     document.querySelector("details")?.removeAttribute("open");
     const next = top ? new URLSearchParams() : new URLSearchParams(query);
-    if (top && query.has("il")) next.set("il", query.get("il")!);
+    if (top && changes.s === map && query.has("il"))
+      next.set("il", query.get("il")!);
     for (const [k, v] of Object.entries(changes))
       v ? next.set(k, v) : next.delete(k);
     history.pushState(null, "", "/?" + next);
@@ -127,6 +199,8 @@ function App() {
     if (top) {
       window.scrollTo(0, 0);
       search("");
+      filterBy("");
+      scopeBy("");
     }
   }
   useEffect(() => {
@@ -135,6 +209,7 @@ function App() {
       if (e.key === "Escape") toggle(false);
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
+        toggleSearch(true);
         dialog.current?.showModal();
       }
     };
@@ -147,60 +222,74 @@ function App() {
   }, []);
   const page = nav.find((x) => x === query.get("s")) || home;
   const isHome = page === home;
-  const { data, busy, done } = useWorld(
+  const state = useWorld(
     page,
     stars,
     query.get("x") || "cars",
     query.get("y") || "SP.POP.TOTL",
   );
-  const list =
-    page === saved
+  const { data, done, busy } = state;
+  const jump = (m: (typeof metrics)[number]) =>
+    go({ s: m.group, id: m.code, il: "" }, true);
+  const priority: Record<string, string[]> = {
+    Səhiyyə: ["doctor6", "health9", "health7", "health10"],
+    Enerji: ["power4", "power21", "power14", "renew15"],
+    Ekologiya: ["emission5", "water17", "waste6", "park11"],
+    Əhali: ["pop2", "pop5", "pop6", "SP.POP.TOTL"],
+  };
+  const homeCodes = [
+    ...primary,
+    "SP.POP.TOTL",
+    "SP.URB.TOTL.IN.ZS",
+    "NY.GDP.PCAP.CD",
+    "IT.NET.USER.ZS",
+    "SP.DYN.LE00.IN",
+    "NE.EXP.GNFS.CD",
+  ];
+  const list = isHome
+    ? homeCodes.map((c) => data.find((m) => m.code === c)!)
+    : page === saved
       ? data.filter((m) => stars.includes(m.code))
       : groups.includes(page)
         ? data.filter((m) => m.group === page)
         : data;
-  const cards = isHome
-    ? primary.map((c) => data.find((m) => m.code === c)!)
-    : page === catalog
-      ? [...list.filter((m) => primary.includes(m.code))]
-      : list.slice(0, 4);
-  const current = list.find((m) => m.code === query.get("id")) || cards[0];
-  const latest = Math.max(
-    ...data.flatMap((m) => Object.keys(m.values).map(Number)),
-  );
   const years = Array.from(
-    {
-      length:
-        latest -
-        (page === cars || page === catalog || page === saved ? 1989 : 1999),
-    },
-    (_, i) => latest - i,
-  );
-  const year = years.find((y) => String(y) === query.get("il")),
-    end = year || latest;
-  const rows = isHome
-    ? [
-        ...cards,
-        ...data.filter((m) =>
-          [
-            "SP.URB.TOTL.IN.ZS",
-            "NY.GDP.PCAP.CD",
-            "IT.NET.USER.ZS",
-            "SP.DYN.LE00.IN",
-            "NE.EXP.GNFS.CD",
-          ].includes(m.code),
-        ),
-      ]
+    new Set(list.flatMap((m) => Object.keys(m.values).map(Number))),
+  )
+    .filter((y) => y <= 2026)
+    .sort((a, b) => b - a);
+  const year = years.find((y) => String(y) === query.get("il"));
+  const end = year || 2026;
+  const pool = year
+    ? list.filter((m) => Number.isFinite(m.values[year]))
     : list;
+  const order = priority[page] || (isHome || page === catalog ? primary : []);
+  const rows = [
+    ...order.flatMap((code) => pool.filter((m) => m.code === code)),
+    ...pool.filter((m) => !order.includes(m.code)),
+  ];
+  const cards = rows.slice(0, 4);
+  const current = rows.find((m) => m.code === query.get("id")) || cards[0];
   const base = Number(query.get("base")) || 0;
-  const series = rows.map((m) => {
+  const searchable = (m: (typeof metrics)[number], term: string) =>
+    match(
+      [m.name, m.group, m.code, synonyms[m.group], tags[m.code]].join(" "),
+      term,
+    );
+  const matched =
+    page === catalog
+      ? rows.filter(
+          (m) => (!scope || m.group === scope) && searchable(m, filter),
+        )
+      : rows;
+  const series = matched.map((m) => {
     const y = year || +points(m, end).at(-1)?.year!;
     return { m, y, v: m.values[y], b: base || y - 1 };
   });
   const open = (l: string, r = "") => go({ s: map, l, r }, true);
   const exportRows = () => [
     ["Göstərici", "Sahə", "İl", "Dəyər", "Vahid", "Mənbə"],
-    ...rows.flatMap((m) =>
+    ...matched.flatMap((m) =>
       points(m, end)
         .filter((p) => !year || +p.year === year || +p.year === base)
         .map((p) => [
@@ -232,9 +321,9 @@ function App() {
             const Icon = icons[i];
             return (
               <div key={n}>
-                {[0, 6, nav.length - 1].includes(i) && (
+                {[0, 7, nav.length - 1].includes(i) && (
                   <label>
-                    {i === 0 ? "Panel" : i === 6 ? "Sahələr" : "Layihə"}
+                    {i === 0 ? "Panel" : i === 7 ? "Sahələr" : "Layihə"}
                   </label>
                 )}
                 <button
@@ -264,11 +353,17 @@ function App() {
           >
             <Menu />
           </button>
-          <button className="find" onClick={() => dialog.current?.showModal()}>
+          <button
+            className="find"
+            onClick={() => {
+              toggleSearch(true);
+              dialog.current?.showModal();
+            }}
+          >
             <Search />
             Göstərici axtar…<kbd>⌘ K</kbd>
           </button>
-          <Weather />
+          <Weather c={c} open={() => go({ s: live }, true)} />
           <button
             aria-label="Tema"
             onClick={() => {
@@ -307,7 +402,8 @@ function App() {
               <h1>{page}</h1>
             </div>
             <div className="tools">
-              {page !== lab &&
+              {page !== live &&
+                page !== lab &&
                 page !== rates &&
                 page !== map &&
                 page !== sources && (
@@ -319,9 +415,11 @@ function App() {
                         aria-label="İl"
                         onChange={(e) => go({ il: e.target.value, base: "" })}
                       >
-                        <option value="">Son məlumat</option>
+                        <option value="">2026-dək · Son dəyər</option>
                         {years.map((y) => (
-                          <option key={y}>{y}</option>
+                          <option value={y} key={y}>
+                            {y}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -352,10 +450,21 @@ function App() {
                 )}
             </div>
           </div>
-          {page === lab ? (
+          <Status
+            state={state}
+            refresh={refresh}
+            open={() => go({ s: live }, true)}
+          />
+          {page === live ? (
+            <>
+              <Current c={c} open={(s) => go({ s }, true)} />
+              <Official data={data} jump={jump} />
+              <Releases />
+            </>
+          ) : page === lab ? (
             <Lab data={data} query={query} go={go} />
           ) : page === rates ? (
-            <Rates />
+            <Rates current={c.rates} />
           ) : page === map ? (
             <Atlas
               end={end}
@@ -396,6 +505,11 @@ function App() {
                   </button>
                 </div>
               )}
+              <div className="asof">
+                {year
+                  ? year + " · yalnız həmin ilin göstəriciləri"
+                  : "2026-cı il üzrə baxış · hər göstəricinin son mövcud ili qeyd olunub."}
+              </div>
               <div className="cards">
                 {cards.map((m, i) => {
                   const y = year || +points(m, end).at(-1)?.year!,
@@ -430,19 +544,23 @@ function App() {
                         >
                           <Icon />
                         </span>
-                        {isHome && i === 1 ? "ÜDM" : m.name}
+                        {m.code === "NY.GDP.MKTP.CD"
+                          ? "ÜDM"
+                          : m.code === "pop2"
+                            ? "Əhali · DSK"
+                            : m.name}
                       </div>
                       <strong>
-                        {v == null
-                          ? "—"
-                          : m.code === primary[0]
-                            ? fmt(v)
-                            : amount(v, m.unit)}
+                        {m.code === "pop2"
+                          ? fmt(Math.round(v * 1000))
+                          : amount(v, m.unit)}
                       </strong>
                       <div className="bottom">
-                        <em className={d.startsWith("-") ? "down" : ""}>
-                          {d.replace("+", "↗ ").replace("-", "↘ ")}
-                        </em>
+                        {d !== "—" && (
+                          <em className={d.startsWith("-") ? "down" : ""}>
+                            {d.replace("+", "↗ ").replace("-", "↘ ")}
+                          </em>
+                        )}
                         <small>{y}</small>
                         {v != null && (
                           <Spark m={m} end={end} color={colors[i]} />
@@ -507,21 +625,41 @@ function App() {
                   </section>
                 )}
               </div>
-              {(isHome || page === cars) && (
-                <Mobility
-                  data={data}
-                  year={year || 2025}
-                  full={page === cars}
-                  jump={(id) => {
-                    if (page === cars) {
-                      go({ id });
-                      document.querySelector(".trend")?.scrollIntoView();
-                    } else go({ s: cars, id }, true);
-                  }}
-                />
+              {isHome && (
+                <>
+                  <Current compact c={c} open={(s) => go({ s }, true)} />
+                  <Explore data={data} jump={jump} />
+                </>
               )}
+              {["Əməkhaqqı", "Sənayedə maaş"].includes(page) && (
+                <Salary key={page} rows={rows} end={end} />
+              )}
+              {(isHome || page === cars) &&
+                (!year ||
+                  data.find((m) => m.code === "cars")!.values[year] !=
+                    null) && (
+                  <Mobility
+                    data={data}
+                    year={
+                      year ||
+                      Math.max(
+                        ...Object.keys(
+                          data.find((m) => m.code === "cars")!.values,
+                        ).map(Number),
+                      )
+                    }
+                    full={page === cars}
+                    jump={(id) => {
+                      if (page === cars) {
+                        go({ id });
+                        document.querySelector(".trend")?.scrollIntoView();
+                      } else go({ s: cars, id }, true);
+                    }}
+                  />
+                )}
               {page !== catalog && (
                 <Heatmap
+                  key={page + end}
                   rows={rows}
                   end={end}
                   select={(m) => {
@@ -562,6 +700,29 @@ function App() {
                       </select>
                     )}
                   </div>
+                  {page === catalog && (
+                    <div className="tools filters">
+                      <input
+                        type="search"
+                        placeholder="Ad, peşə və ya kod"
+                        value={filter}
+                        onChange={(e) => filterBy(e.target.value)}
+                      />
+                      <select
+                        aria-label="Mövzu"
+                        value={scope}
+                        onChange={(e) => scopeBy(e.target.value)}
+                      >
+                        <option value="">Bütün sahələr</option>
+                        {groups.map((g) => (
+                          <option key={g}>{g}</option>
+                        ))}
+                      </select>
+                      <small>
+                        {matched.length} nəticə · ixrac seçimə uyğundur
+                      </small>
+                    </div>
+                  )}
                   <div className="scroll">
                     <table>
                       <thead>
@@ -604,21 +765,39 @@ function App() {
                                       ?.scrollIntoView();
                                   }}
                                 >
-                                  {m.name}
+                                  <span>
+                                    {m.name}
+                                    {page === catalog && (
+                                      <small style={{ display: "block" }}>
+                                        {m.group} ·{" "}
+                                        {m.checked
+                                          ? clock(m.checked)
+                                          : "Yerli nüsxə"}
+                                      </small>
+                                    )}
+                                  </span>
                                 </button>
                               </div>
                             </td>
                             <td>{y}</td>
-                            <td>{v == null ? "—" : fmt(v) + " " + m.unit}</td>
-                            <td>{diff(m, y, b)}</td>
+                            <td>{fmt(v) + " " + m.unit}</td>
+                            <td>
+                              {diff(m, y, b) === "—" ? (
+                                <a href={source(m, y)} target="_blank">
+                                  Mənbə ↗
+                                </a>
+                              ) : (
+                                diff(m, y, b)
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                   <p>
-                    Faiz göstəricilərində fərq faiz bəndi ilə verilir. “—”
-                    məlumat və ya uyğun müqayisə olmadığını bildirir.
+                    Faiz göstəricilərində fərq faiz bəndi ilə verilir. Müqayisə
+                    mümkün olmayanda mənbəyə keçid verilir.
                   </p>
                 </section>
                 {isHome && <Sectors key={end} end={end} />}
@@ -626,7 +805,7 @@ function App() {
               {(isHome || page === "Milli hesablar") && (
                 <section className="panel">
                   <div className="row">
-                    <h2>Cari dövr · yanvar–aprel 2026</h2>
+                    <h2>Arxiv · yanvar–aprel 2026</h2>
                     <a href="https://www.stat.gov.az/news/index.php?id=6703">
                       DSK ↗
                     </a>
@@ -659,11 +838,11 @@ function App() {
           )}
           <footer>
             <span>
-              {[sources, rates, map].includes(page)
+              {[live, sources, rates, map].includes(page)
                 ? "AzərDash"
                 : busy
                   ? "Məlumatlar yoxlanılır…"
-                  : done + " sıra API-dən yeniləndi · qalanları yerli nüsxə"}
+                  : done + " sıra mənbədən yoxlanıldı · Bakı vaxtı"}
             </span>
             <button onClick={() => go({ s: sources }, true)}>
               Müstəqil layihə · Mənbələr ↗
@@ -671,7 +850,7 @@ function App() {
           </footer>
         </article>
       </main>
-      <dialog ref={dialog}>
+      <dialog ref={dialog} onClose={() => toggleSearch(false)}>
         <div className="row">
           <input
             autoFocus
@@ -683,6 +862,10 @@ function App() {
             <X />
           </button>
         </div>
+        {q &&
+          match("canlı hava külək dalğa seysmik zəlzələ xəzər proqnoz", q) && (
+            <button onClick={() => go({ s: live }, true)}>Canlı məlumat</button>
+          )}
         {match("Şarj məntəqələri xəritə", q) && (
           <button onClick={() => open("charging_station")}>
             <MapPinned />
@@ -695,17 +878,18 @@ function App() {
             Avtomobillər
           </button>
         )}
-        {data
-          .filter((m) => match(m.name + " " + m.group + " " + m.code, q))
-          .map((m) => (
-            <button
-              key={m.code}
-              onClick={() => go({ s: m.group, id: m.code }, true)}
-            >
-              {m.name}
-              <small>{m.group}</small>
-            </button>
-          ))}
+        {showSearch &&
+          data
+            .filter((m) => searchable(m, q))
+            .map((m) => (
+              <button
+                key={m.code}
+                onClick={() => go({ s: m.group, id: m.code }, true)}
+              >
+                {m.name}
+                <small>{m.group}</small>
+              </button>
+            ))}
         <p>Axtarış nəticələrinin sonu</p>
       </dialog>
     </div>
@@ -730,8 +914,10 @@ function Sources() {
       </p>
       <a href="https://www.stat.gov.az/">Dövlət Statistika Komitəsi ↗</a>
       <p>
-        Layihənin əvvəlki versiyasından 2021–2025 milli hesablar və 2026-cı ilin
-        yanvar–aprel icmalı. Əl ilə yenilənir. Mənbələr arasında metodologiya və
+        Əhali, səhiyyə, əmək, sənaye, investisiya, enerji, ekologiya və
+        nəqliyyat üzrə 32 XLS cədvəli serverdə yoxlanılır. Son açıqlamalar
+        saatda bir sorğulanır. 2021–2025 milli hesablar və 2026-cı ilin
+        yanvar–aprel icmalı ayrıca arxivdir. Mənbələr arasında metodologiya və
         reviziya fərqləri mümkündür.
       </p>
       <a href="https://www.stat.gov.az/source/transport/">
@@ -739,8 +925,20 @@ function Sources() {
       </a>
       <p>
         Avtomobil parkı, ilkin qeydiyyat və daşınmalar 7, 24–28, 30.0 və 30.3
-        saylı cədvəllərdən götürülüb. Tarixli nüsxələr əl ilə yenilənir.
+        saylı cədvəllərdən götürülüb. DSK-nın XLS cədvəlləri layihənin
+        serverində oxunur. Cavablar 6 saatadək keşdə saxlanır. Struktur
+        dəyişəndə və ya sorğu alınmadıqda saxlanmış nüsxə istifadə edilir.
         İqtisadi rayonların bölgüsü 2014-cü ildən ölkə cəmi ilə tutuşdurulub.
+      </p>
+      <a href="https://www.stat.gov.az/source/labour/">Əmək bazarı</a> ·{" "}
+      <a href="https://www.stat.gov.az/source/industry/">Sənaye</a> ·{" "}
+      <a href="https://www.stat.gov.az/source/construction/">İnvestisiyalar</a>{" "}
+      · <a href="https://www.stat.gov.az/source/demoqraphy/">Əhali</a>
+      <p>
+        DSK əhali sayını əsasən ilin əvvəlinə, siyahıyaalma illərində isə
+        müvafiq siyahıyaalma tarixinə göstərir. Dünya Bankı ilin ortasına olan
+        qiymətləndirmə verir. Maaşlar fəaliyyət sahəsi üzrə nominal orta
+        göstəricilərdir. Cədvəllərin qeydləri üçün mənbə keçidinə baxın.
       </p>
       <a href="https://www.openstreetmap.org/copyright">
         © OpenStreetMap iştirakçıları · ODbL ↗
@@ -755,14 +953,18 @@ function Sources() {
       <a href="https://www.cbar.az/">Mərkəzi Bank ↗</a>
       <p>
         Valyuta məzənnələri seçilən tarix üzrə sorğulanır. Qeyri-iş günlərində
-        son qüvvədə olan bülleten göstərilə bilər.
+        son qüvvədə olan bülleten göstərilə bilər. Nominalı 100 olan valyutalar
+        bir vahidə çevrilir. Müqayisə bülletenlərdəki faktiki tarixlərə
+        əsaslanır.
       </p>
       <a href="https://open-meteo.com/">Open-Meteo ↗</a>
       <p>
-        Hava modeli 15 dəqiqədən bir sorğulanır. Məkan icazəsi yalnız
-        “Yaxınımda” seçimi üçün istifadə edilir.
+        Hava modeli 15, dalğa modeli 30, hava keyfiyyəti (CAMS) 60 dəqiqədən bir
+        sorğulanır. USGS-in son həftə üzrə zəlzələ bülleteni 15 dəqiqədən bir
+        yoxlanılır. Məkan icazəsi yalnız “Yaxınımda” seçimi üçün istifadə
+        edilir.
       </p>
     </section>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Root />);
