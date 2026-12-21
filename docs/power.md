@@ -60,3 +60,10 @@ Güc paylarının məxrəci xəritədəki bütün stansiyaların cəmidir. Növ 
 | Suqovuşan-2 KSES | Ağdərə rayonu | 3 | [2021 · bərpa](https://minenergy.gov.az/uploads/Hesabatlar/illik/Hesabat_2021.pdf) | [OSM](https://www.openstreetmap.org/way/1084683393) | Əlavə |
 | Zabux KSES | Laçın rayonu | 2,8 | [2024 · istismar](https://minenergy.gov.az/uploads/Hesabatlar/Hesabat%20NK%202024_v4.pdf) | [OSM](https://www.openstreetmap.org/way/724958811) | Əlavə |
 | Suraxanı GES | Bakı | 1,559 | [2014 · istismar](https://president.az/az/articles/view/12402) | [OSM](https://www.openstreetmap.org/way/587407141) | Əlavə |
+
+## Ekran görüntüləri
+
+| Görünüş | İşıqlı | Tünd | Şimal-2 və küçələr |
+|---|---|---|---|
+| Masaüstü · 1440 px | [Xəritə](power/power-1440-light.png) | [Xəritə](power/power-1440-dark.png) | [9×](power/power-1440-zoom.png) |
+| Telefon · 390 px | [Xəritə](power/power-390-light.png) | [Xəritə](power/power-390-dark.png) | [9×](power/power-390-zoom.png) |
