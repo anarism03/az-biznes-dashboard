@@ -54,16 +54,16 @@ export function km(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-export type Tile = { key: string; href: string; x: number; y: number; w: number; h: number };
+export type Tile = { key: string; x: number; y: number; w: number; h: number };
 
-const TILE_MIN = 9;
-const TILE_MAX = 19;
+const TILE_MIN = 8;
+const TILE_MAX = 14;
 const tileX = (lon: number, z: number) => ((lon + 180) / 360) * 2 ** z;
 const tileY = (lat: number, z: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z;
 const tileLat = (y: number, z: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
 
 export function tileLevel(pixelsPerUnit: number) {
-  const z = Math.round(Math.log2((360 * 72 * pixelsPerUnit) / 256));
+  const z = Math.floor(Math.log2((360 * 72 * pixelsPerUnit) / 512) + 0.3);
   return Math.min(TILE_MAX, Math.max(TILE_MIN, z));
 }
 
@@ -80,7 +80,6 @@ export function tilesIn(view: Box, z: number): Tile[] {
       const key = z + "/" + tx + "/" + ty;
       out.push({
         key,
-        href: "https://tile.openstreetmap.org/" + key + ".png",
         x: projectX((tx / 2 ** z) * 360 - 180),
         y: top,
         w: (360 / 2 ** z) * 72,

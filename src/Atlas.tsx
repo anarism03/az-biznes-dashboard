@@ -129,7 +129,7 @@ export function Atlas({
   const rateOf = useMemo(() => new Map(rateList.flatMap((r) => r.zones.map((z) => [z, r.rate] as const))), [rateList]);
   const rateScale = useMemo(() => breaks(rateList.map((r) => r.rate)), [rateList]);
   const points = useMemo(
-    () => list.map((p) => ({ x: p.lon, y: p.lat, label: p.name || t(meta.name) })),
+    () => list.map((p) => ({ x: p.lon, y: p.lat, label: p.name || t(meta.name), name: p.name })),
     [list, meta.name],
   );
   const date = index.data?.date ?? data.date;

@@ -315,35 +315,191 @@
 .dark .openBadge.off {
   color: #f87171;
 }
-.streetTiles {
-  pointer-events: none;
+.carto {
+  --map-land: #eef4fd;
+  --map-water: #b9d8fb;
+  --map-park: #cdeadb;
+  --map-building: #d9e5f6;
+  --map-building-edge: #bfd1ea;
+  --map-minor: #ffffff;
+  --map-minor-edge: #c3d4ec;
+  --map-secondary: #a6ccff;
+  --map-primary: #70a9fb;
+  --map-motorway: #397fe6;
+  --map-rail: #8da3c4;
+  --map-border: #1654b8;
+  --map-text: #12305b;
+  --map-muted: #44628f;
+  --map-halo: #ffffff;
+  --map-metro: #b3173f;
 }
-.metro rect {
-  fill: #c8102e;
-  stroke: white;
-  stroke-width: 1.5;
+.dark .carto {
+  --map-land: #22334c;
+  --map-water: #10294a;
+  --map-park: #1f4a45;
+  --map-building: #2f4463;
+  --map-building-edge: #3d5578;
+  --map-minor: #4a6186;
+  --map-minor-edge: #1a283d;
+  --map-secondary: #4f7fc4;
+  --map-primary: #5d97ee;
+  --map-motorway: #84acff;
+  --map-rail: #7186a6;
+  --map-border: #84acff;
+  --map-text: #f3f6fc;
+  --map-muted: #b4c6e2;
+  --map-halo: #14233a;
+  --map-metro: #ff8fa8;
+}
+.streetGround {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.streetLand {
+  fill: var(--map-land);
+}
+.streetTint {
+  opacity: var(--tint);
+}
+.street.park {
+  fill: var(--map-park);
+}
+.street.water {
+  fill: var(--map-water);
+}
+.street.building {
+  fill: var(--map-building);
+  stroke: var(--map-building-edge);
+  stroke-width: 0.7px;
+}
+.street.admin {
+  stroke: var(--map-border);
+  stroke-opacity: 0.5;
+  stroke-width: 1px;
+  stroke-dasharray: 5 4;
+}
+.street.path,
+.street.minor {
+  stroke: var(--map-minor);
+}
+.street.path {
+  stroke-width: calc(var(--road) * 0.4px);
+}
+.street.rail {
+  stroke: var(--map-rail);
+  stroke-width: calc(var(--road) * 0.6px);
+}
+.street.secondary {
+  stroke: var(--map-secondary);
+}
+.street.primary {
+  stroke: var(--map-primary);
+}
+.street.motorway {
+  stroke: var(--map-motorway);
+}
+.streetGround .minor {
+  --width: 1.1px;
+}
+.streetGround.near .minor {
+  --width: 2.1px;
+}
+.streetGround .secondary {
+  --width: 1.9px;
+}
+.streetGround .primary {
+  --width: 2.3px;
+}
+.streetGround .motorway {
+  --width: 2.5px;
+}
+.street:is(.minor, .secondary, .primary, .motorway) {
+  stroke-width: calc(var(--road) * var(--width));
+}
+.streetCase {
+  stroke: var(--map-halo);
+  stroke-width: calc(var(--road) * var(--width) + 1.6px);
+}
+.streetCase.minor {
+  stroke: var(--map-minor-edge);
+}
+.far :is(.building, .path, .minor),
+.mid .path {
+  display: none;
+}
+.streetOutside {
+  fill: #eff6ff;
+}
+.dark .streetOutside {
+  fill: #1e3047;
+}
+.mapExpanded .streetOutside {
+  fill: var(--bg);
+}
+.streetBorder {
+  stroke: var(--map-border);
+  stroke-width: 2px;
+}
+.streetLabels text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.streetLabels .object > circle,
+.streetLabels .metro > rect {
+  stroke: var(--map-halo);
+  stroke-width: 1.8;
+}
+.streetLabels .metro > rect {
+  fill: #df2853;
 }
 .metroIcon {
   fill: white;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
 }
-.metroName {
-  fill: #a00d25;
-  font-size: 11px;
-  font-weight: 700;
-  stroke: white;
+.streetName {
+  fill: var(--map-muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  stroke: var(--map-halo);
   stroke-width: 3;
+  stroke-linejoin: round;
   paint-order: stroke;
+}
+.streetLabels .city .streetName {
+  fill: var(--map-text);
+  font-size: 15px;
+  font-weight: 750;
+}
+.streetLabels .water .streetName {
+  fill: var(--map-border);
+  font-style: italic;
+}
+.streetLabels .street .streetName {
+  fill: var(--map-text);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.streetLabels .metro .streetName {
+  fill: var(--map-metro);
+  font-weight: 700;
+}
+.streetLabels .object .streetName {
+  font-size: 10px;
+}
+.streetLabels .point .streetName {
+  fill: var(--map-metro);
+  font-size: 10.5px;
 }
 .carto .tileCredit {
   position: absolute;
   left: 0;
   bottom: 0;
   z-index: 2;
-  padding: 2px 7px;
-  border-radius: 0 7px 0 0;
-  background: #ffffffd9;
-  color: #24415f;
+  padding: 2px 8px;
+  border-radius: 0 8px 0 0;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  color: var(--muted);
   font-size: 10px;
 }
