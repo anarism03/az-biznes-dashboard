@@ -135,11 +135,19 @@ def population(book):
     return result
 
 
+RULES = json.loads(
+    (Path(__file__).resolve().parent.parent / "dsk_rules.json").read_text(encoding="utf-8")
+)
+# Successful tables stay on the CDN for 6 hours and may be served stale while refreshing or
+# while DSK is down. Errors are cached for a minute so an outage does not multiply requests.
+OK_CACHE = "public, max-age=0, s-maxage=21600, stale-while-revalidate=86400, stale-if-error=604800"
+NEWS_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=21600, stale-if-error=86400"
+ERROR_CACHE = "public, max-age=0, s-maxage=60"
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        rules = json.loads(
-            (Path(__file__).resolve().parent.parent / "dsk_rules.json").read_text()
-        )
+        rules = RULES
         key = parse_qs(urlparse(self.path).query).get("table", [""])[0]
         if key not in rules and key not in ("news", "population"):
             self.send_error(404)
@@ -175,21 +183,8 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header(
             "Cache-Control",
-            (
-                (
-                    "public, max-age=0, s-maxage=3600"
-                    if key == "news"
-                    else "public, max-age=0, s-maxage=21600"
-                )
-                if code == 200
-                else "no-store"
-            ),
+            (NEWS_CACHE if key == "news" else OK_CACHE) if code == 200 else ERROR_CACHE,
         )
         self.end_headers()
         self.wfile.write(json.dumps(payload).encode())
 
-
-if __name__ == "__main__":
-    from http.server import ThreadingHTTPServer
-
-    ThreadingHTTPServer(("127.0.0.1", 8010), handler).serve_forever()

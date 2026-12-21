@@ -57,6 +57,29 @@ function usable(m: Metric, values: Metric["values"]) {
     Object.values(values).every(Number.isFinite)
   );
 }
+/** World Bank codes are fetched through /api/wdi in batches, so a page costs one cached request. */
+const BATCH = 25;
+const WDI = "wdi:";
+async function worldBatch(codes: string[], signal: AbortSignal) {
+  const res = await fetch("/api/wdi?codes=" + codes.map(encodeURIComponent).join(","), {
+    signal,
+  });
+  if (!res.ok) throw Error();
+  const body = await res.json();
+  if (!Number.isFinite(body.checked) || typeof body.series !== "object") throw Error();
+  const out: Metric[] = [];
+  for (const code of codes) {
+    const m = metrics.find((x) => x.code === code);
+    const hit = body.series[code];
+    if (!m || !hit || !/^\d{4}-\d{2}-\d{2}$/.test(hit.updated) || hit.updated < m.updated)
+      continue;
+    const values: Metric["values"] = {};
+    for (const [year, value] of Object.entries(hit.values ?? {}))
+      if (Number.isFinite(value)) values[+year] = value as number;
+    out.push({ ...m, values, updated: hit.updated, checked: body.checked });
+  }
+  return out;
+}
 export function useWorld(page: string, stars: string[], x: string, y: string) {
   const [data, set] = useState(metrics);
   const [received, setReceived] = useState<Record<string, number>>({});
@@ -73,13 +96,18 @@ export function useWorld(page: string, stars: string[], x: string, y: string) {
         home.includes(m.code) &&
         m.updated === "DSK"),
   );
-  const jobs = Array.from(
-    new Set(
-      selected
-        .filter((m) => m.updated !== "DSK" || m.table)
-        .map((m) => m.table || m.code),
-    ),
+  const tables = Array.from(
+    new Set(selected.filter((m) => m.table).map((m) => m.table!)),
   );
+  const worldCodes = selected
+    .filter((m) => !m.table && m.updated !== "DSK")
+    .map((m) => m.code);
+  const jobs = [
+    ...tables,
+    ...Array.from({ length: Math.ceil(worldCodes.length / BATCH) }, (_, i) =>
+      WDI + worldCodes.slice(i * BATCH, (i + 1) * BATCH).join(","),
+    ),
+  ];
   const sync = useFeed(
     jobs.join("|"),
     360,
@@ -106,7 +134,28 @@ export function useWorld(page: string, stars: string[], x: string, y: string) {
       async function worker() {
         while (pending.length && !signal.aborted) {
           const key = pending.shift()!;
-          const members = metrics.filter((m) => (m.table || m.code) === key);
+          if (key.startsWith(WDI)) {
+            const codes = key.slice(WDI.length).split(",");
+            let changes: Metric[] = [];
+            try {
+              const task = AbortSignal.any([signal, AbortSignal.timeout(20000)]);
+              changes = (await worldBatch(codes, task)).filter((m) =>
+                usable(metrics.find((x) => x.code === m.code)!, m.values),
+              );
+            } catch {
+              /* Server proxy unavailable (e.g. static preview): fall back below. */
+            }
+            if (signal.aborted) return;
+            const got = new Set(changes.map((m) => m.code));
+            // Anything the proxy could not deliver is fetched directly, one by one.
+            pending.push(...codes.filter((c) => !got.has(c)).map((c) => "direct:" + c));
+            loaded.push(...changes);
+            buffer.push(...changes);
+            if (Date.now() - lastFlush > 500) flush();
+            continue;
+          }
+          const lookup = key.startsWith("direct:") ? key.slice(7) : key;
+          const members = metrics.filter((m) => (m.table || m.code) === lookup);
           try {
             const task = AbortSignal.any([
               signal,

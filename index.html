@@ -3,14 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>AzərDash — Azərbaycan statistikası</title>
+    <title>AzərDash · Azərbaycan statistikası</title>
     <meta
       name="description"
       content="Azərbaycanın əhalisi, iqtisadiyyatı, təhsili, səhiyyəsi və infrastrukturu haqqında açıq məlumatlar, dinamik qrafiklər və interaktiv xəritə."
     />
-    <link rel="icon" href="/favicon.svg?v=flame" />
+    <meta name="theme-color" content="#2267eb" />
+    <link rel="icon" href="/favicon.svg?v=flame" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AzərDash" />
+    <meta property="og:locale" content="az_AZ" />
+    <meta property="og:title" content="AzərDash · Azərbaycan statistikası" />
+    <meta
+      property="og:description"
+      content="Əhali, iqtisadiyyat, rayonlar, avtomobil parkı və valyuta məzənnələri: DSK, Dünya Bankı və Mərkəzi Bank məlumatları bir yerdə."
+    />
+    <meta property="og:image" content="https://azerdash.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body style="margin: 0">
+    <noscript>AzərDash interaktiv paneldir və JavaScript tələb edir.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
