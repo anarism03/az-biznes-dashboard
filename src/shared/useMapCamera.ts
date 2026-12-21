@@ -3,12 +3,12 @@ import { motionAllowed } from "./motion";
 
 export type Box = { x: number; y: number; w: number; h: number };
 
-const MAX_ZOOM = 14;
+const MAX_ZOOM = 1000;
 const parse = (v: string): Box => {
   const [x, y, w, h] = v.split(/[\s,]+/).map(Number);
   return { x, y, w, h };
 };
-export const boxString = (b: Box) => [b.x, b.y, b.w, b.h].map((n) => +n.toFixed(3)).join(" ");
+export const boxString = (b: Box) => [b.x, b.y, b.w, b.h].map((n) => +n.toFixed(6)).join(" ");
 
 /**
  * Pan and zoom for an SVG map through its viewBox: mouse wheel and pinch zoom
@@ -99,7 +99,7 @@ export function useMapCamera(baseView: string) {
       const zoomingOut = e.deltaY > 0;
       // At full extent, scrolling down moves the page as usual.
       if (zoomingOut && b.w >= B.w - 0.01) return;
-      if (!zoomingOut && b.w <= B.w / MAX_ZOOM + 0.01) return;
+      if (!zoomingOut && b.w <= (B.w / MAX_ZOOM) * 1.001) return;
       e.preventDefault();
       const p = toMap(e.clientX, e.clientY);
       const delta = Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 16 : e.deltaY));
