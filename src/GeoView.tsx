@@ -1,7 +1,8 @@
 import { t, td, place } from "./i18n";
 import { useReportFeed } from "./feeds";
-import { useState } from "react";
-import { ArrowUpRight, ZoomIn, ZoomOut, Download } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, ZoomIn, ZoomOut, Download, Plus, Minus, Maximize2 } from "lucide-react";
+import { useMapCamera } from "./shared/useMapCamera";
 import { fmt, download } from "./model";
 import { useSheet, label } from "./feeds";
 import economic from "./data/economic.json";
@@ -41,6 +42,26 @@ const cities = [
   ["Şuşa", 147.7, 210.3],
   ["Quba", 274.6, 60],
 ] as const;
+function extent(zone: Zone) {
+  const coords = zone.paths
+    .join("")
+    .match(/[\d.]+,[\d.]+/g);
+  if (!coords) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, sx = 0, sy = 0;
+  for (const c of coords) {
+    const [x, y] = c.split(",").map(Number);
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    sx += x; sy += y;
+  }
+  // Label at the mean of the outline, pulled towards the box centre for odd shapes.
+  return {
+    size: Math.max(x1 - x0, y1 - y0),
+    x: (sx / coords.length + (x0 + x1) / 2) / 2,
+    y: (sy / coords.length + (y0 + y1) / 2) / 2,
+  };
+}
+const BASE_VIEW = "-10 -2 442 357";
 function bounds(zone: Zone) {
   const coords = zone.paths
     .join("")
@@ -84,8 +105,18 @@ export function GeoView({
   const active = zones.find((r) => r.name === selected),
     focus = zones.find((r) => r.name === hover) || active;
   const zoomed = !!(zoom && active);
-  const view = zoomed ? bounds(active) : "-10 -2 442 357";
-  const unit = Number(view.split(" ")[2]) / 440;
+  const cam = useMapCamera(BASE_VIEW);
+  const unit = cam.box.w / 440;
+  // Labels keep the same size on screen whatever the zoom.
+  const s = cam.box.w / 442;
+  useEffect(() => {
+    if (zoomed) cam.fly(bounds(active));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomed, active?.name]);
+  const labels = useMemo(
+    () => zones.map((z) => ({ name: z.name, ...extent(z)! })).filter((l) => l.size),
+    [zones],
+  );
   const markers = active?.markers || [];
   const total = thematic?.total ?? zones.reduce((s, r) => s + r.value, 0);
   const thresholds =
@@ -97,7 +128,10 @@ export function GeoView({
   const choose = (name: string) => {
     pick(name === selected ? "" : name);
     setHover("");
-    setZoom(false);
+    if (zoom) {
+      setZoom(false);
+      cam.reset();
+    }
   };
   return (
     <>
@@ -106,19 +140,51 @@ export function GeoView({
           className="zoom"
           aria-label={zoomed ? t("Bütün ölkəyə qayıt") : t("Seçilən bölgəni böyüt")}
           onClick={() => {
+            if (zoomed) {
+              setZoom(false);
+              cam.reset();
+              return;
+            }
             if (!active) pick("Bakı");
-            setZoom(!zoomed);
+            setZoom(true);
           }}
         >
           {zoomed ? <ZoomOut /> : <ZoomIn />}
           {zoomed ? t("Geri") : active ? t("Böyüt") : "Bakı"}
         </button>
+        <div className="mapctl" role="group" aria-label={t("Xəritəni idarə et")}>
+          <button aria-label={t("Yaxınlaşdır")} title={t("Yaxınlaşdır")} onClick={cam.zoomIn}>
+            <Plus />
+          </button>
+          <button aria-label={t("Uzaqlaşdır")} title={t("Uzaqlaşdır")} onClick={cam.zoomOut} disabled={!cam.zoomed}>
+            <Minus />
+          </button>
+          <button
+            aria-label={t("Bütün ölkə")}
+            title={t("Bütün ölkə")}
+            onClick={() => {
+              setZoom(false);
+              cam.reset();
+            }}
+            disabled={!cam.zoomed}
+          >
+            <Maximize2 />
+          </button>
+        </div>
+        {!cam.zoomed && <p className="maphint">{t("Təkərlə yaxınlaşdırın, sürüşdürüb gəzin")}</p>}
         <svg
-          className="countryMap"
-          viewBox={view}
-          aria-label={t("Azərbaycan xəritəsi")}
+          ref={cam.svg}
+          className={"countryMap" + (cam.zoomed ? " panning" : "")}
+          viewBox={cam.view}
+          tabIndex={0}
+          role="img"
+          aria-label={t("Azərbaycan xəritəsi. Yaxınlaşdırmaq üçün + və −, gəzmək üçün ox düymələri")}
           onMouseLeave={() => setHover("")}
-          onPointerDown={() => setHover("")}
+          {...cam.handlers}
+          onPointerDown={(e) => {
+            setHover("");
+            cam.handlers.onPointerDown(e);
+          }}
         >
           {zones.map((z) => (
             <g
@@ -155,6 +221,29 @@ export function GeoView({
               ))}
             </g>
           ))}
+          {cam.zoom >= 1.8 && (
+            <g className="arealabels" pointerEvents="none">
+              {labels
+                .filter((l) => l.size * cam.zoom > 34 && !(zoomed && selected === "Bakı" && l.name === "Bakı"))
+                .map((l) => (
+                  <text
+                    key={l.name}
+                    x={l.x}
+                    y={l.y}
+                    fontSize={10.5 * s}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    stroke="white"
+                    strokeWidth={3 * s}
+                    paintOrder="stroke"
+                    fill="#12305b"
+                    fontWeight="650"
+                  >
+                    {place(l.name).replace(/ (rayonu|District|р-н)$/, "")}
+                  </text>
+                ))}
+            </g>
+          )}
           {zoomed && selected === "Bakı" && (
             <g pointerEvents="none">
               {(
@@ -232,8 +321,9 @@ export function GeoView({
               {cities.map(([label, x, y]) => (
                 <g
                   key={label}
-                  transform={"translate(" + x + "," + y + ")"}
+                  transform={"translate(" + x + "," + y + ") scale(" + s + ")"}
                   pointerEvents="none"
+                  opacity={cam.zoom >= 1.8 ? 0 : 1}
                 >
                   <circle r="4" fill="#15305a" stroke="white" strokeWidth="2" />
                   <text
@@ -252,6 +342,7 @@ export function GeoView({
               ))}
               <g
                 className="capital"
+                transform={"translate(370 153) scale(" + s + ") translate(-370 -153)"}
                 role="button"
                 tabIndex={0}
                 aria-label="Bakı"
@@ -307,7 +398,7 @@ export function GeoView({
               <text
                 x="390"
                 y="241"
-                transform="rotate(-72 390 241)"
+                transform={"rotate(-72 390 241) translate(390 241) scale(" + s + ") translate(-390 -241)"}
                 textAnchor="middle"
                 fill="#6481a5"
                 fontSize="13"

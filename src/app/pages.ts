@@ -106,6 +106,38 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 export const groupIcon = (group: string): LucideIcon =>
   GROUP_ICONS[group] ?? Database;
 
+/**
+ * Sidebar sections. 34 topics in one list are hard to scan, so they are grouped
+ * into a few themes that expand on click. A topic missing here lands in "Digər",
+ * so new data groups always stay reachable.
+ */
+const SECTION_DEFS = [
+  { id: "society", label: tk("Cəmiyyət"), icon: Users,
+    groups: ["Əhali", "Ailə və sağlamlıq", "Səhiyyə", "Təhsil", "Sosial rifah"] },
+  { id: "labour", label: tk("Əmək və gəlir"), icon: BriefcaseBusiness,
+    groups: ["Əmək bazarı", "Məşğulluq", "Əməkhaqqı"] },
+  { id: "economy", label: tk("Makroiqtisadiyyat"), icon: ChartNoAxesCombined,
+    groups: ["İqtisadiyyat", "Milli hesablar", "Maliyyə", "İnvestisiyalar", "Elm və innovasiya", "Rəqəmsallaşma"] },
+  { id: "industry", label: tk("Sənaye"), icon: Factory,
+    groups: ["Sənaye və ticarət", "Zavod və müəssisələr", "Sənayedə işçilər", "Sənayedə maaş", "Sənaye məhsulu",
+      "Xammal və enerji", "Qida və içki istehsalı", "Yüngül sənaye məhsulları", "Neft-kimya məhsulları",
+      "Avadanlıq və məhsullar"] },
+  { id: "transport", label: tk("Yol və nəqliyyat"), icon: Truck,
+    groups: ["Avtomobillər", "Nəqliyyat", "Gəmiçilik", "Metro və dəmir yolu", "Aviasiya", "Boru kəmərləri",
+      "Yol təhlükəsizliyi"] },
+  { id: "nature", label: tk("Enerji və təbiət"), icon: Leaf,
+    groups: ["Enerji", "Ekologiya", "Kənd təsərrüfatı"] },
+];
+export type NavSection = { id: string; label: string; icon: LucideIcon; groups: string[] };
+export const SECTIONS: NavSection[] = (() => {
+  const known = new Set(SECTION_DEFS.flatMap((d) => d.groups));
+  const list: NavSection[] = SECTION_DEFS.map((d) => ({ ...d, groups: d.groups.filter((g) => groups.includes(g)) }));
+  const rest = groups.filter((g) => !known.has(g));
+  if (rest.length) list.push({ id: "other", label: tk("Digər"), icon: Database, groups: rest });
+  return list.filter((d) => d.groups.length);
+})();
+export const sectionOf = (group: string) => SECTIONS.find((s) => s.groups.includes(group))?.id;
+
 /** Vehicle statistics live under "Avtomobillər". */
 export const CARS = "Avtomobillər";
 

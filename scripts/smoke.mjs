@@ -51,6 +51,9 @@ try {
   const event = page.waitForEvent("download");
   await click(".popup button");
   assert.equal((await event).suggestedFilename(), "Azerdash.csv");
+  // Sidebar themes are collapsible; open them all so every topic can be visited.
+  const closed = page.locator('.navhead[aria-expanded="false"]');
+  while (await closed.count()) await closed.first().click();
   for (const nav of await page.locator("aside nav a").all()) {
     await nav.click();
     const section = await page.locator("h1").textContent();

@@ -442,5 +442,17 @@
  "Əvvəlki illə fərq": "Change from previous year",
  "Əvvəlki illə müqayisə": "Compare with previous year",
  "Əvvəlki tarix": "Earlier date",
- "əhali rayon": "population district"
+ "əhali rayon": "population district",
+ "Xəritəni idarə et": "Map controls",
+ "Yaxınlaşdır": "Zoom in",
+ "Uzaqlaşdır": "Zoom out",
+ "Bütün ölkə": "Whole country",
+ "Təkərlə yaxınlaşdırın, sürüşdürüb gəzin": "Scroll to zoom, drag to move",
+ "Azərbaycan xəritəsi. Yaxınlaşdırmaq üçün + və −, gəzmək üçün ox düymələri": "Map of Azerbaijan. Use + and − to zoom, arrow keys to move",
+ "Cəmiyyət": "Society",
+ "Əmək və gəlir": "Work and income",
+ "Enerji və təbiət": "Energy and nature",
+ "Digər": "Other",
+ "Makroiqtisadiyyat": "Macroeconomy",
+ "Yol və nəqliyyat": "Roads and transport"
 }

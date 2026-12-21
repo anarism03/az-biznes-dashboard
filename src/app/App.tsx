@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   Download,
   Link2,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "../components/brand/BrandLogo";
 import panorama from "../art/baku.webp";
-import { metrics, groups, points, download, source, type Metric } from "../model";
+import { metrics, points, download, source, type Metric } from "../model";
 import { Status, useWorld } from "../live";
 import { Weather, Current, useConditions, Releases } from "../Current";
 import { Official } from "../Explore";
@@ -26,6 +27,9 @@ import { read, write } from "../shared/storage";
 import {
   CARS,
   PAGES,
+  SECTIONS,
+  sectionOf,
+  type NavSection,
   groupIcon,
   legacyRoute,
   pathFor,
@@ -128,6 +132,21 @@ export function App({ refresh }: { refresh: () => void }) {
   }, []);
 
   const id = route.page;
+  const activeSection = route.page === "group" ? sectionOf(route.group) : undefined;
+  const [openSections, setOpenSections] = useState<string[]>(() =>
+    (read("navOpen") ?? "").split(",").filter(Boolean),
+  );
+  const toggleSection = (sec: string) =>
+    setOpenSections((list) => {
+      const next = list.includes(sec) ? list.filter((x) => x !== sec) : [...list, sec];
+      write("navOpen", next.join(","));
+      return next;
+    });
+  // The section of the page being viewed opens by itself.
+  useEffect(() => {
+    if (activeSection)
+      setOpenSections((list) => (list.includes(activeSection) ? list : [...list, activeSection]));
+  }, [activeSection]);
   const page = titleOf(route);
   const label = labelOf(route);
   const isHome = id === "home";
@@ -281,7 +300,17 @@ export function App({ refresh }: { refresh: () => void }) {
               p === "catalog" ? metrics.length : undefined),
           )}
           <label>{t("Sahələr")}</label>
-          {groups.map((g) => navItem({ page: "group", group: g }, td(g), groupIcon(g)))}
+          {SECTIONS.map((sec) => (
+            <SideSection
+              key={sec.id}
+              section={sec}
+              open={openSections.includes(sec.id)}
+              current={activeSection === sec.id}
+              toggle={() => toggleSection(sec.id)}
+            >
+              {sec.groups.map((g) => navItem({ page: "group", group: g }, td(g), groupIcon(g)))}
+            </SideSection>
+          ))}
           <label>{t("Layihə")}</label>
           {navItem({ page: "sources" }, t(PAGES.sources.label), PAGES.sources.icon)}
         </nav>
@@ -442,6 +471,41 @@ export function App({ refresh }: { refresh: () => void }) {
           toRoute({ page: "map" }, { l: "resources", res: group, find: name })
         }
       />
+    </div>
+  );
+}
+
+/** A collapsible sidebar section: a header button that discloses its topics. */
+function SideSection({
+  section,
+  open,
+  current,
+  toggle,
+  children,
+}: {
+  section: NavSection;
+  open: boolean;
+  current: boolean;
+  toggle: () => void;
+  children: ReactNode;
+}) {
+  const body = useRef<HTMLDivElement>(null);
+  // Closed sections are skipped by Tab and screen readers.
+  useEffect(() => {
+    if (body.current) body.current.inert = !open;
+  }, [open]);
+  const Icon = section.icon;
+  const id = "nav-" + section.id;
+  return (
+    <div className={"navsec" + (open ? " open" : "") + (current ? " current" : "")}>
+      <button className="navhead" aria-expanded={open} aria-controls={id} onClick={toggle}>
+        <Icon aria-hidden />
+        <span>{t(section.label)}</span>
+        <ChevronDown aria-hidden className="chev" />
+      </button>
+      <div className="navbody" id={id} ref={body}>
+        <div>{children}</div>
+      </div>
     </div>
   );
 }
