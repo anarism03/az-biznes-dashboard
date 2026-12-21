@@ -576,5 +576,11 @@
  "indi bağlıdır": "сейчас закрыто",
  "iş saatı naməlum": "часы работы неизвестны",
  "İndi açıqdır": "Открыто сейчас",
- "ən yaxın {n}, yaxından uzağa": "ближайшие {n}, от ближнего к дальнему"
+ "ən yaxın {n}, yaxından uzağa": "ближайшие {n}, от ближнего к дальнему",
+ "Rayon müqayisəsi": "Сравнение районов",
+ "Müqayisə et": "Сравнить",
+ "Birinci rayon": "Первый район",
+ "İkinci rayon": "Второй район",
+ "Yerlərini dəyiş": "Поменять местами",
+ "OpenStreetMap-də qeyd olunanlar: 10 min nəfərə düşən say (mötərizədə ümumi say).": "Отмечено в OpenStreetMap: количество на 10 тыс. человек (в скобках — всего)."
 }

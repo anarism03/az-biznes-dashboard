@@ -576,5 +576,11 @@
  "indi bağlıdır": "closed now",
  "iş saatı naməlum": "hours unknown",
  "İndi açıqdır": "Open now",
- "ən yaxın {n}, yaxından uzağa": "nearest {n}, closest first"
+ "ən yaxın {n}, yaxından uzağa": "nearest {n}, closest first",
+ "Rayon müqayisəsi": "District comparison",
+ "Müqayisə et": "Compare",
+ "Birinci rayon": "First district",
+ "İkinci rayon": "Second district",
+ "Yerlərini dəyiş": "Swap",
+ "OpenStreetMap-də qeyd olunanlar: 10 min nəfərə düşən say (mötərizədə ümumi say).": "Mapped in OpenStreetMap: count per 10,000 people (total in brackets)."
 }

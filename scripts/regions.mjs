@@ -193,6 +193,17 @@ try {
   await page.locator(".neighbors .link", { hasText: "Qax rayonu" }).click();
   await page.waitForURL(/\/rayon\/qax$/);
   await fits();
+  await page.goto(base + "/rayon/seki");
+  await page.getByRole("button", { name: "Müqayisə et" }).click();
+  await page.waitForURL(/\/muqayise\?a=seki&b=agdas$/);
+  await page.locator(".compareTable tbody tr").nth(5).waitFor();
+  assert.match(await content(".compareTable thead"), /Şəki rayonu[\s\S]*Ağdaş rayonu/);
+  assert.match(await content(".compareTable tbody tr:first-child"), /185 204[\s\S]*108 053[\s\S]*\+71%/);
+  await page.getByLabel("Yerlərini dəyiş").click();
+  await page.waitForURL(/a=agdas&b=seki$/);
+  await page.goto(base + "/ru/muqayise?a=xyz&b=quba");
+  assert.match(await content(".compareTable thead"), /Губинский|Quba/);
+  await fits();
   await page.goto(base + "/en/rayon");
   await page.locator(".districtIndex li").first().waitFor();
   assert.equal(await page.locator(".districtIndex li").count(), 75);

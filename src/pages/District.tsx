@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import { ArrowUpRight, Printer } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, Printer } from "lucide-react";
 import { t, td, place } from "../i18n";
 import { fmt } from "../model";
 import data from "../data/map.json";
@@ -134,6 +134,9 @@ export function District({ slug, go }: { slug: string; go: Go }) {
           <div className="districtActions">
             <button onClick={() => go({ page: "map" }, { l: "population", r: unit })}>
               {t("Xəritədə aç")} <ArrowUpRight aria-hidden />
+            </button>
+            <button onClick={() => go({ page: "compare" }, { a: slug, b: districtSlug(neighbors[0] ?? districts[0]) })}>
+              <ArrowLeftRight aria-hidden /> {t("Müqayisə et")}
             </button>
             <button onClick={() => print()}>
               <Printer aria-hidden /> {t("Çap et / PDF")}
@@ -282,5 +285,110 @@ export function District({ slug, go }: { slug: string; go: Go }) {
         </section>
       )}
     </div>
+  );
+}
+
+const param = (key: string) => {
+  const v = new URLSearchParams(location.search).get(key) ?? "";
+  return unitBySlug.has(v) ? v : "";
+};
+
+export function Compare({ go }: { go: Go }) {
+  const [a, setA] = useState(() => param("a") || districtSlug(districts[0]));
+  const [b, setB] = useState(() => param("b") || districtSlug(districts[1]));
+  const index = usePoiIndex();
+  useEffect(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("a", a);
+    url.searchParams.set("b", b);
+    history.replaceState(history.state, "", url);
+  }, [a, b]);
+  const ua = unitBySlug.get(a)!;
+  const ub = unitBySlug.get(b)!;
+  const rows: { label: string; va: number; vb: number; dec?: number; sub?: [number, number] }[] = [
+    { label: t("Əhali, {year}", { year: POP_YEAR }), va: people(ua), vb: people(ub) },
+    { label: t("Ərazi, km²"), va: areas[ua] ?? NaN, vb: areas[ub] ?? NaN },
+    { label: t("Sıxlıq, nəfər/km²"), va: people(ua) / areas[ua], vb: people(ub) / areas[ub], dec: 1 },
+  ];
+  if (index.data)
+    for (const l of OSM_LAYERS) {
+      const na = countIn(index.data.layers[l.file]?.regions, ua);
+      const nb = countIn(index.data.layers[l.file]?.regions, ub);
+      if (na || nb)
+        rows.push({ label: t(l.name), va: (na * PER) / people(ua), vb: (nb * PER) / people(ub), dec: 2, sub: [na, nb] });
+    }
+  const pick = (value: string, set: (v: string) => void, label: string) => (
+    <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
+      {districts.map((n) => (
+        <option key={n} value={districtSlug(n)}>
+          {place(n)}
+        </option>
+      ))}
+    </select>
+  );
+  const open = (slug: string) => go({ page: "district", slug });
+  return (
+    <section className="panel compare">
+      <h2>{t("Rayon müqayisəsi")}</h2>
+      <div className="comparePick">
+        {pick(a, setA, t("Birinci rayon"))}
+        <button
+          className="swap"
+          aria-label={t("Yerlərini dəyiş")}
+          onClick={() => {
+            setA(b);
+            setB(a);
+          }}
+        >
+          ⇄
+        </button>
+        {pick(b, setB, t("İkinci rayon"))}
+      </div>
+      <p className="note">
+        {t("OpenStreetMap-də qeyd olunanlar: 10 min nəfərə düşən say (mötərizədə ümumi say).")} ©{" "}
+        <a href="https://www.openstreetmap.org/copyright">{t("OpenStreetMap iştirakçıları")}</a> · ODbL · {index.data?.date}
+      </p>
+      <div className="tableWrap">
+        <table className="compareTable">
+          <thead>
+            <tr>
+              <th />
+              <th>
+                <button className="link" onClick={() => open(a)}>
+                  {place(ua)}
+                </button>
+              </th>
+              <th>
+                <button className="link" onClick={() => open(b)}>
+                  {place(ub)}
+                </button>
+              </th>
+              <th>{t("Fərq")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const diff = r.vb ? (r.va - r.vb) / r.vb : NaN;
+              const cell = (v: number, other: number, n?: number) => (
+                <td className={v > other ? "lead" : ""}>
+                  {Number.isFinite(v) ? fmt(v, r.dec) : "—"}
+                  {n != null && <small> ({fmt(n)})</small>}
+                </td>
+              );
+              return (
+                <tr key={r.label}>
+                  <th>{r.label}</th>
+                  {cell(r.va, r.vb, r.sub?.[0])}
+                  {cell(r.vb, r.va, r.sub?.[1])}
+                  <td className={!Number.isFinite(diff) || diff === 0 ? "" : diff > 0 ? "plus" : "minus"}>
+                    {Number.isFinite(diff) ? (diff > 0 ? "+" : "") + fmt(diff * 100, 0) + "%" : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

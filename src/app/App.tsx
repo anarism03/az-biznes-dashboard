@@ -49,6 +49,7 @@ const Rates = lazy(() => import("../Rates").then((m) => ({ default: m.Rates })))
 const Atlas = lazy(() => import("../Atlas").then((m) => ({ default: m.Atlas })));
 const Tools = lazy(() => import("../pages/Tools").then((m) => ({ default: m.Tools })));
 const District = lazy(() => import("../pages/District").then((m) => ({ default: m.District })));
+const Compare = lazy(() => import("../pages/District").then((m) => ({ default: m.Compare })));
 const Districts = lazy(() => import("../pages/District").then((m) => ({ default: m.Districts })));
 
 /** Sidebar order. "Sahələr" (statistics groups) sit between the panel pages and "Mənbələr". */
@@ -72,7 +73,7 @@ const PRIORITY: Record<string, string[]> = {
   Əhali: ["pop2", "pop5", "pop6", "SP.POP.TOTL"],
 };
 /** Pages without the year picker and export menu. */
-const NO_TOOLS: (PageId | "group" | "district")[] = ["live", "lab", "rates", "map", "districts", "district", "sources", "tools"];
+const NO_TOOLS: (PageId | "group" | "district")[] = ["live", "lab", "rates", "map", "districts", "district", "compare", "sources", "tools"];
 
 type Theme = "light" | "dark";
 function initialTheme(): Theme {
@@ -254,6 +255,8 @@ export function App({ refresh }: { refresh: () => void }) {
           open={open}
         />
       </ReportFeed.Provider>
+    ) : id === "compare" ? (
+      <Compare go={toRoute} />
     ) : id === "districts" ? (
       <Districts go={toRoute} />
     ) : route.page === "district" ? (

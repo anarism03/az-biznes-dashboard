@@ -36,8 +36,13 @@
 - Siyahı və kartda "indi açıqdır / bağlıdır" nişanı, "İndi açıqdır" filtri.
 - `tests/hours.test.ts`: parser, Bakı vaxtı, məsafə.
 
+## Mərhələ 6 — Rayon müqayisəsi ✅
+- `/muqayise?a=<slug>&b=<slug>` (+ /en, /ru): iki rayon seçimi, "yerlərini dəyiş", URL sinxron; yanlış slug → default.
+- Cədvəl: əhali, ərazi, sıxlıq və hər OSM kateqoriyası üzrə 10 min nəfərə düşən say (ümumi say mötərizədə); böyük dəyər vurğulanır, fərq % yaşıl/qırmızı.
+- Rayon səhifəsində "Müqayisə et" düyməsi (ilk qonşu ilə açılır).
+
 ## Növbəti addım
-Mərhələ 6 — `/muqayise?a=<rayon>&b=<rayon>`: iki rayon yan-yana, fərqlər rəngli.
+Mərhələ 7 — sidebar sayğacı üçün `title`/`aria-label`, PWA oflayn (CSP ilə uyğun), "Oflayn — son nüsxə", README bölmələri.
 
 ## Qeyd
 `scripts/i18n-keys.mjs` Windows-da `new URL().pathname` səbəbindən yıxılır (köhnə problem, CI Linux-da keçir). Lokal yoxlamada müvəqqəti patch işlədilir, commit edilmir.
