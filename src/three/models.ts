@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { disc, flame, paint, solid, world, type Frame, type Look, type View } from "./kit";
+import { fold } from "./fold";
+import { paint, solid, world, type Look, type View } from "./kit";
 
 type Triple = [number, number, number];
 type Model = { build: (tools: Tools) => ((time: number) => void) | void; top: number };
@@ -72,40 +73,6 @@ function toolbox(style: Look, root: THREE.Group) {
 }
 
 const MODELS: Record<string, Model> = {
-  towers: {
-    top: 63,
-    build: ({ root, tube, style }) => {
-      tube(19, 20, 2, [0, 4, 0], "white");
-      [58, 52, 50].forEach((height, i) => {
-        const angle = (i / 3) * Math.PI * 2 + 0.5,
-          mesh = flame(height, 6.8, 6.5, angle, style);
-        mesh.position.set(Math.cos(angle) * 10.5, 4, Math.sin(angle) * 10.5);
-        root.add(mesh);
-      });
-    },
-  },
-  maiden: {
-    top: 47,
-    build: ({ root, add, box, tube }) => {
-      const profile: THREE.Vector2[] = [];
-      for (let i = 0; i <= 84; i++) {
-        const t = i / 84;
-        profile.push(new THREE.Vector2(11.4 - t + (t > 0.34 ? (i % 2 ? 0.45 : 0) : i % 6 ? 0 : -0.18), 3 + t * 42));
-      }
-      profile.push(new THREE.Vector2(9.2, 45), new THREE.Vector2(9.2, 43.4), new THREE.Vector2(0.01, 43.4));
-      add(new THREE.LatheGeometry(profile, 72), "stone", [0, 0, 0]);
-      box([13, 39, 6.2], [15.5, 22.5, 0], "stone");
-      tube(3.1, 3.1, 39, [22, 22.5, 0], "stone");
-      for (const [y, angle] of [
-        [14, 0.9],
-        [22, 1.25],
-        [30, 1.6],
-        [37, 1.1],
-      ])
-        box([1.5, 3, 1.4], [Math.cos(angle) * 10.8, y, Math.sin(angle) * 10.8], "dark").rotation.y = Math.PI / 2 - angle;
-      root.rotation.y = -0.35;
-    },
-  },
   platform: {
     top: 58,
     build: ({ box, tube, rod, add }) => {
@@ -149,44 +116,6 @@ const MODELS: Record<string, Model> = {
       const fire = add(new THREE.ConeGeometry(1.5, 6, 16), "red", [21.4, 44, 15.3]);
       fire.material = new THREE.MeshBasicMaterial({ color: "#ff8a2b" });
       return (time) => fire.scale.set(1 + Math.sin(time * 9) * 0.1, 1 + Math.sin(time * 13) * 0.18, 1);
-    },
-  },
-  pump: {
-    top: 36,
-    build: ({ root, add, box, rod }) => {
-      box([38, 1.6, 9], [0, 3.8, 0], "steel");
-      box([8, 7, 5], [13, 8, 0], "white");
-      for (const z of [-2.6, 2.6]) {
-        rod([-7, 4, z * 1.4], [0, 26, z * 0.4], 0.7, "blue");
-        rod([7, 4, z * 1.4], [0, 26, z * 0.4], 0.7, "blue");
-      }
-      const beam = new THREE.Group();
-      beam.position.y = 27;
-      root.add(beam);
-      box([29, 2.4, 2], [0.5, 0, 0], "blue", beam);
-      const head = new THREE.Shape();
-      head.absarc(0, 0, 19.5, Math.PI - 0.32, Math.PI + 0.32, false);
-      head.absarc(0, 0, 14, Math.PI + 0.2, Math.PI - 0.2, true);
-      add(new THREE.ExtrudeGeometry(head, { depth: 2.6, bevelEnabled: false }).translate(0, 0, -1.3), "blue", [0, 0, 0], beam);
-      const crank = new THREE.Group();
-      crank.position.set(13, 11, 0);
-      root.add(crank);
-      for (const z of [-3.6, 3.6]) box([3.4, 9, 1.2], [0, -2, z], "red", crank);
-      const links = [-3, 3].map((z) => ({ z, mesh: rod([0, 0, 0], [0, 1, 0], 0.35, "steel") }));
-      rod([-19.6, 8, 0], [-19.6, 27, 0], 0.22, "steel");
-      rod([-19.6, 3, 0], [-19.6, 9, 0], 0.9, "red");
-      return (time) => {
-        const turn = 1.5 + time * 1.5,
-          tilt = Math.sin(turn) * 0.2;
-        crank.rotation.z = turn + Math.PI / 2;
-        beam.rotation.z = tilt;
-        for (const { z, mesh } of links)
-          span(
-            mesh,
-            new THREE.Vector3(13 + Math.cos(turn) * 3.2, 11 + Math.sin(turn) * 3.2, z * 1.45),
-            new THREE.Vector3(14 * Math.cos(tilt), 27 + 14 * Math.sin(tilt), z * 0.5),
-          );
-      };
     },
   },
   health: {
@@ -369,48 +298,27 @@ const MODELS: Record<string, Model> = {
   },
 };
 
-const GAP = 62;
-
-export function modelView(names: string[], labels: Record<string, string>, style: Look): View<string> {
-  const many = names.length > 1;
-  const scene = world(many ? 150 : 48, style);
-  const motions: ((time: number) => void)[] = [];
-  const spots = names.map((name, i) => {
-    const x = (i - (names.length - 1) / 2) * GAP;
-    const stand = new THREE.Group();
-    stand.position.x = x;
-    scene.add(stand);
-    stand.add(solid(new THREE.CylinderGeometry(26, 27, 3, 72), paint(style.plinth), 0, 1.5, 0));
-    const root = new THREE.Group();
-    stand.add(root);
-    const move = MODELS[name].build(toolbox(style, root));
-    move?.(0);
-    if (move) motions.push(move);
-    return { name, x, top: MODELS[name].top };
-  });
-  if (many) scene.add(disc(500, 0, style.ground));
-  const whole: Frame = many
-    ? { target: [0, 24, 0], width: names.length * GAP * 1.12, height: 92, from: [0.16, 0.24, 1] }
-    : { target: [0, spots[0].top * 0.44, 0], width: 62, height: spots[0].top * 1.16 + 15, from: [0.55, 0.42, 1] };
-  const view: View<string> = {
+export function modelView(name: string, style: Look): View<null> {
+  const { build, top } = MODELS[name];
+  const scene = world(48, style, 1024);
+  scene.add(solid(new THREE.CylinderGeometry(26, 27, 3, 72), paint(style.plinth), 0, 1.5, 0));
+  const root = new THREE.Group();
+  scene.add(root);
+  const move = build(toolbox(style, root));
+  fold(root, move ?? undefined);
+  let time = 0;
+  return {
     scene,
-    frame: whole,
+    frame: { target: [0, top * 0.44, 0], width: 62, height: top * 1.16 + 15, from: [0.55, 0.42, 1] },
     spin: true,
-    hits: () => [],
-    describe: () => ({ id: "", title: "", text: "" }),
-    labels: () => (many ? spots.map((s) => ({ at: new THREE.Vector3(s.x, s.top + 3, 0), text: labels[s.name] })) : []),
-    update: (focus) => {
-      const spot = many && spots.find((s) => s.name === focus);
-      view.frame = spot ? { target: [spot.x, 26, 0], width: 70, height: 72, from: [0.2, 0.26, 1] } : whole;
+    pick: () => null,
+    labels: () => [],
+    update: () => {},
+    tick: (seconds) => {
+      if (!move || seconds >= 1) return false;
+      time += seconds;
+      move(time);
+      return true;
     },
-    tick: (() => {
-      let time = 0;
-      return (seconds: number) => {
-        time += seconds;
-        if (seconds < 1) motions.forEach((move) => move(time));
-        return seconds < 1 && motions.length > 0;
-      };
-    })(),
   };
-  return view;
 }

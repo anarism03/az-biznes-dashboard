@@ -11,7 +11,7 @@ const COUNTRY: Ground = { center: [205, 172], scale: 1, peak: 90, width: 440, he
 
 function useStable<Value>(value: Value): Value {
   const kept = useRef({ value, key: "" });
-  const key = JSON.stringify(value);
+  const key = JSON.stringify(value, (name, part) => (name === "paths" ? undefined : part));
   if (kept.current.key !== key) kept.current = { value, key };
   return kept.current.value;
 }
@@ -106,12 +106,6 @@ export function CityStage({
   );
 }
 
-export function ModelStage({ names, focus = "", label, still, fail }: { names: string[]; focus?: string; label: string; still?: boolean; fail?: () => void }) {
-  const titles: Record<string, string> = {
-    towers: t("Alov qüllələri"),
-    maiden: t("Qız qalası"),
-    platform: t("Dəniz platforması"),
-    pump: t("Mancanaq"),
-  };
-  return <Stage id={"model" + names.join()} create={(style) => modelView(names, titles, style)} data={focus} label={label} still={still} fail={fail} />;
+export function ModelStage({ name, fail }: { name: string; fail?: () => void }) {
+  return <Stage id={"model" + name} create={(style) => modelView(name, style)} data={null} label="" still fail={fail} />;
 }

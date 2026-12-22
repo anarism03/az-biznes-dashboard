@@ -153,30 +153,6 @@
   width: 100%;
   margin: 0;
 }
-.landmarks .stageBox {
-  position: relative;
-  height: clamp(270px, 34vw, 420px);
-  margin-top: 12px;
-  border-radius: 14px;
-  background: var(--light);
-  overflow: hidden;
-}
-.landmarks .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.landmarks .chips button {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.landmarks .chips button[aria-pressed="true"] {
-  border-color: var(--blue);
-  background: var(--blue);
-  color: var(--card);
-}
 @media (max-width: 640px) {
   .carto .stageNote {
     bottom: 64px;
@@ -195,8 +171,7 @@
 @media print {
   .stage3d,
   .stageNote,
-  .topicModel,
-  .landmarks {
+  .topicModel {
     display: none;
   }
   .carto .countryMap.behind {

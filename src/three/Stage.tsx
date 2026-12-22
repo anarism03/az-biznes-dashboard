@@ -8,9 +8,11 @@ import "./three.css";
 
 const FOV = 32;
 const CLICK_PX = 6;
-const IDLE_MS = 30;
-const SLOW_MS = 60;
-const SLOW_FRAMES = 12;
+const SHARP = 1.75;
+const SOFTEST = 0.75;
+const SLOW_MS = 24;
+const SAMPLE = 24;
+const SHADOW_MS = 60;
 
 type Engine<Data> = { zoom: (factor: number) => void; reset: () => void; update: (data: Data) => void };
 
@@ -50,14 +52,14 @@ export function Stage<Data>({
     const tip = el.querySelector<HTMLElement>(".stageTip")!;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     } catch {
       latest.current.fail?.();
       return;
     }
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.localClippingEnabled = true;
+    renderer.shadowMap.autoUpdate = false;
     const moving = motionAllowed();
     const app = el.closest(".app") ?? document.documentElement;
     const isDark = () => app.classList.contains("dark");
@@ -76,8 +78,16 @@ export function Stage<Data>({
       last = 0,
       visible = false,
       dirty = true,
-      ambient = moving,
-      slow = 0;
+      drawing = false,
+      looking = false,
+      stale = false,
+      shaded = 0,
+      ratio = Math.min(devicePixelRatio, SHARP),
+      spent = 0,
+      frames = 0;
+    let width = 0,
+      height = 0;
+    const sizesOf = new WeakMap<HTMLElement, { text: string; w: number; h: number }>();
     let flight: { from: THREE.Vector3; to: THREE.Vector3; aim: THREE.Vector3; end: THREE.Vector3; t: number } | null = null;
     let pointer: { x: number; y: number } | null = null;
     let pressed: { x: number; y: number } | null = null;
@@ -86,15 +96,16 @@ export function Stage<Data>({
 
     const wake = () => {
       dirty = true;
-      if (!frame && visible) {
+      if (!frame && !drawing && visible) {
         last = performance.now();
+        spent = frames = 0;
         frame = requestAnimationFrame(draw);
       }
     };
     const home = () => {
-      const { target, width, height, from } = view.frame;
+      const { target, width: wide, height: tall, from } = view.frame;
       const half = Math.tan((FOV * Math.PI) / 360);
-      const distance = Math.max(width / 2 / (half * camera.aspect), height / 2 / half);
+      const distance = Math.max(wide / 2 / (half * camera.aspect), tall / 2 / half);
       const aim = new THREE.Vector3(...target);
       return { aim, position: new THREE.Vector3(...from).normalize().multiplyScalar(distance).add(aim), distance };
     };
@@ -121,18 +132,18 @@ export function Stage<Data>({
       wake();
     };
     const under = (at: { x: number; y: number }) => {
-      ray.setFromCamera(new THREE.Vector2((at.x / el.clientWidth) * 2 - 1, 1 - (at.y / el.clientHeight) * 2), camera);
-      const hit = ray.intersectObjects(view.hits(), false)[0];
-      return hit ? view.describe(hit.object) : null;
+      ray.setFromCamera(new THREE.Vector2((at.x / width) * 2 - 1, 1 - (at.y / height) * 2), camera);
+      return view.pick(ray);
     };
     const hover = () => {
+      looking = false;
       const hit = pointer && !pressed ? under(pointer) : null;
       tip.hidden = !hit;
       canvas.classList.toggle("pointing", !!hit && !!latest.current.pick);
       if (!hit || !pointer) return;
       tip.children[0].textContent = hit.title;
       tip.children[1].textContent = hit.text;
-      const x = Math.min(pointer.x + 14, el.clientWidth - tip.offsetWidth - 8),
+      const x = Math.min(pointer.x + 14, width - tip.offsetWidth - 8),
         y = Math.max(8, pointer.y - tip.offsetHeight - 12);
       tip.style.transform = `translate(${x}px,${y}px)`;
     };
@@ -143,36 +154,42 @@ export function Stage<Data>({
       while (names.children.length > list.length) names.lastElementChild!.remove();
       list.forEach(({ at, text }, i) => {
         const node = names.children[i] as HTMLElement;
-        if (node.textContent !== text) node.textContent = text;
+        let size = sizesOf.get(node);
+        if (size?.text !== text) {
+          node.textContent = text;
+          size = { text, w: node.offsetWidth / 2 + 3, h: node.offsetHeight + 3 };
+          sizesOf.set(node, size);
+        }
+        const { w, h } = size!;
         spot.copy(at).project(camera);
-        const x = (spot.x * 0.5 + 0.5) * el.clientWidth,
-          y = (0.5 - spot.y * 0.5) * el.clientHeight,
-          w = node.offsetWidth / 2 + 3,
-          h = node.offsetHeight + 3;
+        const x = (spot.x * 0.5 + 0.5) * width,
+          y = (0.5 - spot.y * 0.5) * height;
         const hidden =
           spot.z > 1 ||
           x < w ||
-          x > el.clientWidth - w ||
+          x > width - w ||
           y < h ||
-          y > el.clientHeight ||
+          y > height ||
           taken.some((o) => Math.abs(o.x - x) < o.w + w && Math.abs(o.y - y) < h);
         node.style.visibility = hidden ? "hidden" : "visible";
         if (!hidden) taken.push({ x, y, w });
-        node.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+        node.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
       });
+    };
+    const soften = (gap: number) => {
+      spent += Math.min(gap, SLOW_MS * 4);
+      if (++frames < SAMPLE) return;
+      const slow = spent / frames > SLOW_MS;
+      spent = frames = 0;
+      if (!slow || ratio <= SOFTEST) return;
+      ratio = Math.max(SOFTEST, ratio * 0.75);
+      renderer.setPixelRatio(ratio);
     };
     function draw(now: number) {
       frame = 0;
+      drawing = true;
       const gap = now - last;
-      if (ambient && !flight && !pointer && !pressed && gap < IDLE_MS) {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-      if (ambient && gap > SLOW_MS && ++slow > SLOW_FRAMES) {
-        ambient = orbit.autoRotate = false;
-        renderer.setPixelRatio(1);
-        renderer.setSize(el.clientWidth, el.clientHeight, false);
-      }
+      soften(gap);
       const seconds = Math.min(0.05, Math.max(0, gap / 1000));
       last = now;
       if (flight) {
@@ -183,29 +200,38 @@ export function Stage<Data>({
         dirty = true;
       }
       if (orbit.update(seconds)) dirty = true;
-      if (view.tick(ambient ? seconds : 1)) dirty = true;
+      if (view.tick(moving ? seconds : 1)) dirty = stale = true;
+      if (stale && now - shaded > SHADOW_MS) {
+        stale = false;
+        shaded = now;
+        dirty = renderer.shadowMap.needsUpdate = true;
+      }
+      const rendered = dirty;
       if (dirty) {
         dirty = false;
         renderer.render(view.scene, camera);
         writeNames();
-        hover();
-        frame = visible ? requestAnimationFrame(draw) : 0;
+        if (looking) hover();
       }
+      if ((rendered || stale) && visible) frame = requestAnimationFrame(draw);
+      drawing = false;
     }
     const build = () => {
       if (view) dispose(view.scene);
       view = latest.current.create(look(dark), resolve);
       view.update(latest.current.data);
-      orbit.autoRotate = ambient && !!view.spin;
+      renderer.shadowMap.needsUpdate = true;
+      orbit.autoRotate = moving && !!view.spin;
       wake();
     };
     const resize = () => {
-      const { clientWidth: w, clientHeight: h } = el;
-      if (!w || !h) return;
-      const first = camera.aspect === 1;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+      const first = !width;
+      width = el.clientWidth;
+      height = el.clientHeight;
+      if (!width || !height) return;
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
       if (first) goHome(true);
       wake();
@@ -216,14 +242,17 @@ export function Stage<Data>({
     };
     const move = (e: PointerEvent) => {
       pointer = e.pointerType === "touch" ? null : place(e);
+      looking = !pressed;
       wake();
     };
     const leave = () => {
       pointer = null;
+      looking = true;
       wake();
     };
     const down = (e: PointerEvent) => {
       pressed = place(e);
+      tip.hidden = true;
       orbit.autoRotate = false;
       flight = null;
     };
@@ -264,6 +293,7 @@ export function Stage<Data>({
       update: (next) => {
         const { frame: before } = view;
         view.update(next);
+        renderer.shadowMap.needsUpdate = true;
         if (view.frame !== before) {
           orbit.autoRotate = false;
           goHome(false);

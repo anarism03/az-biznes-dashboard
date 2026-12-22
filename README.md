@@ -13,6 +13,7 @@ Node.js 22 və ya daha yeni versiya, Python 3.12 lazımdır.
 | `npm run api` | `/api/series` və `/api/wdi` funksiyalarını 8010 portunda işlədir (əvvəlcə `python -m pip install -r requirements.txt`). Vite `/api` sorğularını bura yönləndirir. API işləməsə, sayt Dünya Bankına birbaşa sorğu və yerli nüsxə ilə işləyir |
 | `npm run build` | TypeScript yoxlaması və `dist/` |
 | `npm run serve` | `dist/`-i `vercel.json` başlıqları (CSP və s.) ilə 4174 portunda verir |
+| `npm run scene -- "xerite.html"` | Ana səhifədəki 3D xəritəni Blender HTML faylından yenidən qurur (`src/scene`, ffmpeg lazımdır) |
 | `npm run check` | typecheck, unit testlər, data yoxlaması və build |
 | `npm run test:api` | Python API testləri (şəbəkəsiz) |
 | `npm run e2e` | Brauzer testləri. `npm run serve` işləyərkən `URL=http://localhost:4174` ilə çağırın. Lokal Chromium yolu `CHROME` dəyişəni ilə verilir |

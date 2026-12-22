@@ -7,8 +7,7 @@ export type View<Data> = {
   scene: THREE.Scene;
   frame: Frame;
   spin?: boolean;
-  hits: () => THREE.Object3D[];
-  describe: (hit: THREE.Object3D) => Hit;
+  pick: (ray: THREE.Raycaster) => Hit | null;
   labels: () => Label[];
   update: (data: Data) => void;
   tick: (seconds: number) => boolean;
@@ -78,13 +77,13 @@ export function disc(radius: number, y: number, color: string) {
   return mesh;
 }
 
-export function world(size: number, style: Look) {
+export function world(size: number, style: Look, detail = 2048) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight("#ffffff", style.dark ? "#1a2740" : "#b9c8dc", style.sky));
   const sun = new THREE.DirectionalLight("#fff4e2", style.sun);
   sun.position.set(-size * 0.7, size * 1.1, size * 0.55);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(detail, detail);
   Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: size / 100, far: size * 4 });
   sun.shadow.normalBias = size * 0.0015;
   scene.add(sun);
