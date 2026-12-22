@@ -13,7 +13,6 @@ import {
   Users,
 } from "lucide-react";
 import { Heatmap } from "../Heatmap";
-import { Landmarks } from "../three/Landmarks";
 import { Mobility } from "../Mobility";
 import { Trend, Spark, Sectors, colors } from "../Charts";
 import { Current, type Conditions } from "../Current";
@@ -220,7 +219,6 @@ export function Indicators(props: IndicatorView) {
               </div>
               {isHome && (
                 <>
-                  <Landmarks />
                   <Current compact c={c} open={openLabel} />
                   <Explore data={data} jump={jump} />
                 </>

@@ -11,7 +11,7 @@ import { modelView } from "../src/three/models";
 import { relief, type Ground, type ReliefData } from "../src/three/relief";
 import { CITIES, levels, PIN, spiral } from "../src/three/support";
 
-const models = ["towers", "maiden", "platform", "pump", "health", "school", "transport", "farm", "factory", "ship", "nature", "economy"];
+const models = ["platform", "health", "school", "transport", "farm", "factory", "ship", "nature", "economy"];
 const ground: Ground = { center: [205, 172], scale: 1, peak: 90, width: 440, height: 330, radius: 330 };
 
 describe("3D heights", () => {
@@ -68,7 +68,7 @@ describe("3D scenes", () => {
     dispose(view.scene);
   });
   it.each(models)("builds the %s model inside its stand", (name) => {
-    const view = modelView([name], {}, look(true));
+    const view = modelView(name, look(true));
     view.tick(0.5);
     const box = new THREE.Box3().setFromObject(view.scene);
     expect(box.isEmpty()).toBe(false);

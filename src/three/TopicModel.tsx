@@ -32,7 +32,7 @@ export function TopicModel({ index }: { index: number }) {
       {ready && !failed && TOPICS[index] ? (
         <Fallback art={art}>
           <Suspense fallback={art}>
-            <ModelStage names={[TOPICS[index]]} label="" still fail={() => fail(true)} />
+            <ModelStage name={TOPICS[index]} fail={() => fail(true)} />
           </Suspense>
         </Fallback>
       ) : (

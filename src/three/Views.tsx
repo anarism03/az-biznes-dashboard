@@ -106,12 +106,6 @@ export function CityStage({
   );
 }
 
-export function ModelStage({ names, focus = "", label, still, fail }: { names: string[]; focus?: string; label: string; still?: boolean; fail?: () => void }) {
-  const titles: Record<string, string> = {
-    towers: t("Alov qüllələri"),
-    maiden: t("Qız qalası"),
-    platform: t("Dəniz platforması"),
-    pump: t("Mancanaq"),
-  };
-  return <Stage id={"model" + names.join()} create={(style) => modelView(names, titles, style)} data={focus} label={label} still={still} fail={fail} />;
+export function ModelStage({ name, fail }: { name: string; fail?: () => void }) {
+  return <Stage id={"model" + name} create={(style) => modelView(name, style)} data={null} label="" still fail={fail} />;
 }
