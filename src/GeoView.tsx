@@ -101,13 +101,13 @@ export function GeoView({
   thresholds: scale,
   unit: unitName,
 }: {
-  overlay?: (scale: number, zoom: number) => React.ReactNode;
+  overlay?: (scale: number, zoom: number, camera: ReturnType<typeof useMapCamera>, close: () => void) => React.ReactNode;
   overlayObstacles?: (step: number, scale: number) => Obstacle[];
   readout?: React.ReactNode;
   points?: Point[];
   onPoint?: (i: number) => void;
   current?: number;
-  target?: { x: number; y: number } | null;
+  target?: { x: number; y: number; width?: number } | null;
   thresholds?: number[];
   unit?: string;
   thematic?: {
@@ -157,7 +157,7 @@ export function GeoView({
   const groups = showPoints ? cluster(projected, cam.box, 34 * s) : [];
   useEffect(() => {
     if (!target) return;
-    const w = Math.min(cam.box.w, 442 / 9);
+    const w = target.width ?? Math.min(cam.box.w, 442 / 9);
     cam.fly([projectX(target.x) - w / 2, projectY(target.y) - w * 0.4, w, w * 0.8].join(" "));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
@@ -511,7 +511,7 @@ export function GeoView({
               </text>
             </>
           )}
-          {overlay?.(s, cam.zoom)}
+          {overlay?.(s, cam.zoom, cam, () => expand(false))}
         </svg>
         {street && (
           <a className="tileCredit" href="https://www.openstreetmap.org/copyright">

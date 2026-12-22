@@ -38,7 +38,7 @@ export function LayerTabs({
       if (tab.offsetLeft < list.scrollLeft || tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth)
         list.scrollLeft = tab.offsetLeft - 8;
     });
-  }, [layer]);
+  }, [layer, counts]);
   return (
     <div className="layerTabs" ref={root}>
       <div className="groupTabs" role="tablist" aria-label={t("Xəritə qatı")} onKeyDown={arrows}>
