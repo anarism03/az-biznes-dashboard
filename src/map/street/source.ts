@@ -24,11 +24,16 @@ function tileUrl() {
   return template;
 }
 
-async function fetchTile(tile: Tile, lang: string) {
-  const [url, border, { decodeTile }] = await Promise.all([tileUrl(), loadBorder(), import("./decode")]);
+export async function fetchTileBytes(tile: Tile) {
+  const url = await tileUrl();
   const [z, x, y] = tile.key.split("/");
   const response = await request(url.replace("{z}", z).replace("{x}", x).replace("{y}", y));
-  return decodeTile(tile, await response.arrayBuffer(), border, lang);
+  return response.arrayBuffer();
+}
+
+async function fetchTile(tile: Tile, lang: string) {
+  const [bytes, border, { decodeTile }] = await Promise.all([fetchTileBytes(tile), loadBorder(), import("./decode")]);
+  return decodeTile(tile, bytes, border, lang);
 }
 
 export function loadTile(tile: Tile, lang: string): Promise<StreetTile> {

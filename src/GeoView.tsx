@@ -1,6 +1,6 @@
 import { t, td, place } from "./i18n";
 import { useReportFeed } from "./feeds";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, ZoomIn, ZoomOut, Download, Plus, Minus, Maximize2, Expand, Shrink } from "lucide-react";
 import { useMapCamera } from "./shared/useMapCamera";
 import { fmt, download } from "./model";
@@ -12,6 +12,10 @@ import { StreetGround } from "./map/street/StreetGround";
 import type { Obstacle } from "./map/street/labels";
 import { StreetLabels } from "./map/street/StreetLabels";
 import { useStreet } from "./map/street/useStreet";
+import { usePersistedState } from "./shared/storage";
+import { ErrorBoundary } from "./shared/ErrorBoundary";
+import { CityStage, ReliefStage } from "./three/lazy";
+import { canRender3D, CITIES, levels, PIN, type City, type Pin, type StageHandle } from "./three/support";
 
 type Area = { members: string[]; values: Record<number, number> };
 type Zone = {
@@ -98,12 +102,20 @@ export function GeoView({
   overlay,
   overlayObstacles,
   readout,
+  pins,
+  pinned = "",
+  pinNote,
+  onPin,
   thresholds: scale,
   unit: unitName,
 }: {
   overlay?: (scale: number, zoom: number, camera: ReturnType<typeof useMapCamera>, close: () => void) => React.ReactNode;
   overlayObstacles?: (step: number, scale: number) => Obstacle[];
-  readout?: React.ReactNode;
+  readout?: React.ReactNode | ((solid: boolean) => React.ReactNode);
+  pins?: Pin[];
+  pinned?: string;
+  pinNote?: string;
+  onPin?: (id: string) => void;
   points?: Point[];
   onPoint?: (i: number) => void;
   current?: number;
@@ -125,6 +137,10 @@ export function GeoView({
   full: boolean;
 }) {
   const [expanded, expand] = useState(false);
+  const [mode, setMode] = usePersistedState<"2d" | "3d">("map3d", "2d", (v): v is "2d" | "3d" => v === "2d" || v === "3d");
+  const solid = mode === "3d" && canRender3D();
+  const [city, setCity] = useState<City | null>(null);
+  const stage = useRef<StageHandle>(null);
   const [hover, setHover] = useState(""),
     [zoom, setZoom] = useState(false);
   const active = zones.find((r) => r.name === selected),
@@ -187,6 +203,51 @@ export function GeoView({
       text: g.items.length > 1 ? undefined : points[g.items[0]].name,
     }));
   }, [street, points, projected, overlayObstacles]);
+  const heights = levels(zones.map((z) => z.value));
+  const amount = (value: number) =>
+    Number.isFinite(value) ? fmt(value) + " " + (thematic?.unit || (vehicle ? t("avtomobil") : unitName ?? t("obyekt"))) : t("Ayrıca göstərilmir");
+  const reliefZones = solid
+    ? zones.map((z, i) => ({
+        name: z.name,
+        paths: z.paths,
+        level: pins ? 0 : heights.of[i],
+        color: overlay ? "--overlay-land" : Number.isFinite(z.value) ? color(z.value) : "#aab4c1",
+        title: place(z.name),
+        text: overlay ? "" : amount(z.value),
+      }))
+    : [];
+  const cityPins = useMemo<Pin[]>(
+    () =>
+      pins ??
+      (points ?? []).map((p, i) => ({
+        id: String(i),
+        x: projected[i].x,
+        y: projected[i].y,
+        color: "--blue",
+        shape: "ball",
+        size: 1,
+        title: p.name || p.label,
+        text: p.label,
+      })),
+    [pins, points, projected],
+  );
+  const toggle = () => {
+    if (solid) return setMode("2d");
+    if (cam.zoom >= STREET_ZOOM)
+      setCity({
+        name: t("Xəritədəki yer"),
+        lon: (cam.box.x + cam.box.w / 2) / 72 + 44.7,
+        lat: 42 - (cam.box.y + cam.box.h / 2) / 94,
+      });
+    else setCity(null);
+    setHover("");
+    setMode("3d");
+  };
+  const pickPin = (id: string) => {
+    expand(false);
+    if (pins) onPin?.(id.slice(PIN.length));
+    else onPoint?.(+id.slice(PIN.length));
+  };
   const choose = (name: string) => {
     pick(name === selected ? "" : name);
     setHover("");
@@ -198,7 +259,7 @@ export function GeoView({
   return (
     <>
       <div className={expanded ? "carto mapExpanded" : "carto"}>
-        {!overlay && <button
+        {!overlay && !solid && <button
           className="zoom"
           aria-label={zoomed ? t("Bütün ölkəyə qayıt") : t("Seçilən bölgəni böyüt")}
           onClick={() => {
@@ -218,28 +279,34 @@ export function GeoView({
           <button aria-label={expanded ? t("Tam ekrandan çıx") : t("Tam ekran")} aria-pressed={expanded} onClick={()=>expand(!expanded)}>
             {expanded ? <Shrink/> : <Expand/>}
           </button>
-          <button aria-label={t("Yaxınlaşdır")} title={t("Yaxınlaşdır")} onClick={cam.zoomIn}>
+          {canRender3D() && (
+            <button className="toggle3d" aria-label={t("3D görünüş")} title={t("3D görünüş")} aria-pressed={solid} onClick={toggle}>
+              3D
+            </button>
+          )}
+          <button aria-label={t("Yaxınlaşdır")} title={t("Yaxınlaşdır")} onClick={solid ? () => stage.current?.zoom(0.7) : cam.zoomIn}>
             <Plus />
           </button>
-          <button aria-label={t("Uzaqlaşdır")} title={t("Uzaqlaşdır")} onClick={cam.zoomOut} disabled={!cam.zoomed}>
+          <button aria-label={t("Uzaqlaşdır")} title={t("Uzaqlaşdır")} onClick={solid ? () => stage.current?.zoom(1.4) : cam.zoomOut} disabled={!solid && !cam.zoomed}>
             <Minus />
           </button>
           <button
             aria-label={t("Bütün ölkə")}
             title={t("Bütün ölkə")}
             onClick={() => {
+              if (solid) return stage.current?.reset();
               setZoom(false);
               cam.reset();
             }}
-            disabled={!cam.zoomed}
+            disabled={!solid && !cam.zoomed}
           >
             <Maximize2 />
           </button>
         </div>
-        {!cam.zoomed && <p className="maphint">{t("Təkərlə yaxınlaşdırın, sürüşdürüb gəzin")}</p>}
+        {!cam.zoomed && !solid && <p className="maphint">{t("Təkərlə yaxınlaşdırın, sürüşdürüb gəzin")}</p>}
         <svg
           ref={cam.svg}
-          className={"countryMap" + (cam.zoomed ? " panning" : "")}
+          className={"countryMap" + (cam.zoomed ? " panning" : "") + (solid ? " behind" : "")}
           viewBox={cam.view}
           tabIndex={0}
           role={overlay ? "group" : "img"}
@@ -513,12 +580,55 @@ export function GeoView({
           )}
           {overlay?.(s, cam.zoom, cam, () => expand(false))}
         </svg>
-        {street && (
+        {solid && (
+          <ErrorBoundary name="map3d">
+            <Suspense fallback={<div className="stageWait">{t("3D yüklənir…")}</div>}>
+              {city ? (
+                <CityStage city={city} pins={cityPins} selected={pinned || String(current ?? "")} pick={pickPin} fail={() => setMode("2d")} handle={stage} />
+              ) : (
+                <ReliefStage
+                  zones={reliefZones}
+                  selected={selected || pinned}
+                  pins={pins}
+                  names={pins ? 0 : 4}
+                  label={t("Azərbaycanın 3D xəritəsi. Fırlatmaq üçün sürüşdürün, yaxınlaşdırmaq üçün + və −")}
+                  pick={(id) => (id.startsWith(PIN) ? pickPin(id) : overlay ? undefined : pick(id === selected ? "" : id))}
+                  fail={() => setMode("2d")}
+                  handle={stage}
+                />
+              )}
+            </Suspense>
+            <select
+              className="cityPick"
+              aria-label={t("3D görünüş yeri")}
+              value={city?.name ?? ""}
+              onChange={(e) => setCity(CITIES.find((c) => c.name === e.target.value) ?? null)}
+            >
+              <option value="">{t("Bütün ölkə")}</option>
+              {city && !CITIES.includes(city) && <option value={city.name}>{city.name}</option>}
+              {CITIES.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {t("{name} · küçələr", { name: c.name })}
+                </option>
+              ))}
+            </select>
+            <p className="stageNote">
+              {city
+                ? t("Hündürlüyü bilinməyən binalar alçaq göstərilir") + " · © OpenStreetMap · OpenMapTiles"
+                : pins
+                  ? pinNote ?? t("Məntəqəni seçmək üçün üzərinə toxunun")
+                  : heights.root
+                    ? t("Hündürlük dəyərin kvadrat kökü ilə artır")
+                    : t("Hündürlük dəyərə mütənasibdir")}
+            </p>
+          </ErrorBoundary>
+        )}
+        {street && !solid && (
           <a className="tileCredit" href="https://www.openstreetmap.org/copyright">
             © OpenStreetMap · OpenMapTiles
           </a>
         )}
-        {readout ?? <div className="mapread">
+        {(typeof readout === "function" ? readout(solid) : readout) ?? <div className="mapread">
           <small>{focus?.name || thematic?.name || t("Azərbaycan")}</small>
           <strong>
             {focus && !Number.isFinite(focus.value)
