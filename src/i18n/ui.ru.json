@@ -713,5 +713,10 @@
  "{name} · küçələr": "{name} · улицы",
  "{name} şəhərinin 3D görünüşü": "3D-вид: {name}",
  "Şəhər 3D": "Город 3D",
- "Şəhər yüklənmədi. İnternet bağlantısını yoxlayın.": "Город не загрузился. Проверьте подключение к интернету."
+ "Şəhər yüklənmədi. İnternet bağlantısını yoxlayın.": "Город не загрузился. Проверьте подключение к интернету.",
+ "Azərbaycanın 3D xəritəsi": "3D-карта Азербайджана",
+ "3D xəritəni aç": "Открыть 3D-карту",
+ "3D xəritə hazırlanır…": "Готовим 3D-карту…",
+ "3D xəritə açılmadı, şəkil göstərilir.": "3D-карта не открылась, показано изображение.",
+ "Böyütmək üçün Ctrl basıb təkəri fırladın": "Удерживайте Ctrl и крутите колесо для масштаба"
 }

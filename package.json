@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build && cp src/data/map.json dist/map.json",
     "preview": "vite preview",
     "serve": "node scripts/serve.mjs",
+    "scene": "node scripts/scene.mjs",
     "typecheck": "tsc --noEmit --pretty false",
     "test": "vitest run",
     "test:api": "python -m unittest discover -s tests -p 'test_*.py'",

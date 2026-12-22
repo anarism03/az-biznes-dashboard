@@ -713,5 +713,10 @@
  "{name} · küçələr": "{name} · streets",
  "{name} şəhərinin 3D görünüşü": "3D view of {name}",
  "Şəhər 3D": "City 3D",
- "Şəhər yüklənmədi. İnternet bağlantısını yoxlayın.": "The city didn't load. Check your internet connection."
+ "Şəhər yüklənmədi. İnternet bağlantısını yoxlayın.": "The city didn't load. Check your internet connection.",
+ "Azərbaycanın 3D xəritəsi": "3D map of Azerbaijan",
+ "3D xəritəni aç": "Open the 3D map",
+ "3D xəritə hazırlanır…": "Preparing the 3D map…",
+ "3D xəritə açılmadı, şəkil göstərilir.": "The 3D map didn't open, showing a picture.",
+ "Böyütmək üçün Ctrl basıb təkəri fırladın": "Hold Ctrl and scroll to zoom"
 }

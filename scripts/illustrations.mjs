@@ -77,7 +77,7 @@ try {
   await page.goto(base + "/sahe/enerji");
   await page.locator(".topicArt").waitFor();
   await page.waitForLoadState("load");
-  assert.deepEqual(loaded, new Set(["baku", "professions", "resources", "topics"]));
+  assert.deepEqual(loaded, new Set(["baku", "poster", "professions", "resources", "topics"]));
   assert.deepEqual(errors, []);
   console.log(
     "All illustration sheets loaded. Checked 16 buttons and seven viewport sizes.",
