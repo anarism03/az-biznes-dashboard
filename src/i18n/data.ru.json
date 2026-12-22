@@ -659,5 +659,10 @@
  "Cari səhiyyə xərclərində daxili dövlət xərclərinin payı": "Доля внутренних государственных расходов в текущих расходах на здравоохранение",
  "Yol qəzaları nəticəsində ölüm səviyyəsi": "Смертность в результате ДТП",
  "Mobil rabitə abunəlikləri": "Абонентские подключения к мобильной связи",
- "Sabit genişzolaqlı internet abunəlikləri": "Абоненты фиксированного широкополосного доступа"
+ "Sabit genişzolaqlı internet abunəlikləri": "Абоненты фиксированного широкополосного доступа",
+ "Digər": "Прочие",
+ "Günəş": "Солнце",
+ "Külək": "Ветер",
+ "Su": "Гидро",
+ "Təbii qaz": "Природный газ"
 }

@@ -194,6 +194,43 @@ try {
     assert.ok(await ev.locator(".evItem").count() > 0);
     assert.equal(await ev.locator(".evDetail").count(), 0);
   }
+  for (const [prefix, name, title, solar] of [
+    ["", "Elektrik stansiyaları", "Quraşdırılmış güc", "Günəş"],
+    ["/en", "Power plants", "Installed capacity", "Solar"],
+    ["/ru", "Электростанции", "Установленная мощность", "Солнце"],
+  ]) {
+    await page.goto(base + prefix + "/xerite?l=power");
+    await page.getByRole("tab", {name, selected:true}).waitFor();
+    const panel = page.locator(".powerLayer");
+    assert.ok((await panel.innerText()).includes(title));
+    assert.equal(await panel.locator(".plantRanks button").count(), 10);
+    if (!prefix) {
+      const dot = panel.locator('[data-id="simal-2"] .plantDot');
+      const before = (await dot.boundingBox()).width;
+      await panel.locator("select").selectOption("simal-2");
+      await panel.locator(".countryMap.panning").waitFor();
+      await page.waitForFunction(() => document.querySelector(".countryMap").viewBox.baseVal.width < 50);
+      assert.ok(Math.abs((await dot.boundingBox()).width - before) < 0.25);
+      await panel.locator('[data-fuel="wind"]').click();
+      assert.equal(await panel.locator('[data-id="xizi-abseron"]').count(), 2);
+      assert.match(await panel.locator(".powerTip").innerText(), /290 MW/);
+      await panel.locator('[data-id="xizi-abseron"]').first().press("Enter");
+      assert.match(await panel.locator(".plantInfo").innerText(), /240 MW.*2026/s);
+    }
+    await panel.getByRole("button", {name:new RegExp(solar)}).click();
+    assert.equal(new URL(page.url()).searchParams.get("fuel"), "solar");
+    assert.equal(await panel.locator(".plantPin").count(), 3);
+    const pin = panel.locator('[data-id="qaradag"]');
+    await pin.hover();
+    assert.match(await panel.locator(".powerTip").innerText(), /Qaradağ GES.*230 MW.*2023/s);
+    await pin.click();
+    await panel.locator(".plantInfo").waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("plant"), "qaradag");
+    assert.match(await panel.locator(".plantInfo").innerText(), /Bakı/);
+    await page.reload();
+    await panel.locator(".plantInfo").waitFor();
+    assert.equal(await panel.locator(".plantPin").count(), 3);
+  }
   await page.goto(base + "/en/sahe/ehali");
   assert.match(await page.locator(".kpi").first().innerText(), /\d,\d{3}/);
   await page.locator('.langs a', { hasText: "AZ" }).click();

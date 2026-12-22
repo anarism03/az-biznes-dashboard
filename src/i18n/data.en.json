@@ -659,5 +659,10 @@
  "Cari səhiyyə xərclərində daxili dövlət xərclərinin payı": "Domestic government share of current health expenditure",
  "Yol qəzaları nəticəsində ölüm səviyyəsi": "Road traffic mortality rate",
  "Mobil rabitə abunəlikləri": "Mobile cellular subscriptions",
- "Sabit genişzolaqlı internet abunəlikləri": "Fixed broadband subscriptions"
+ "Sabit genişzolaqlı internet abunəlikləri": "Fixed broadband subscriptions",
+ "Digər": "Other",
+ "Günəş": "Solar",
+ "Külək": "Wind",
+ "Su": "Hydro",
+ "Təbii qaz": "Natural gas"
 }

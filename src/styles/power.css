@@ -1,0 +1,269 @@
+.powerLayer {
+  --gas: #185acc;
+  --hydro: #059669;
+  --solar: #e1770a;
+  --wind: #d82954;
+  --other: #69758d;
+  --overlay-land: #cbdff8;
+  container-type: inline-size;
+}
+.dark .powerLayer {
+  --gas: #5398ff;
+  --hydro: #2ac99b;
+  --solar: #ffaf48;
+  --wind: #ff6485;
+  --overlay-land: #324c6c;
+}
+.plantFilters,
+.powerGrid,
+.plantPanel,
+.plantTotal,
+.plantInfo,
+.plantRanks,
+.plantShares {
+  display: grid;
+  gap: 10px;
+}
+.plantFilters {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.plantFilters button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plantFilters small,
+.plantRanks b {
+  margin-left: auto;
+}
+.plantFilters button:hover,
+.plantFilters button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--light);
+  color: var(--blue);
+}
+.plantFilters button svg {
+  width: 18px;
+  height: 18px;
+}
+.powerGrid {
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.powerGrid > div {
+  min-width: 0;
+}
+.fullPower .powerGrid {
+  grid-template-columns: minmax(0, 1fr) minmax(312px, 34%);
+}
+.app article .atlas .powerGrid .carto:not(.mapExpanded) {
+  margin: 0;
+  height: clamp(420px, 56cqw, 610px);
+}
+.app article .atlas .powerGrid .countryMap {
+  top: 50px;
+  height: calc(100% - 50px);
+  max-height: none;
+}
+.powerTip {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 12px;
+  display: grid;
+  gap: 3px;
+  pointer-events: none;
+  font-size: 15px;
+}
+.powerTip small,
+.plantTotal small,
+.plantInfo small,
+.plantFilters small,
+.plantRanks small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.plantCities {
+  font-weight: 650;
+  fill: var(--map-muted);
+  stroke: var(--map-halo);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+.plantPin:focus-visible,
+.plantPin:hover {
+  outline: none;
+}
+.powerLayer .plantBar i {
+  border-radius: 0;
+  flex-shrink: 1;
+}
+.powerGrid .geofooter {
+  margin: 9px 0 15px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.powerGrid select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 14px;
+  background-color: var(--card);
+}
+.plantInfo,
+.plantPanel {
+  border-radius: 16px;
+  background: var(--bg);
+  padding: 16px;
+  font-size: 13px;
+}
+.plantInfo {
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.plantInfo strong {
+  font-size: 16px;
+}
+.plantInfo .row {
+  justify-content: space-between;
+}
+.plantInfo a,
+.powerLayer .osmNote a {
+  color: var(--blue);
+}
+.plantLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+}
+.plantTotal {
+  gap: 4px;
+}
+.plantTotal strong {
+  font-size: clamp(23px, 2.6cqw, 32px);
+  color: var(--blue);
+  letter-spacing: -0.04em;
+}
+.plantPanel h3 {
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+.plantBar {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 5px;
+  height: 9px;
+}
+.plantShares {
+  gap: 7px;
+}
+.plantShares > div {
+  display: grid;
+  grid-template-columns: 9px 1fr auto 50px;
+  align-items: center;
+  gap: 6px;
+}
+.plantShares b {
+  text-align: right;
+}
+.plantRanks {
+  gap: 2px;
+}
+.plantRanks button {
+  gap: 7px;
+  border-radius: 7px;
+  padding: 7px 4px;
+  font-size: 13px;
+  text-align: left;
+}
+.plantRanks button:hover,
+.plantRanks button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--blue);
+}
+.plantRanks small {
+  width: 16px;
+  text-align: center;
+}
+.plantShares i,
+.plantRanks i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.plantRanks b {
+  white-space: nowrap;
+}
+.powerLayer .link {
+  margin-top: 12px;
+}
+@container (max-width:840px) {
+  .plantFilters {
+    gap: 6px;
+  }
+  .plantFilters button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 2px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .plantFilters small {
+    margin: 0;
+  }
+}
+@container (max-width:715px) {
+  .fullPower .powerGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app article .atlas .powerGrid .carto:not(.mapExpanded) {
+    height: clamp(350px, 99cqw, 560px);
+  }
+  .powerGrid .carto .mapctl {
+    flex-direction: row;
+    right: 7px;
+    bottom: 7px;
+  }
+  .powerGrid .carto .mapctl button + button {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .powerGrid .carto .maphint {
+    display: none;
+  }
+  .app article .atlas .powerGrid .carto:not(.mapExpanded) .countryMap {
+    height: calc(100% - 94px);
+  }
+  .powerGrid .geofooter {
+    font-size: 11px;
+  }
+}
+@container (max-width:400px) {
+  .plantFilters button {
+    font-size: 11px;
+  }
+  .powerTip {
+    font-size: 13px;
+    left: 9px;
+    top: 9px;
+  }
+  .powerTip small {
+    font-size: 11px;
+  }
+  .plantPanel {
+    padding: 12px;
+  }
+  .plantRanks button,
+  .plantShares > div {
+    font-size: 12px;
+  }
+}

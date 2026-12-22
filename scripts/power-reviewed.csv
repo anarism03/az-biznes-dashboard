@@ -1,0 +1,34 @@
+id,wri,name,district,mw,fuel,year,event,reference,site,lat,lon
+astara,WRI1002178,Astara ES,Astara rayonu,87,,,,10,way/894071639,38.486745,48.829041
+azerbaycan,WRI1002179,Azərbaycan İES,Mingəçevir,1800,gas,1981,first,14,way/180801029,40.781649,46.991641
+baki,WRI1002181,Bakı ES,Bakı,104.4,,,,12,way/630434642,40.403691,49.915731
+iem,WRI1002182,Bakı İEM,Bakı,107,,,,wri,way/946963186,40.373063,49.919082
+cenub,WRI1002188,Cənub ES,Şirvan,780,,,,me2,way/350637198,39.894164,48.917968
+xacmaz,WRI1002189,Xaçmaz ES,Xaçmaz rayonu,87,,,,4,way/286060728,41.432388,48.812667
+mingecevir,WRI1002190,Mingəçevir SES,Mingəçevir,424.6,,1954,,first,way/277638763,40.788572,47.02329
+sengecal,WRI1002192,Səngəçal ES,Bakı,299.3,,,,6,way/289841003,40.177506,49.469014
+semkir,WRI1002197,Şəmkir SES,Şəmkir rayonu,380,,1982,completion,me3,way/763228284,40.949266,46.174451
+simal-1,WRI1002198,Şimal-1 ES,Bakı,400,,,,11,node/9939576866,40.499438,50.207426
+sumqayit,WRI1002199,Sumqayıt ES,Sumqayıt,525.3,,,,me2,way/354286570,40.604778,49.633216
+varvara,WRI1002201,Varvara SES,Yevlax rayonu,17,,,,first,way/267365214,40.684432,47.092592
+yenikend,WRI1002203,Yenikənd SES,Şəmkir rayonu,150,,,,me2,way/763229049,40.918975,46.282841
+simal-2,,Şimal-2 ES,Bakı,400,gas,2019,,11,node/9939576865,40.498543,50.210204
+8-noyabr,,8 Noyabr İES,Mingəçevir,1880,gas,2025,,13,way/180801029,40.781649,46.991641
+sahdag,,Şahdağ ES,Quba rayonu,104.4,gas,2009,,8,way/274953923,41.407793,48.475717
+qobu,,Qobu ES,Abşeron rayonu,385,gas,2022,,5,way/929865258,40.413739,49.668859
+fuzuli,,Füzuli SES,Füzuli rayonu,25,hydro,2012,,2,way/528672169,39.577591,47.599121
+qaradag,,Qaradağ GES,Bakı,230,solar,2023,,solar,way/1218751586,40.016573,49.342727
+naxcivan,,Naxçıvan GES,Babək rayonu,22,solar,2015,,rep15,relation/11063667,39.338137,45.446961
+suraxani,,Suraxanı GES,Bakı,1.559,solar,2014,,solar2,way/587407141,40.433031,50.054917
+yasma,,Yeni Yaşma KES,Xızı rayonu,50,wind,2018,reopened,rep18,way/769633992,40.724974,49.433345
+suqovusan-1,,Suqovuşan-1 KSES,Ağdərə rayonu,4.8,hydro,2021,reopened,rep21,way/1084683394,40.324017,46.747396
+suqovusan-2,,Suqovuşan-2 KSES,Ağdərə rayonu,3,hydro,2021,reopened,rep21,way/1084683393,40.324329,46.754212
+gulebird,,Güləbird KSES,Laçın rayonu,8,hydro,2021,reopened,rep21,way/1084683388,39.479135,46.616143
+qamisli,,Qamışlı KSES,Kəlbəcər rayonu,6.3,hydro,2023,reopened,rep23,way/1176844644,40.221017,46.179612
+meydan,,Meydan KSES,Kəlbəcər rayonu,3.4,hydro,2023,reopened,rep23,way/1176844660,40.218326,46.181359
+soyuqbulaq,,Soyuqbulaq KSES,Kəlbəcər rayonu,5.3,hydro,2023,reopened,rep23,way/1176845947,40.038241,46.008754
+ciraq-1,,Çıraq-1 KSES,Kəlbəcər rayonu,8.3,hydro,2023,reopened,rep23,way/1123453469,39.997952,45.964093
+ciraq-2,,Çıraq-2 KSES,Kəlbəcər rayonu,3.6,hydro,2023,reopened,rep23,way/1123453468,39.999163,45.963234
+zabux,,Zabux KSES,Laçın rayonu,2.8,hydro,2024,,rep24,way/724958811,39.59473,46.534822
+yuxari-veng,,Yuxarı Vəng SES,Kəlbəcər rayonu,22.5,hydro,2024,,rep24,way/1316853373,40.152984,46.285313
+xizi-abseron,,Xızı-Abşeron KES,Xızı / Abşeron,240,wind,2026,,opening,K16,40.696198,49.362068
