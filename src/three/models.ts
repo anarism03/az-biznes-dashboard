@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fold } from "./fold";
 import { disc, flame, paint, solid, world, type Frame, type Look, type View } from "./kit";
 
 type Triple = [number, number, number];
@@ -373,7 +374,7 @@ const GAP = 62;
 
 export function modelView(names: string[], labels: Record<string, string>, style: Look): View<string> {
   const many = names.length > 1;
-  const scene = world(many ? 150 : 48, style);
+  const scene = world(many ? 150 : 48, style, 1024);
   const motions: ((time: number) => void)[] = [];
   const spots = names.map((name, i) => {
     const x = (i - (names.length - 1) / 2) * GAP;
@@ -384,7 +385,7 @@ export function modelView(names: string[], labels: Record<string, string>, style
     const root = new THREE.Group();
     stand.add(root);
     const move = MODELS[name].build(toolbox(style, root));
-    move?.(0);
+    fold(root, move ?? undefined);
     if (move) motions.push(move);
     return { name, x, top: MODELS[name].top };
   });
@@ -392,13 +393,13 @@ export function modelView(names: string[], labels: Record<string, string>, style
   const whole: Frame = many
     ? { target: [0, 24, 0], width: names.length * GAP * 1.12, height: 92, from: [0.16, 0.24, 1] }
     : { target: [0, spots[0].top * 0.44, 0], width: 62, height: spots[0].top * 1.16 + 15, from: [0.55, 0.42, 1] };
+  const titles = many ? spots.map((s) => ({ at: new THREE.Vector3(s.x, s.top + 3, 0), text: labels[s.name] })) : [];
   const view: View<string> = {
     scene,
     frame: whole,
     spin: true,
-    hits: () => [],
-    describe: () => ({ id: "", title: "", text: "" }),
-    labels: () => (many ? spots.map((s) => ({ at: new THREE.Vector3(s.x, s.top + 3, 0), text: labels[s.name] })) : []),
+    pick: () => null,
+    labels: () => titles,
     update: (focus) => {
       const spot = many && spots.find((s) => s.name === focus);
       view.frame = spot ? { target: [spot.x, 26, 0], width: 70, height: 72, from: [0.2, 0.26, 1] } : whole;

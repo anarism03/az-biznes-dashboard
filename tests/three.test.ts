@@ -55,14 +55,16 @@ describe("3D scenes", () => {
     const view = relief(ground, look(false), (c) => c, data);
     view.update(data);
     view.tick(1);
-    const hits = view.hits();
-    expect(hits).toHaveLength(map.regions.length + 1);
-    expect(view.describe(hits[0]).id).toBe(PIN + "7");
-    expect(view.describe(hits[1]).id).toBe(map.regions[0].name);
-    expect(hits[0].scale.y).toBe(45);
-    expect(hits[1].scale.y).toBe(90);
-    expect(hits[2].scale.y).toBeLessThan(2);
+    view.scene.updateMatrixWorld(true);
+    const down = (x: number, y: number) => new THREE.Raycaster(new THREE.Vector3(x - ground.center[0], 500, y - ground.center[1]), new THREE.Vector3(0, -1, 0));
+    const [x, y] = middle([map.regions[0].path]);
+    const hit = view.pick(down(x, y));
+    expect(hit).toMatchObject({ id: map.regions[0].name, text: "1", distance: 410 });
+    expect(view.pick(down(100, 100))).toMatchObject({ id: PIN + "7", text: "10 MW" });
+    expect(view.pick(down(-500, -500))).toBeNull();
     expect(view.labels().map((l) => l.text)).toEqual([map.regions[0].name]);
+    expect(view.labels()[0].at.y).toBeCloseTo(91.5);
+    expect(view.tick(1)).toBe(false);
     dispose(view.scene);
   });
   it.each(models)("builds the %s model inside its stand", (name) => {

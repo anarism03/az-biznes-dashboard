@@ -28,6 +28,7 @@ export function localTo(city: Pick<City, "lon" | "lat">): Local {
   return { toMeters: (x, y) => [(x - cx) * kx, (y - cy) * ky] };
 }
 
+const breathe = () => new Promise((resolve) => setTimeout(resolve));
 type Pixel = { x: number; y: number };
 const signed = (ring: Pixel[]) =>
   ring.reduce((sum, p, i) => {
@@ -99,7 +100,10 @@ export async function loadCity(city: Pick<City, "lon" | "lat">): Promise<CityDat
   const results = await Promise.allSettled(tiles.map(fetchTileBytes));
   if (results.every((r) => r.status === "rejected")) throw new Error("city tiles unavailable");
   const out: CityData = { buildings: [], roads: [], water: [], parks: [], spots: [] };
-  results.forEach((r, i) => r.status === "fulfilled" && decodeCity(tiles[i], r.value, border, local, out));
+  for (const [i, r] of results.entries()) {
+    if (r.status === "fulfilled") decodeCity(tiles[i], r.value, border, local, out);
+    await breathe();
+  }
   out.spots.sort((a, b) => a.rank - b.rank);
   return out;
 }

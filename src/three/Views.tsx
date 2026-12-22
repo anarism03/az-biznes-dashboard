@@ -11,7 +11,7 @@ const COUNTRY: Ground = { center: [205, 172], scale: 1, peak: 90, width: 440, he
 
 function useStable<Value>(value: Value): Value {
   const kept = useRef({ value, key: "" });
-  const key = JSON.stringify(value);
+  const key = JSON.stringify(value, (name, part) => (name === "paths" ? undefined : part));
   if (kept.current.key !== key) kept.current = { value, key };
   return kept.current.value;
 }

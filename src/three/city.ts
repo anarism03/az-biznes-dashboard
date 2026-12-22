@@ -1,19 +1,26 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ease, flame, paint, solid, world, type Label, type Look, type View } from "./kit";
 import { localTo, RADIUS, type Building, type CityData } from "./cityData";
 import { projectX, projectY } from "../map/geo";
-import { PIN, type City, type Pin } from "./support";
+import { PinField } from "./pins";
+import { PrismBuilder } from "./prisms";
+import type { City, Pin } from "./support";
 
 export type CityPins = { pins: Pin[]; selected: string };
 const TOWERS = { lon: 49.82666, lat: 40.3601, reach: 170 };
 const PIN_LIMIT = 200;
+const EDGE = RADIUS + 40;
 
-const outline = (points: number[]) => {
-  const out: THREE.Vector2[] = [];
-  for (let i = 0; i < points.length; i += 2) out.push(new THREE.Vector2(points[i], -points[i + 1]));
-  return out;
-};
+function round(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 ground;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nground = position.xz;");
+    shader.fragmentShader =
+      "varying vec2 ground;\n" +
+      shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>\nif (dot(ground, ground) > ${(EDGE * EDGE).toFixed(1)}) discard;`);
+  };
+  return material;
+}
 
 export function cityView(
   city: City,
@@ -26,39 +33,37 @@ export function cityView(
   const base = solid(new THREE.CylinderGeometry(RADIUS + 60, RADIUS + 60, 40, 96), paint(style.ground), 0, -20.5, 0);
   base.castShadow = false;
   scene.add(base);
-  const clippingPlanes = Array.from({ length: 24 }, (_, i) => {
-    const angle = (i / 24) * Math.PI * 2;
-    return new THREE.Plane(new THREE.Vector3(-Math.cos(angle), 0, -Math.sin(angle)), RADIUS + 40);
-  });
-  const sheet = (rings: number[][], color: string, y: number) => {
-    const parts = rings.filter((ring) => ring.length > 6).map((ring) => new THREE.ShapeGeometry(new THREE.Shape(outline(ring))));
-    if (!parts.length) return;
-    const mesh = new THREE.Mesh(mergeGeometries(parts), paint(color, { clippingPlanes }));
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.y = y;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+
+  const flat = new PrismBuilder();
+  const sheet = (rings: number[][], name: string, y: number) => {
+    const color = new THREE.Color(name);
+    for (const ring of rings) if (ring.length > 6) flat.top(ring, [], y, color);
   };
   sheet(data.parks, style.park, 1);
   sheet(data.water, style.water, 2.2);
-
-  const corners: number[] = [];
+  const road = new THREE.Color(style.road);
   for (const { width, line } of data.roads)
     for (let i = 0; i + 3 < line.length; i += 2) {
-      const [ax, az, bx, bz] = line.slice(i, i + 4);
+      const ax = line[i],
+        az = line[i + 1],
+        bx = line[i + 2],
+        bz = line[i + 3];
       if (Math.hypot(ax, az) > RADIUS || Math.hypot(bx, bz) > RADIUS) continue;
-      const length = Math.hypot(bx - ax, bz - az) || 1,
-        nx = (-(bz - az) / length) * width,
-        nz = ((bx - ax) / length) * width;
-      corners.push(ax + nx, 3.4, az + nz, bx + nx, 3.4, bz + nz, ax - nx, 3.4, az - nz);
-      corners.push(ax - nx, 3.4, az - nz, bx + nx, 3.4, bz + nz, bx - nx, 3.4, bz - nz);
+      const length = Math.hypot(bx - ax, bz - az);
+      if (!length) continue;
+      const nx = (-(bz - az) / length) * width,
+        nz = ((bx - ax) / length) * width,
+        start = flat.positions.length / 3;
+      flat.positions.push(ax + nx, 3.4, az + nz, bx + nx, 3.4, bz + nz, ax - nx, 3.4, az - nz, bx - nx, 3.4, bz - nz);
+      for (let k = 0; k < 4; k++) {
+        flat.normals.push(0, 1, 0);
+        flat.colors.push(road.r, road.g, road.b);
+      }
+      flat.index.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
     }
-  if (corners.length) {
-    const roads = new THREE.BufferGeometry();
-    roads.setAttribute("position", new THREE.Float32BufferAttribute(corners, 3));
-    roads.setAttribute("normal", new THREE.Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const mesh = new THREE.Mesh(roads, paint(style.road, { roughness: 0.9, side: THREE.DoubleSide }));
-    mesh.receiveShadow = true;
+  if (flat.index.length) {
+    const mesh = solid(flat.geometry(), round(paint("#ffffff", { vertexColors: true, roughness: 0.9 })));
+    mesh.castShadow = false;
     scene.add(mesh);
   }
 
@@ -75,29 +80,22 @@ export function cityView(
     return [x, z];
   };
   const isTower = (b: Building) => {
+    if (b.base !== 0 || b.height <= 155 || b.height >= 190) return false;
     const [x, z] = middle(b);
-    return b.base === 0 && b.height > 155 && b.height < 190 && Math.hypot(x - tx, z - tz) < TOWERS.reach;
+    return Math.hypot(x - tx, z - tz) < TOWERS.reach;
   };
   const towers = data.buildings.filter(isTower);
   const low = new THREE.Color(style.build),
-    high = new THREE.Color(style.tall);
-  const blocks = data.buildings
-    .filter((b) => !towers.includes(b))
-    .map((b) => {
-      const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(outline(b.ring)), { depth: Math.max(1, b.height - b.base), bevelEnabled: false });
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate(0, b.base, 0);
-      geometry.deleteAttribute("uv");
-      const color = low.clone().lerp(high, THREE.MathUtils.clamp((b.height - 12) / 90, 0, 1));
-      const count = geometry.attributes.position.count,
-        colors = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
-      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      return geometry;
-    });
+    high = new THREE.Color(style.tall),
+    tint = new THREE.Color(),
+    blocks = new PrismBuilder();
+  for (const b of data.buildings) {
+    if (towers.includes(b)) continue;
+    tint.copy(low).lerp(high, THREE.MathUtils.clamp((b.height - 12) / 90, 0, 1));
+    blocks.add(b.ring, [], b.base, Math.max(b.base + 1, b.height), tint);
+  }
   const built = new THREE.Group();
-  if (blocks.length) built.add(solid(mergeGeometries(blocks), paint("#ffffff", { vertexColors: true, roughness: 0.6 })));
-  blocks.forEach((g) => g.dispose());
+  if (blocks.index.length) built.add(solid(blocks.geometry(), paint("#ffffff", { vertexColors: true, roughness: 0.6 })));
   towers.forEach((b, i) => {
     const mesh = flame(b.height, 30, 30, (i * Math.PI * 2) / 3 + 0.5, style);
     const [x, z] = middle(b);
@@ -117,54 +115,34 @@ export function cityView(
     landmark(words.tv, 49.82335, 40.35151, 330);
     names.unshift({ at: new THREE.Vector3(tx, 210, tz), text: words.tower });
   }
-  const pinOf = new Map<THREE.Object3D, Pin>();
-  let pinGroup = new THREE.Group(),
-    shown: Pin[] | null = null,
-    chosen = "",
+  const field = new PinField();
+  scene.add(field.group);
+  let shown: Pin[] | null = null,
+    labels = names,
     grown = 0;
-  scene.add(pinGroup);
   const placePins = (list: Pin[]) => {
-    scene.remove(pinGroup);
-    for (const mesh of pinGroup.children as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]) {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
-    pinOf.clear();
-    pinGroup = new THREE.Group();
-    scene.add(pinGroup);
+    field.clear();
     shown = list;
-    list
+    const near = list
       .map((pin) => ({ pin, at: local.toMeters(pin.x, pin.y) }))
       .filter(({ at }) => Math.hypot(...at) < RADIUS)
       .sort((a, b) => Math.hypot(...a.at) - Math.hypot(...b.at))
-      .slice(0, PIN_LIMIT)
-      .forEach(({ pin, at: [x, z] }) => {
-        const color = resolve(pin.color);
-        const material = () => paint(color, { roughness: 0.4, emissive: color, emissiveIntensity: 0.25 });
-        const pole = solid(new THREE.CylinderGeometry(2.4, 2.4, 60, 8), material(), x, 30, z);
-        const head = solid(new THREE.SphereGeometry(13, 20, 14), material(), x, 68, z);
-        pinOf.set(pole, pin);
-        pinOf.set(head, pin);
-        pinGroup.add(pole, head);
-      });
+      .slice(0, PIN_LIMIT);
+    const spots = near.map(({ pin, at: [x, z] }) => ({ pin, x, y: 0, z, scale: [1, 1, 1] as [number, number, number] }));
+    field.add(new THREE.CylinderGeometry(2.4, 2.4, 60, 8).translate(0, 30, 0), spots, resolve);
+    field.add(new THREE.SphereGeometry(13, 16, 12).translate(0, 68, 0), spots, resolve);
   };
 
   return {
     scene,
     frame: { target: [0, 20, 80], width: 2500, height: 1700, from: [0.34, 0.52, 0.8] },
     spin: true,
-    hits: () => pinGroup.children,
-    describe: (hit) => {
-      const pin = pinOf.get(hit)!;
-      return { ...pin, id: PIN + pin.id };
-    },
-    labels: () => {
-      const mesh = pinGroup.children.find((m) => pinOf.get(m)!.id === chosen);
-      return mesh ? [{ at: new THREE.Vector3(mesh.position.x, 90, mesh.position.z), text: pinOf.get(mesh)!.title }, ...names] : names;
-    },
+    pick: (ray) => field.hit(ray),
+    labels: () => labels,
     update: ({ pins, selected }) => {
-      chosen = selected;
       if (pins !== shown) placePins(pins);
+      const spot = field.find(selected);
+      labels = spot ? [{ at: new THREE.Vector3(spot.x, 90, spot.z), text: spot.pin.title }, ...names] : names;
     },
     tick: (seconds) => {
       if (grown >= 1) return false;
