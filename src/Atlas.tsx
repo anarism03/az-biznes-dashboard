@@ -8,6 +8,8 @@ import { GeoView, CarMap, REGIONAL_FIRST, REGIONAL_LAST } from "./GeoView";
 import economic from "./data/economic.json";
 import { usePoi, usePoiIndex, type Poi } from "./map/poi";
 import { isLayer, layerById } from "./map/layers";
+import { PowerLayer } from "./map/PowerLayer";
+import plants from "./data/power.json";
 import { LayerTabs } from "./map/LayerTabs";
 import { PoiCard } from "./map/PoiCard";
 import { PoiList } from "./map/PoiList";
@@ -81,7 +83,11 @@ export function Atlas({
     if (!regional)
       for (const key of ["res", "field", "find", "deposits", "vs"])
         url.searchParams.delete(key);
-    if (region) url.searchParams.set("r", region);
+    if (layer !== "power") {
+      url.searchParams.delete("fuel");
+      url.searchParams.delete("plant");
+    }
+    if (region && layer !== "power") url.searchParams.set("r", region);
     else url.searchParams.delete("r");
     if (per && meta.file) url.searchParams.set("per", "1");
     else url.searchParams.delete("per");
@@ -95,7 +101,11 @@ export function Atlas({
   const counts = useMemo(
     () =>
       index.data &&
-      Object.fromEntries(Object.entries(index.data.layers).map(([k, v]) => [k, v.total])),
+      {
+        ...Object.fromEntries(Object.entries(index.data.layers).map(([k, v]) => [k, v.total])),
+        power_osm: index.data.layers.power.total,
+        power: plants.length,
+      },
     [index.data],
   );
   const poi = usePoi(meta.file ?? null);
@@ -123,7 +133,7 @@ export function Atlas({
     );
     return pos ? found.slice(0, NEAREST) : found;
   }, [all, region, q, openNow, pos, minute]);
-  const byRegion = index.data?.layers[layer]?.regions ?? {};
+  const byRegion = index.data?.layers[meta.file ?? layer]?.regions ?? {};
   const scale = useMemo(() => breaks(Object.values(byRegion)), [byRegion]);
   const rateList = useMemo(() => rates(byRegion, join), [byRegion]);
   const rateOf = useMemo(() => new Map(rateList.flatMap((r) => r.zones.map((z) => [z, r.rate] as const))), [rateList]);
@@ -149,7 +159,9 @@ export function Atlas({
       {vehicle && end < 2014 && !full && (
         <small>{t("Bölgələr üzrə müqayisə 2014-cü ildən mövcuddur.")}</small>
       )}
-      {regional ? (
+      {layer === "power" ? (
+        <PowerLayer full={full} open={() => open(layer, "")} />
+      ) : regional ? (
         <Regional
           key={layer}
           mode={layer}

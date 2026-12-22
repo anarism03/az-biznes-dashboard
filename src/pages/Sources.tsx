@@ -1,3 +1,4 @@
+import plants from "../data/power.json";
 import { t } from "../i18n";
 import { annualOfficialMacro } from "../data/local";
 import { periodLabel } from "../shared/time";
@@ -45,6 +46,14 @@ export function Sources() {
       <p>
         {t("Əhali xəritəsində 1 yanvar vəziyyətinə dəqiq say, ölkə icmalında isə DSK-nın 1.4–1.6 cədvəllərindən min nəfərlə göstərici verilir. Ərazilərin sahəsi DSK-nın 1.15 cədvəlindəndir. Təbii sərvətlər kataloqu hər qeyd üçün istinad verir, lakin dövlət balansının tam siyahısı deyil.")}
       </p>
+      <h2>{t("Elektrik stansiyaları")}</h2>
+      {link(plants[0].source, t("Energetika Nazirliyi"))} ·{" "}
+      {link("https://www.azerenerji.gov.az/enerji-istehsali", "AzərEnerji")} ·{" "}
+      {link("https://area.gov.az/az/page/layiheler/cari-layiheler/230-mvt-gunes-elektrik-stansiyasi", "AREA")} ·{" "}
+      {link("https://acwapower.com/en/what-we-do/projects/azerbaijan-wind-ipp/", "ACWA Power")} ·{" "}
+      {link("https://datasets.wri.org/dataset/globalpowerplantdatabase", "WRI Global Power Plant Database v1.3.0 · CC BY 4.0")}
+      <p>{t("WRI siyahısı rəsmi mənbələrlə yenilənib. Güc Nazirliyin {date} tarixli siyahısından, mövqelər OpenStreetMap və ACWA Power layihə sənədlərindən götürülüb. Hər stansiyanın kartında il və koordinatlar üçün istinadlar var.", { date: plants[0].sourceDate })}{" "}
+      {t("Yalnız xəritədəki stansiyalar hesablanır. Anlıq istehsal məlumatı yoxdur.")}</p>
       {link("https://www.openstreetmap.org/copyright", t("© OpenStreetMap iştirakçıları · ODbL"))}
       <p>
         {t("Geofabrik-in Azərbaycan çıxarışı. Sahil xətti Natural Earth məlumatı ilə dəqiqləşdirilib, Bakının konturu ətraf rayonlarla tamamlanıb. Sadələşdirilmiş sərhədlər bütün illər üçün eyni saxlanılır. Obyektlərin rayonlara bölgüsü ilk koordinata görə aparılır və təxminidir.")}{" "}
