@@ -6,7 +6,7 @@ import { t, td, tk, place } from "./i18n";
 import { CountUp } from "./shared/CountUp";
 import { Illustration } from "./Illustration";
 import { useReportFeed } from "./feeds";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   ArrowUpRight,
   Download,
@@ -27,6 +27,8 @@ import resources from "./data/resources.json";
 import economic from "./data/economic.json";
 import { download, fmt } from "./model";
 import { label, useFeed } from "./feeds";
+import { middle } from "./three/middle";
+import { spiral, type Pin, type PinShape } from "./three/support";
 import "./regions.css";
 import { match } from "./shared/search";
 import { yearWithSuffix } from "./shared/time";
@@ -642,6 +644,32 @@ const groupIcons: Record<string, typeof Mountain> = {
   Vulkanlar: Waves,
 };
 const iconFor = (group: string) => groupIcons[group] ?? Mountain;
+const groupPins: Record<string, [string, PinShape]> = {
+  Qızıl: ["#e0a100", "gem"],
+  Filiz: ["#b4532a", "gem"],
+  "Qeyri-filiz": ["#8a93a3", "cube"],
+  Enerji: ["#4b3fae", "barrel"],
+  Sular: ["#1f8fd6", "ball"],
+  Təbiət: ["#2f9e63", "cone"],
+  Vulkanlar: ["#d23f4f", "cone"],
+};
+const SEA_SPOT: [number, number] = [388, 235];
+const PIN_GAP = 4.6;
+const centers = new Map(paths.map((z) => [short(z.name), middle(z.paths)]));
+function resourcePins(list: typeof resources): Pin[] {
+  const filled = new Map<string, number>();
+  return list.flatMap((r, i) =>
+    r.places.flatMap((name) => {
+      const center = name === sea ? SEA_SPOT : centers.get(name);
+      if (!center) return [];
+      const index = filled.get(name) ?? 0;
+      filled.set(name, index + 1);
+      const [dx, dy] = spiral(index, PIN_GAP);
+      const [color, shape] = groupPins[r.group] ?? ["#536781", "ball"];
+      return [{ id: i + "/" + name, x: center[0] + dx, y: center[1] + dy, color, shape, size: 1, title: r.name, text: [td(r.material), name === sea ? t(sea) : place(name)].join(" · ") }];
+    }),
+  );
+}
 // A group added to resources.json without artwork still gets a tab (without a picture).
 for (const g of new Set(resources.map((r) => r.group)))
   if (!types.includes(g)) types.push(g);
@@ -703,6 +731,7 @@ function Nature(props: Props) {
     ...z,
     value: filtered.filter((r) => r.places.includes(short(z.name))).length,
   }));
+  const pins = useMemo(() => resourcePins(filtered), [group, q, deposits]);
   const ranked = zones.filter((z) => z.value).sort((a, b) => b.value - a.value);
   const offshore = filtered.filter((r) => r.places.includes(sea)).length;
   const map = (
@@ -712,6 +741,12 @@ function Nature(props: Props) {
       selected={selected === sea ? "" : selected}
       pick={pick}
       zones={zones}
+      pins={pins}
+      onPin={(id) => {
+        const name = id.slice(id.indexOf("/") + 1);
+        pick(name === sea ? sea : districts.find((d) => short(d) === name) ?? "");
+      }}
+      pinNote={t("Fiqurlar rayonun mərkəzindədir, dəqiq yeri göstərmir")}
       thematic={{
         total: selected === sea ? offshore : filtered.length,
         name: selected === sea ? t(sea) : undefined,

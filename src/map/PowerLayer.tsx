@@ -8,7 +8,10 @@ import { replaceFilters } from "../shared/address";
 import plants from "../data/power.json";
 import map from "../data/map.json";
 import { capacity, fuelNames, fuels, markers, type Plant } from "./power";
+import type { Pin } from "../three/support";
 import "../styles/power.css";
+
+const PIN_STEP = 0.45;
 
 const zones = map.regions.map((r) => ({
   name: r.name,
@@ -120,6 +123,19 @@ export function PowerLayer({
       })),
     [rows],
   );
+  const pins3d = useMemo<Pin[]>(() => {
+    const most = Math.max(...plants.map((p) => p.mw));
+    return markers(rows, PIN_STEP).map(({ plant, cx, cy }) => ({
+      id: plant.id,
+      x: cx * PIN_STEP,
+      y: cy * PIN_STEP,
+      color: "--" + plant.type,
+      shape: "column",
+      size: plant.mw / most,
+      title: plant.name,
+      text: power(plant.mw) + " · " + td(fuelNames[plant.type]),
+    }));
+  }, [rows]);
   const [selected, select] = useState(() =>
     rows.find((p) => p.id === params.get("plant")),
   );
@@ -195,7 +211,10 @@ export function PowerLayer({
               unit: "MW",
               caption: t("Mənbə tarixi") + " · " + sourceDate,
             }}
-            readout={
+            pins={pins3d}
+            pinned={selected?.id}
+            onPin={(id) => choose(rows.find((p) => p.id === id))}
+            readout={(solid) => (
               <div className="powerTip" role="status">
                 {active ? (
                   <>
@@ -212,11 +231,11 @@ export function PowerLayer({
                     <strong>
                       {title} · {power(shownMW)}
                     </strong>
-                    <small>{t("Dairənin ölçüsü gücü göstərir")}</small>
+                    <small>{solid ? t("Sütunun hündürlüyü gücü göstərir") : t("Dairənin ölçüsü gücü göstərir")}</small>
                   </>
                 )}
               </div>
-            }
+            )}
             overlayObstacles={obstacles}
             overlay={(s, zoom) => {
               const pins = markers(rows, s);

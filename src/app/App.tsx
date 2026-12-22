@@ -1,5 +1,6 @@
 import { useSuffix } from "../shared/address";
-import { artIndex, TopicArt } from "./TopicArt";
+import { artIndex } from "./TopicArt";
+import { TopicModel } from "../three/TopicModel";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -409,7 +410,7 @@ export function App({ refresh }: { refresh: () => void }) {
               </div>
               <h1>{label}</h1>
             </div>
-            {artwork >= 0 && <TopicArt index={artwork} />}
+            {artwork >= 0 && <TopicModel index={artwork} key={artwork} />}
             {isHome && (
               <img
                 className="skyline"

@@ -28,6 +28,7 @@ import {
   type Station,
 } from "./charging";
 import { km, projectX, projectY } from "./geo";
+import type { Pin } from "../three/support";
 import "../styles/charging.css";
 
 export const availableCount = operational.length;
@@ -145,6 +146,19 @@ export function ChargingLayer({
     [q, network, plug, kw, region, status, pos, favorites, saved],
   );
   const active = selected && results.includes(selected) ? selected : undefined;
+  const pins3d = useMemo<Pin[]>(() => {
+    const most = Math.max(...stations.map((i) => maxPower(i)));
+    return results.map((i) => ({
+      id: String(i.id),
+      x: projectX(i.lon),
+      y: projectY(i.lat),
+      color: i.status !== 50 ? "#58657a" : maxPower(i, plug) >= 50 ? "--fast" : "--slow",
+      shape: "column",
+      size: (maxPower(i, plug) / most) * 0.6,
+      title: i.name,
+      text: [i.network, power(maxPower(i, plug))].filter(Boolean).join(" · "),
+    }));
+  }, [results, plug]);
   const fast = results.filter((i) => maxPower(i, plug) >= 50).length;
   useEffect(() => {
     if (!full) return;
@@ -327,6 +341,15 @@ export function ChargingLayer({
             selected=""
             pick={() => {}}
             target={target}
+            pins={pins3d}
+            pinned={active && String(active.id)}
+            onPin={(id) => {
+              const station = results.find((i) => String(i.id) === id);
+              if (!station) return;
+              if (full) choose(station);
+              else open();
+            }}
+            pinNote={t("Sütunun hündürlüyü maksimum gücü göstərir")}
             readout={
               <div className="evRead">
                 <b>
