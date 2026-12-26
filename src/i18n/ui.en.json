@@ -501,7 +501,7 @@
  "Yağıntı ehtimalı": "Chance of rain",
  "Yaş": "Age",
  "Yaş qrupu": "Age group",
- "Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir.": "Green shows an increase, red a decrease. For indicators in percent the change is in percentage points, for others in percent. Colour does not mean the result is good or bad.",
+ "Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir. Dəyər mənfi olduqda faiz hesablanmır.": "Green shows an increase, red a decrease. For indicators in percent the change is in percentage points, for others in percent. Colour does not mean the result is good or bad. No percentage is given when a value is negative.",
  "Yemək və alış-veriş": "Food and shopping",
  "Yenidən cəhd et": "Try again",
  "Yenilə": "Refresh",

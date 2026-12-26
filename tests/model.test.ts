@@ -25,6 +25,11 @@ describe("diff", () => {
     expect(diff(metric("nəfər", { 2024: 0, 2025: 110 }), 2025, 2024)).toBe("—");
     expect(diff(metric("nəfər", { 2025: 110 }), 2025, 2024)).toBe("—");
   });
+  it("gives no percentage when the value crosses zero", () => {
+    expect(diff(metric("$", { 2020: 507, 2021: -1708 }), 2021, 2020)).toBe("—");
+    expect(diff(metric("$", { 2021: -1708, 2022: -4474 }), 2022, 2021)).toBe("—");
+    expect(diff(metric("%", { 2020: 1, 2021: -4 }), 2021, 2020)).toBe("-5 bənd");
+  });
 });
 
 describe("analysis", () => {

@@ -92,7 +92,8 @@ export function diff(m: Metric, y: number, base: number) {
   if (
     !Number.isFinite(a) ||
     !Number.isFinite(b) ||
-    (!pct && b <= 0) ||
+    // A percentage has no meaning once the value reaches or crosses zero.
+    (!pct && (b <= 0 || a < 0)) ||
     y <= base
   )
     return "—";

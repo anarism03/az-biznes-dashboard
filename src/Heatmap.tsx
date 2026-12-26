@@ -89,7 +89,7 @@ export function Heatmap({
         </div>
       )}
       <p>
-        {t("Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir.")}
+        {t("Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir. Dəyər mənfi olduqda faiz hesablanmır.")}
       </p>
     </section>
   );

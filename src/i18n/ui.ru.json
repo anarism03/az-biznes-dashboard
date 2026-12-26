@@ -501,7 +501,7 @@
  "Yağıntı ehtimalı": "Вероятность осадков",
  "Yaş": "Возраст",
  "Yaş qrupu": "Возрастная группа",
- "Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir.": "Зелёный — рост, красный — снижение. Для показателей в процентах изменение в процентных пунктах, для остальных — в процентах. Цвет не означает, что результат хороший или плохой.",
+ "Yaşıl rəng artımı, qırmızı rəng azalmanı göstərir. Faizlə ölçülən göstəricilərdə fərq faiz bəndi ilə, digərlərində faizlə hesablanır. Rəng nəticənin yaxşı və ya pis olduğunu bildirmir. Dəyər mənfi olduqda faiz hesablanmır.": "Зелёный — рост, красный — снижение. Для показателей в процентах изменение в процентных пунктах, для остальных — в процентах. Цвет не означает, что результат хороший или плохой. Если значение отрицательное, процент не рассчитывается.",
  "Yemək və alış-veriş": "Еда и покупки",
  "Yenidən cəhd et": "Повторить",
  "Yenilə": "Обновить",

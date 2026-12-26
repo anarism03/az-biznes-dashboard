@@ -79,9 +79,14 @@
   margin-top: 16px;
 }
 .lab details summary {
+  background: var(--light);
   color: var(--blue);
   cursor: pointer;
   font-weight: 600;
+}
+.lab details summary:hover {
+  background: var(--blue);
+  color: var(--card);
 }
 .lab .singleMetric {
   grid-template-columns: minmax(0, 1fr) repeat(2, minmax(94px, 130px));
